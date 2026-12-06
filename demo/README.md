@@ -4,8 +4,8 @@ A static client for Urbanium twin snapshots (`urbanium.twin-snapshot/1`). It run
 
 ## What it shows
 
-- **Karte**: every discovered weather station, gauge, air-quality station and DWD warn cell in the city's search area, and in Berlin the stations with the largest departure delays, with its latest value printed on the map like a synoptic chart. Hover for time, freshness and source; select for details. Stale values are dashed, stations without values stay visible but empty.
-- **Erkenntnisse**: agent results in plain language (temperature difference across stations at one shared time, six-hour gauge trends), each with "Wie berechnet?" showing rule, inputs and run time. Unanswerable questions say why.
+- **Map**: every discovered weather station, gauge, air-quality station and DWD warn cell in the city's search area, and in Berlin the stations with the largest departure delays, with its latest value printed on the map like a synoptic chart. Hover for time, freshness and source; select for details. Stale values are dashed, stations without values stay visible but empty.
+- **Findings**: agent results in plain language (temperature difference across stations at one shared time, six-hour gauge trends), each with "How was this calculated?" showing rule, inputs and run time. Unanswerable questions say why.
 - **Detail**: value, recent series, derived context, relationships, attributes and provenance (source, licence, record checksum, retrieval time).
 - **Wissensgraph**: stations, gauges, water bodies and the search area with every relationship; blue edges come from the source, ochre dashed edges are derived. The Turtle export of the same graph is one click away.
 - **Städte**: declared capabilities with their sources and configuration notes, snapshot coverage and answerable analyses per city, an export of the comparison as JSON (`urbanium.city-comparison/1`), plus the configuration that added Köln and Hamburg without code.

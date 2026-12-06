@@ -10,8 +10,6 @@ Urbanium reads live data such as air temperatures and official weather warnings 
 
 The core knows no city. Berlin and Mainz were the first deployments; Hamburg, Köln, Dresden, Frankfurt and München were added through configuration alone.
 
-*Auf Deutsch:* Urbanium liest Live-Daten wie Lufttemperaturen und Unwetterwarnungen des Deutschen Wetterdienstes, Pegelstände, den Luftqualitätsindex des Umweltbundesamts sowie Störungsmeldungen und Verspätungen des VBB, bringt sie in ein gemeinsames Format und zeigt sie über eine REST-API und eine Karte. Zu jedem Wert bleibt erhalten, woher er stammt und wann er gelesen wurde.
-
 **Python 3.12 · FastAPI · Pydantic · RDF/SHACL · GeoSPARQL · Leaflet · REST/OpenAPI**
 
 [Twin Explorer](https://nfloser.github.io/urbanium/) · [Run locally](#run-locally) · [API reference](docs/api/v1.md) · [Documentation](#documentation)
