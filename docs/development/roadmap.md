@@ -31,7 +31,7 @@ Since then: last known values, a weekly live check, a surroundings ring, charact
 
 Umweltbundesamt air quality is now the third nationwide source, with `air_quality_overview@1` summarizing the published index per city. Every city now also has DWD 10-minute precipitation with a last-hour summary. Berlin also shows the departure delays the VBB feed publishes, grouped by station, and every city shows the DWD warnings for the warn cells covering it.
 
-Next candidates, each as its own vertical slice: persistent observation history (longer trends, last-known-good state), and a first cross-domain agent that combines water level and precipitation with an explicit decision rule.
+Next candidates, each as its own vertical slice: persistent observation history (longer trends, last-known-good state), and more cross-domain rules beyond `rain_and_rising_water@1`.
 
 ## Planned sequence
 
