@@ -167,3 +167,45 @@ def test_config_and_fetcher_guard_their_boundaries(tmp_path: Path) -> None:
         load_dwd_warnings_config(path)
     with pytest.raises(ValueError):
         fetch_geoserver_json("https://example.org/geoserver?x=1", 1.0)
+
+
+def test_warn_cells_are_cached_for_a_week_while_warnings_stay_fresh(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    clock = {"now": NOW}
+    fetch, requested = responder(fixture("cells.json"), fixture("warnings.json"))
+
+    def discover():  # type: ignore[no-untyped-def]
+        discovery = DwdWarnCellDiscovery(
+            CONFIG, fetcher=fetch, clock=lambda: clock["now"], cache_dir=tmp_path
+        )
+        return discovery.discover(BERLIN)
+
+    first = discover()
+    cells_first = sum("Warngebiete_Kreise" in url for url in requested)
+    clock["now"] = NOW + timedelta(days=2)
+    second = discover()
+    cells_second = sum("Warngebiete_Kreise" in url for url in requested) - cells_first
+
+    assert (cells_first, cells_second) == (9, 0)
+    assert sum("Warnungen_Landkreise" in url for url in requested) == 2
+    assert [e.label for e in second.entities] == [e.label for e in first.entities]
+    # evidence keeps the time the cells were really read
+    assert second.entities[0].location.evidence[0].retrieved_at == NOW
+    validate_discovery_result(BERLIN, second)
+
+    clock["now"] = NOW + timedelta(days=8)
+    discover()
+    assert sum("Warngebiete_Kreise" in url for url in requested) == 18
+
+
+def test_a_broken_cell_cache_is_ignored(tmp_path: Path) -> None:
+    (tmp_path / "dwd-warn-cells.json").write_text("{not json", encoding="utf-8")
+    fetch, requested = responder(fixture("cells.json"), fixture("warnings.json"))
+
+    result = DwdWarnCellDiscovery(
+        CONFIG, fetcher=fetch, clock=lambda: NOW, cache_dir=tmp_path
+    ).discover(BERLIN)
+
+    assert result.status is DiscoveryStatus.AVAILABLE
+    assert sum("Warngebiete_Kreise" in url for url in requested) == 9
