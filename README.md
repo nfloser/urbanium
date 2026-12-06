@@ -18,9 +18,13 @@ The core knows no city. Berlin and Mainz were the first deployments; Hamburg and
 
 ## Twin Explorer
 
+[![The Twin Explorer showing Berlin, rebuilt from live sources](https://nfloser.github.io/urbanium/preview.png)](https://nfloser.github.io/urbanium/)
+
+*Berlin as of the latest build: the image is taken by the same workflow that publishes the explorer.*
+
 [Open the Twin Explorer](https://nfloser.github.io/urbanium/) – a map-first view of Berlin, Hamburg, Köln and Mainz, rebuilt from live sources twice an hour:
 
-- **Map**: every discovered weather station, gauge and air-quality station with its latest value, and in Berlin the stations with the largest current departure delays; hover for time, freshness and source
+- **Map**: every discovered weather station, gauge, air-quality station and DWD warn cell with its latest value, and in Berlin the stations with the largest current departure delays; hover for time, freshness and source
 - **Findings**: agent results in plain language, each with how it was calculated
 - **Knowledge graph**: stations, gauges, water bodies and their relationships, measured and derived kept apart, with a Turtle export
 - **Cities**: capabilities, sources and coverage per city, with a comparison export

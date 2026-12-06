@@ -93,6 +93,12 @@ jobs:
         run: |
           mkdir -p _site/basemap
           cp basemap/*.pmtiles _site/basemap/ 2>/dev/null || echo "no basemap extracts; CARTO fallback"
+      - name: Take a preview image of the live Berlin twin
+        # Optional: the site works without it; the README shows the latest one.
+        continue-on-error: true
+        run: |
+          python -m pip install "playwright>=1.48,<2"
+          python demo/screenshot.py _site _site/preview.png --city berlin
       - name: Keep the built site for pull request review
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
