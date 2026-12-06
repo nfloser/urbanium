@@ -1125,3 +1125,16 @@ koeln:weather_station:dwd_station_00603,air_temperature,2026-12-06T20:00:00Z,-0.
 koeln:weather_station:dwd_station_01327,air_temperature,2026-12-06T20:00:00Z,0.8,Cel
 koeln:weather_station:dwd_station_02667,air_temperature,2026-12-06T20:00:00Z,0.2,Cel
 koeln:weather_station:dwd_station_03540,air_temperature,2026-12-06T20:00:00Z,-1.1,Cel
+koeln:air_quality_station:uba_denw053,air_quality_index,2026-12-06T20:00:00Z,2,class
+koeln:air_quality_station:uba_denw058,air_quality_index,2026-12-06T20:00:00Z,2,class
+koeln:air_quality_station:uba_denw059,air_quality_index,2026-12-06T20:00:00Z,2,class
+koeln:air_quality_station:uba_denw062,air_quality_index,2026-12-06T20:00:00Z,1,class
+koeln:air_quality_station:uba_denw079,air_quality_index,2026-12-06T20:00:00Z,1,class
+koeln:air_quality_station:uba_denw080,air_quality_index,2026-12-06T20:00:00Z,1,class
+koeln:air_quality_station:uba_denw082,air_quality_index,2026-12-06T20:00:00Z,2,class
+koeln:air_quality_station:uba_denw211,air_quality_index,2026-12-06T20:00:00Z,2,class
+koeln:air_quality_station:uba_denw212,air_quality_index,2026-12-06T20:00:00Z,3,class
+koeln:air_quality_station:uba_denw355,air_quality_index,2026-12-06T20:00:00Z,2,class
+koeln:air_quality_station:uba_denw430,air_quality_index,2026-12-06T20:00:00Z,2,class
+koeln:river_gauge:pegelonline_2710080,water_level,2026-12-06T21:00:00Z,158.0,cm
+koeln:river_gauge:pegelonline_2730010,water_level,2026-12-06T21:00:00Z,155.0,cm
