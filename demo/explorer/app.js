@@ -9,22 +9,34 @@ const QUANTITY = {
   air_temperature: { label: "Lufttemperatur", unit: "°C", short: "°" },
   water_level: { label: "Wasserstand", unit: "cm", short: " cm" },
   alert_mentions: { label: "Nennung in Störungsmeldungen", unit: "", short: "" },
+  air_quality_index: { label: "Luftqualitätsindex des UBA", unit: "", short: "" },
+  no2: { label: "Stickstoffdioxid (NO₂)", unit: "µg/m³", short: " µg/m³" },
+  pm10: { label: "Feinstaub PM10", unit: "µg/m³", short: " µg/m³" },
+  pm2_5: { label: "Feinstaub PM2,5", unit: "µg/m³", short: " µg/m³" },
+  o3: { label: "Ozon (O₃)", unit: "µg/m³", short: " µg/m³" },
+  so2: { label: "Schwefeldioxid (SO₂)", unit: "µg/m³", short: " µg/m³" },
 };
+/* UBA's five index classes, 0 = very good. The colours are Urbanium's own sequential scale. */
+const AIR_CLASS = ["sehr gut", "gut", "mäßig", "schlecht", "sehr schlecht"];
+const AIR_COLOR = ["#2b9c6e", "#8cc152", "#e3b53b", "#d9653b", "#9c2b45"];
 const LAYER_LABEL = {
   air_temperature: "Lufttemperatur",
   water_level: "Wasserstand",
   alert_mentions: "Haltestellen in Störungsmeldungen",
+  air_quality_index: "Luftqualität",
 };
 const CAPABILITY = {
   weather: "Wetter",
   river_level: "Wasserstand",
   realtime_transport: "Nahverkehr in Echtzeit",
+  air_quality: "Luftqualität",
   open_data_catalog: "Open-Data-Katalog",
 };
 const ENTITY_KIND = {
   weather_station: "Wetterstation",
   river_gauge: "Pegel",
   transport_stop: "Haltestelle, in Störungsmeldung genannt",
+  air_quality_station: "Luftmessstation",
   water_body: "Gewässer",
   discovery_area: "Suchgebiet",
 };
@@ -66,6 +78,12 @@ const ATTRIBUTE = {
   mnw_cm: "Mittleres Niedrigwasser (MNW)",
   mw_cm: "Mittelwasser (MW)",
   mhw_cm: "Mittleres Hochwasser (MHW)",
+  station_code: "Stationscode",
+  city: "Ort",
+  network: "Messnetz",
+  setting: "Umgebung",
+  station_type: "Stationsart",
+  street: "Adresse",
 };
 const PROBLEM = {
   insufficient_aligned_stations: "Zu wenige Stationen mit gemeinsamem Messzeitpunkt. Für einen fairen Vergleich braucht es mindestens drei.",
@@ -75,6 +93,8 @@ const PROBLEM = {
   source_degraded: "Die Quelle hat nur teilweise geliefert.",
   mixed_units: "Die Werte kommen in unterschiedlichen Einheiten.",
   realtime_transport_unavailable: "Der Nahverkehrs-Feed hat in diesem Lauf keine Daten geliefert.",
+  air_quality_unavailable: "Die Luftdaten des Umweltbundesamts kamen in diesem Lauf nicht an.",
+  no_index: "Keine Station hat in diesem Lauf einen Index geliefert.",
   no_characteristic_values: "Für keinen Pegel dieser Stadt sind die langjährigen Kennwerte MNW, MW und MHW veröffentlicht.",
 };
 const LEVEL_CLASS = {
@@ -156,6 +176,7 @@ const dateTime = (iso) => timeFormat({ day: "numeric", month: "short", hour: "2-
 
 function valueText(entity, withUnit = true) {
   if (!entity.latest) return "–";
+  if (entity.latest.quantity_id === "air_quality_index") return AIR_CLASS[Number(entity.latest.value)] || String(entity.latest.value);
   if (entity.latest.quantity_id === "alert_mentions") {
     const n = Number(entity.latest.value);
     return withUnit ? `${n} ${n === 1 ? "Meldung" : "Meldungen"}` : String(n);
@@ -179,6 +200,18 @@ function tempColor(value) {
     }
   }
   return "rgb(178,58,42)";
+}
+
+function airColor(value) {
+  return AIR_COLOR[Number(value)] || "#9aa4ad";
+}
+
+/* Pollutant values reported with the index, e.g. "NO₂ 46 · PM10 24 µg/m³". */
+function companionText(entity) {
+  const order = ["no2", "pm10", "pm2_5", "o3", "so2"];
+  const short = { no2: "NO₂", pm10: "PM10", pm2_5: "PM2,5", o3: "O₃", so2: "SO₂" };
+  const items = (entity.companions || []).filter((c) => order.includes(c.quantity_id)).sort((a, b) => order.indexOf(a.quantity_id) - order.indexOf(b.quantity_id));
+  return items.length ? items.map((c) => `${short[c.quantity_id]} ${num(c.value, 0)}`).join(" · ") + " µg/m³" : "";
 }
 
 function entityById(id) {
@@ -344,7 +377,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
       ),
@@ -382,6 +415,8 @@ function sourceNote(message) {
   if (unresolved) return `${unresolved[1]} von ${unresolved[2]} in Meldungen genannten Haltestellen-IDs fehlen im Fahrplandatensatz und erscheinen nicht auf der Karte`;
   const gauges = /(\d+) of (\d+) gauges returned no water levels/.exec(message);
   if (gauges) return `${gauges[1]} von ${gauges[2]} Pegeln haben diesmal keine Werte geliefert`;
+  const silent = /(\d+) of (\d+) stations reported nothing/.exec(message);
+  if (silent) return `${silent[1]} von ${silent[2]} Luftmessstationen haben im Zeitfenster nichts gemeldet`;
   const stations = /(\d+) of (\d+) stations returned no air temperature/.exec(message);
   if (stations) return `${stations[1]} von ${stations[2]} Stationen haben diesmal keine Werte geliefert`;
   return `Hinweis der Quelle: ${message}`;
@@ -525,6 +560,42 @@ function renderInsights() {
       blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(nearRun))));
     }
   }
+  const airRun = agent("air_quality_overview");
+  if (airRun) {
+    const title = "Luftqualität im Stadtgebiet";
+    const out = payload(airRun);
+    if (out) {
+      const order = ["very_good", "good", "moderate", "poor", "very_poor"];
+      const parts = order.filter((k) => out.counts[k]).map((k) => `${out.counts[k]} ${AIR_CLASS[order.indexOf(k)]}`);
+      const typeName = { Verkehr: "Verkehrsstationen", Hintergrund: "Hintergrundstationen", Industrie: "Industriestationen", unknown: "Stationen ohne Typangabe" };
+      blocks.push(
+        h(
+          "article",
+          { class: "insight" },
+          h("h3", {}, title),
+          h(
+            "p",
+            {},
+            `Um ${clock(out.observed_at)} Uhr melden ${out.station_count} Stationen: ${parts.join(", ")}. Am schlechtesten (${AIR_CLASS[order.indexOf(out.worst_class)]}): `,
+            out.worst.flatMap((id, i) => [i ? ", " : "", entityButton(id)]),
+            ".",
+          ),
+          out.no2_by_station_type.length > 1
+            ? h("p", {}, "Stickstoffdioxid zur selben Stunde: ", out.no2_by_station_type.map((g, i) => `${i ? ", " : ""}${typeName[g.station_type] || g.station_type} im Mittel ${num(g.mean, 0)} µg/m³ (${g.stations})`).join(""), ".")
+            : null,
+          out.not_aligned.length ? h("p", { class: "hint" }, `${out.not_aligned.length} Station(en) ohne Index zu dieser Stunde bleiben außen vor.`) : null,
+          airRun.run.problems.length ? h("p", { class: "hint" }, problemText(airRun)) : null,
+          howBlock(airRun, [
+            ["Regel", "Die letzte Stunde, zu der die meisten Stationen einen Index gemeldet haben. Die Klassen stammen unverändert vom Umweltbundesamt."],
+            ["Stationsart", "So, wie das Umweltbundesamt die Station einordnet (Verkehr, Hintergrund, Industrie)."],
+            ["Grenze", "Beschreibt das Messnetz zu einer Stunde. Höhere Werte an Verkehrsstationen sind erwartbar und kein Nachweis einer bestimmten Ursache."],
+          ]),
+        ),
+      );
+    } else {
+      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(airRun))));
+    }
+  }
   const classRun = agent("water_level_class");
   if (classRun) {
     const out = payload(classRun);
@@ -599,6 +670,7 @@ function ensureMap() {
   const legend = document.getElementById("legend");
   legend.replaceChildren(
     h("div", { class: "scale" }, "−10°", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[-10, 0, 10, 20, 30].map(tempColor).join(",")})` }), "30°"),
+    h("div", { class: "scale air-scale" }, "Luft sehr gut", AIR_CLASS.map((label, i) => h("span", { class: "air-step", style: `background:${AIR_COLOR[i]}`, title: label })), "sehr schlecht"),
     h("div", {}, "Gestrichelt: veraltet oder zuletzt bekannt. Leer: keine Werte."),
   );
   return state.map;
@@ -740,7 +812,7 @@ function declutter() {
     const group = marker._urbaniumGroup || [];
     const selected = group.some((e) => e.id === state.selected);
     const trend = group.map((e) => trendFor(e.id)).find((t) => t && (t.trend === "rising" || t.trend === "falling"));
-    const rank = selected ? 0 : group[0] && group[0].entity_type === "weather_station" ? 1 : trend || (group[0] && group[0].entity_type === "transport_stop") ? 2 : 3;
+    const rank = selected ? 0 : group[0] && group[0].entity_type === "weather_station" ? 1 : trend || (group[0] && ["transport_stop", "air_quality_station"].includes(group[0].entity_type)) ? 2 : 3;
     const sym = label.querySelector(".sym");
     items.push({ label, rank, rect: label.getBoundingClientRect(), sym: sym ? sym.getBoundingClientRect() : null });
   }
@@ -776,7 +848,7 @@ function canonical(ref) {
 
 function markerIcon(group) {
   const entity = group[0];
-  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit" }[entity.entity_type] || "mk-temp"];
+  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air" }[entity.entity_type] || "mk-temp"];
   if (group.every((e) => e.freshness === "stale")) classes.push("stale");
   if (group.every((e) => e.freshness === "last_known")) classes.push("lastknown");
   if (group.every((e) => e.in_surroundings)) classes.push("ring");
@@ -785,6 +857,7 @@ function markerIcon(group) {
   if (group.some((e) => e.id === state.selected)) classes.push("selected");
   let style = "";
   if (entity.entity_type === "weather_station" && entity.latest) style = ` style="--c:${tempColor(entity.latest.value)}"`;
+  if (entity.entity_type === "air_quality_station" && entity.latest) style = ` style="--c:${airColor(entity.latest.value)}"`;
   const names = partNames(group);
   const parts = group.map((e, i) => {
     let arrow = "";
@@ -812,6 +885,7 @@ function tooltip(entity) {
     h("span", { class: "v" }, entity.latest ? `${valueText(entity, false)} ${q ? q.unit : entity.latest.unit}` : "Keine Werte"),
     entity.latest ? h("div", { class: "t" }, `${q ? q.label : ""}, gemessen ${dateTime(entity.latest.observed_at)}, ${FRESHNESS[entity.freshness]}`) : h("div", { class: "t" }, "Im Inventar gelistet, aber ohne aktuelle Messung"),
     entity.carried_over_from ? h("div", { class: "t" }, `Vom Stand ${dateTime(entity.carried_over_from)} übernommen; die Quelle hat diesmal nichts geliefert`) : null,
+    entity.entity_type === "air_quality_station" && companionText(entity) ? h("div", { class: "t" }, companionText(entity)) : null,
     entity.attributes.alert_text ? h("div", { class: "t quote" }, `„${entity.attributes.alert_text}“`) : null,
     entity.entity_type === "transport_stop" ? h("div", { class: "t" }, "Genannt heißt nicht zwingend betroffen.") : null,
     entity.in_surroundings ? h("div", { class: "t" }, `Im Umland, außerhalb des Stadtgebiets`) : null,
@@ -868,6 +942,7 @@ function renderDetail() {
     entity.carried_over_from
       ? h("p", { class: "carried" }, `Dieser Wert stammt aus dem Stand vom ${dateTime(entity.carried_over_from)}. Im aktuellen Lauf hat die Quelle nichts geliefert, deshalb fließt er in keine Auswertung ein.`)
       : null,
+    companionSection(entity),
     historySection(entity),
     derivedNotes(entity),
     relationList(entity),
@@ -899,6 +974,26 @@ function renderDetail() {
       ),
     ),
   ].filter(Boolean));
+}
+
+function companionSection(entity) {
+  if (!entity.companions || !entity.companions.length) return null;
+  return h(
+    "section",
+    {},
+    h("h3", {}, "Gemeldete Werte"),
+    h(
+      "dl",
+      { class: "facts" },
+      entity.companions.flatMap((c) => {
+        const q = QUANTITY[c.quantity_id];
+        return [h("dt", {}, q ? q.label : c.quantity_id), h("dd", {}, `${num(c.value)} ${c.unit}, ${clock(c.observed_at)} Uhr`)];
+      }),
+    ),
+    entity.entity_type === "air_quality_station"
+      ? h("p", { class: "hint" }, "So, wie das Umweltbundesamt sie für den Index verwendet. Aktuelle Werte sind vorläufig und werden später durch geprüfte ersetzt.")
+      : null,
+  );
 }
 
 function attributeText(key, value) {
@@ -1184,7 +1279,7 @@ function renderGraph() {
 function renderCompare() {
   const host = document.getElementById("view-compare");
   const cities = state.index.cities;
-  const capabilities = ["weather", "river_level", "realtime_transport", "open_data_catalog"];
+  const capabilities = ["weather", "river_level", "air_quality", "realtime_transport", "open_data_catalog"];
   const caps = new Map();
   Promise.all(cities.map((c) => (c.id === state.twin.city.id ? Promise.resolve(state.twin) : fetchJson(DATA + c.id + ".json").catch(() => null)))).then((twins) => {
     twins.forEach((t, i) => caps.set(cities[i].id, t));
@@ -1246,7 +1341,7 @@ function renderCompare() {
           "ol",
           { class: "steps" },
           h("li", {}, "Ordner cities/<stadt>/ mit dieser city.yaml anlegen."),
-          h("li", {}, "In providers/ die Bindungen dwd_air_temperature_area.yaml und pegelonline.yaml ablegen."),
+          h("li", {}, "In providers/ die Bindungen dwd_air_temperature_area.yaml, pegelonline.yaml und uba_air_quality.yaml ablegen."),
           h("li", {}, "urbanium-twin build ausführen. Die Stadt erscheint hier mit allem, was die Quellen in ihrem Gebiet hergeben."),
         ),
       ),

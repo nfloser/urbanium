@@ -111,11 +111,20 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert page.locator(".mk-gauge [data-entity]").count() == 19
         assert page.locator(".mk-gauge").count() < 19  # lock pairs are grouped
         assert page.locator(".mk-transit [data-entity]").count() == 3
+        assert page.locator(".mk-air [data-entity]").count() == 6
+        assert "Luftqualität" in page.inner_text("#layers")
         assert "(3 Meldungen im Feed)" in page.inner_text("#layers")
         insights = page.inner_text("#insights")
         assert "Hochwasser und Störungsmeldungen" in insights
         assert "Beispielhaltestelle Mühlendamm" in insights
         assert "Temperaturunterschied" in page.inner_text("#insights")
+        assert "Luftqualität im Stadtgebiet" in insights
+        assert "Verkehrsstationen im Mittel" in insights
+        page.locator(".mk-air .sym").first.click()
+        detail = page.inner_text("#detail")
+        assert "Luftmessstation" in detail
+        assert "Stickstoffdioxid (NO₂)" in detail
+        assert "Umweltbundesamt" in detail
 
         page.locator(".leaflet-marker-icon").first.focus()
         page.keyboard.press("Enter")

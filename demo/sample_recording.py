@@ -19,6 +19,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
+from urbanium.providers.uba.air_quality import CET, STATIONS_URL, UBA_BASE_URL
 from urbanium.registry import CityRegistry
 from urbanium.twin.bindings import area_bindings
 from urbanium.twin.fetching import RecordingFetcher
@@ -99,6 +100,135 @@ GAUGES: dict[str, object] = {
 }
 
 
+# (offset within area as fractions, name, type, NO2, PM10, PM2.5, O3 in µg/m³, UBA class)
+AIR_STATIONS = {
+    "berlin": [
+        (0.52, 0.45, "Beispiel Luftmessstelle Mitte", "Verkehr", 46, 24, 14, 18, 2),
+        (0.60, 0.40, "Beispiel Luftmessstelle Wedding", "Hintergrund", 27, 17, 10, 31, 1),
+        (0.40, 0.58, "Beispiel Luftmessstelle Neukölln", "Hintergrund", 31, 21, 13, 26, 1),
+        (0.22, 0.42, "Beispiel Luftmessstelle Marienfelde", "Hintergrund", 14, 12, 8, 49, 0),
+        (0.55, 0.62, "Beispiel Luftmessstelle Frankfurter Allee", "Verkehr", 52, 26, 15, 15, 2),
+        (0.72, 0.22, "Beispiel Luftmessstelle Frohnau", "Hintergrund", 9, 10, 6, 55, 0),
+    ],
+    "mainz": [
+        (0.45, 0.45, "Beispiel Luftmessstelle Mainz Zentrum", "Verkehr", 38, 19, 11, 22, 1),
+        (0.30, 0.70, "Beispiel Luftmessstelle Mainz Mombach", "Hintergrund", 21, 15, 9, 37, 1),
+    ],
+    "hamburg": [
+        (0.48, 0.50, "Beispiel Luftmessstelle Hafen", "Industrie", 35, 22, 12, 30, 1),
+        (0.62, 0.55, "Beispiel Luftmessstelle Habichtstraße", "Verkehr", 49, 23, 13, 17, 2),
+        (0.30, 0.30, "Beispiel Luftmessstelle Blankenese", "Hintergrund", 12, 11, 7, 52, 0),
+    ],
+    "koeln": [
+        (0.52, 0.48, "Beispiel Luftmessstelle Turiner Straße", "Verkehr", 55, 27, 16, 14, 2),
+        (0.30, 0.65, "Beispiel Luftmessstelle Rodenkirchen", "Hintergrund", 23, 16, 10, 34, 1),
+    ],
+}
+AIR_INDICES = [
+    "station id",
+    "station code",
+    "station name",
+    "station city",
+    "station synonym",
+    "station active from",
+    "station active to",
+    "station longitude",
+    "station latitude",
+    "network id",
+    "station setting id",
+    "station type id",
+    "network code",
+    "network name",
+    "station setting name",
+    "station setting short name",
+    "station type name",
+    "station street",
+    "station street nr",
+    "station zip code",
+]
+
+
+def _air_quality(registry: CityRegistry) -> tuple[bytes, bytes]:
+    """Invented stations and hourly index rows in the UBA air-data v3 layout."""
+
+    stations: dict[str, list[object]] = {}
+    rows: dict[str, dict[str, list[object]]] = {}
+    number = 9000
+    for city in registry.cities:
+        area = city.area
+        assert area is not None
+        for fy, fx, name, kind, no2, pm10, pm25, o3, klass in AIR_STATIONS.get(city.id, []):
+            number += 1
+            sid = str(number)
+            lat = area.south + fy * (area.north - area.south)
+            lon = area.west + fx * (area.east - area.west)
+            stations[sid] = [
+                sid,
+                f"DEXX{number % 1000:03d}",
+                name,
+                city.name,
+                None,
+                "2000-01-01",
+                None,
+                f"{lon:.4f}",
+                f"{lat:.4f}",
+                "99",
+                "1",
+                "1",
+                "XX",
+                "Beispielnetz",
+                "städtisches Gebiet",
+                "urban",
+                kind,
+                "Beispielstraße",
+                "1",
+                "00000",
+            ]
+            hours: dict[str, list[object]] = {}
+            end = RECORDED_AT.astimezone(CET).replace(minute=0, second=0, microsecond=0)
+            for back in range(12, 0, -1):
+                stop = end - timedelta(hours=back - 1)
+                start = stop - timedelta(hours=1)
+                wave = math.sin(back / 3)
+                hours[f"{start:%Y-%m-%d %H:%M:%S}"] = [
+                    f"{stop:%Y-%m-%d %H:%M:%S}",
+                    klass if back > 3 else max(0, klass - (back % 2)),
+                    0,
+                    [5, round(no2 + 6 * wave), klass, "0.5"],
+                    [1, round(pm10 + 2 * wave), max(0, klass - 1), "0.4"],
+                    [9, round(pm25 + wave), max(0, klass - 1), "0.4"],
+                    [3, round(o3 - 5 * wave), 0, "0.3"],
+                ]
+            rows[sid] = hours
+    station_doc = {
+        "request": {"use": "airquality", "lang": "de", "index": "id"},
+        "indices": AIR_INDICES,
+        "data": stations,
+        "count": len(stations),
+    }
+    quality_doc = {
+        "request": {"lang": "de", "index": "code"},
+        "indices": {
+            "data": {
+                "station id": {
+                    "date start (CET)": ["date end (CET)"],
+                    "date start": {
+                        "1": "total index",
+                        "2": "data incomplete",
+                        "3": ["component id", "value", "index", "y-value"],
+                    },
+                }
+            }
+        },
+        "data": rows,
+        "count": len(rows),
+    }
+    return (
+        json.dumps(station_doc, ensure_ascii=False).encode("utf-8"),
+        json.dumps(quality_doc).encode("utf-8"),
+    )
+
+
 def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
     inventory = [
         "Stations_id von_datum bis_datum Stationshoehe geoBreite geoLaenge "
@@ -168,6 +298,7 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
 
     inventory_bytes = ("\n".join(inventory) + "\n").encode("latin-1")
     vbb_feed, gtfs_zip = _vbb_examples()
+    air_stations, air_quality = _air_quality(registry)
 
     def fetch(url: str, timeout: float) -> bytes:
         if url == DWD_NOW_STATION_LIST_URL:
@@ -176,6 +307,10 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
             return vbb_feed
         if url.startswith("https://unternehmen.vbb.de/"):
             return gtfs_zip
+        if url == STATIONS_URL:
+            return air_stations
+        if url.startswith(f"{UBA_BASE_URL}/airquality/"):
+            return air_quality
         if url.startswith(DWD_NOW_BASE_URL):
             return archives[url.rsplit("_TU_", 1)[1][:5]]
         if url.startswith(f"{PEGELONLINE_BASE_URL}/stations.json"):
@@ -288,10 +423,14 @@ def _write_archive(root: Path, twin) -> None:  # type: ignore[no-untyped-def]
             continue
         base = float(entity.latest.value)
         temperature = entity.latest.quantity_id == "air_temperature"
+        air_index = entity.latest.quantity_id == "air_quality_index"
         for hour in range(24 * 29, 24, -1):
             moment = RECORDED_AT - timedelta(hours=hour)
             day = hour / 24
-            if temperature:
+            if air_index:
+                peak = 1 if moment.hour in (8, 17) else 0
+                text = str(max(0, min(4, round(base + math.sin(day / 3) + peak))))
+            elif temperature:
                 value = (
                     base
                     + 3 * math.sin(day / 5)
