@@ -8,7 +8,7 @@
 
 Urbanium reads live data such as air temperatures and official weather warnings from the German Weather Service (DWD), water levels from PEGELONLINE, the air-quality index of the German Environment Agency (UBA) and public-transport alerts and departure delays from the Berlin-Brandenburg transport association (VBB), translates it into one common format and serves it through a versioned REST API and a map-based explorer. Every value keeps where it came from and when it was read. If a source is down, Urbanium says so instead of filling the gap.
 
-The core knows no city. Berlin and Mainz were the first deployments; Hamburg and Köln were added through configuration alone.
+The core knows no city. Berlin and Mainz were the first deployments; Hamburg, Köln, Dresden, Frankfurt and München were added through configuration alone.
 
 *Auf Deutsch:* Urbanium liest Live-Daten wie Lufttemperaturen und Unwetterwarnungen des Deutschen Wetterdienstes, Pegelstände, den Luftqualitätsindex des Umweltbundesamts sowie Störungsmeldungen und Verspätungen des VBB, bringt sie in ein gemeinsames Format und zeigt sie über eine REST-API und eine Karte. Zu jedem Wert bleibt erhalten, woher er stammt und wann er gelesen wurde.
 
@@ -22,7 +22,7 @@ The core knows no city. Berlin and Mainz were the first deployments; Hamburg and
 
 *Berlin as of the latest build: the image is taken by the same workflow that publishes the explorer.*
 
-[Open the Twin Explorer](https://nfloser.github.io/urbanium/) – a map-first view of Berlin, Hamburg, Köln and Mainz, rebuilt from live sources twice an hour:
+[Open the Twin Explorer](https://nfloser.github.io/urbanium/) – a map-first view of Berlin, Dresden, Frankfurt, Hamburg, Köln, Mainz and München, rebuilt from live sources twice an hour:
 
 - **Map**: every discovered weather station, gauge, air-quality station and DWD warn cell with its latest value, and in Berlin the stations with the largest current departure delays; hover for time, freshness and source
 - **Findings**: agent results in plain language, each with how it was calculated
@@ -36,7 +36,7 @@ The previous catalogue view remains under `/catalog/`. See [demo/README.md](demo
 Latest release: [v0.2.0](CHANGELOG.md) – live demo, four cities, six sources (DWD temperature, precipitation and warnings, PEGELONLINE, UBA, VBB), seven agents.
 
 - **Sources**: DWD air temperature and precipitation (10-minute stations) and weather warnings per warn cell, PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
-- **Cities**: Berlin, Mainz, Hamburg and Köln; nationwide sources discover their stations and gauges inside each city's search area
+- **Cities**: Berlin, Dresden, Frankfurt am Main, Hamburg, Köln, Mainz and München; nationwide sources discover their stations and gauges inside each city's search area
 - **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, last-hour precipitation per rain gauge, rising gauges set against nearby rain, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
 - **Outputs**: REST API (`/api/v1`) with OpenAPI, including the latest twin per city, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories
 - **Not yet**: a persistent last-known-good state store, scheduling and orchestration beyond the snapshot workflow
@@ -85,7 +85,7 @@ pip install .
 urbanium-twin serve
 ```
 
-`urbanium-twin serve` builds the twin for all four cities from the live sources (the first build takes a few minutes, mostly for VBB's timetable archive), serves the [Twin Explorer](http://127.0.0.1:8000/) and rebuilds every 30 minutes in the background. Without network access, serve invented example data instead (labelled as such in the explorer):
+`urbanium-twin serve` builds the twin for all cities from the live sources (the first build takes a few minutes, mostly for VBB's timetable archive), serves the [Twin Explorer](http://127.0.0.1:8000/) and rebuilds every 30 minutes in the background. Without network access, serve invented example data instead (labelled as such in the explorer):
 
 ```bash
 python demo/sample_recording.py /tmp/urbanium-sample
@@ -108,7 +108,7 @@ Urbanium provides shared infrastructure for federated urban digital twins across
 
 Urbanium is designed as platform infrastructure, not as a dashboard application. Dashboards, command-line tools, research notebooks and municipal integrations are clients of its stable contracts; the core runs independently of them.
 
-Berlin and Mainz are the first reference deployments used to prove portability. Neither city is allowed to define the platform core. Hamburg and Köln were added through configuration only, using area-based discovery of nationwide sources.
+Berlin and Mainz are the first reference deployments used to prove portability. Neither city is allowed to define the platform core. Hamburg, Köln, Dresden, Frankfurt and München were added through configuration only, using area-based discovery of nationwide sources.
 
 ### Goals
 

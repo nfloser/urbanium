@@ -81,7 +81,7 @@ def test_agents_depend_on_capabilities_not_on_providers_or_applications() -> Non
                 if node.module.startswith(forbidden_prefixes):
                     violations.append(f"{path}: from {node.module}")
         text = path.read_text(encoding="utf-8").casefold()
-        for city in ("berlin", "mainz", "hamburg", "koeln"):
+        for city in ("berlin", "mainz", "hamburg", "koeln", "muenchen", "frankfurt", "dresden"):
             if city in text:
                 violations.append(f"{path}: names city '{city}'")
 

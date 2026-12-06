@@ -140,9 +140,12 @@ def test_runtime_composition_loads_reference_provider_bindings_without_network()
     assert response.status_code == 200
     assert [item["id"] for item in response.json()["cities"]] == [
         "berlin",
+        "dresden",
+        "frankfurt",
         "hamburg",
         "koeln",
         "mainz",
+        "muenchen",
     ]
 
 
@@ -154,9 +157,12 @@ def test_versioned_city_capability_and_source_discovery() -> None:
     assert cities.json()["api_version"] == API_VERSION
     assert [item["id"] for item in cities.json()["cities"]] == [
         "berlin",
+        "dresden",
+        "frankfurt",
         "hamburg",
         "koeln",
         "mainz",
+        "muenchen",
     ]
 
     capabilities = api.get("/api/v1/cities/mainz/capabilities")

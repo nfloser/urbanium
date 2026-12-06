@@ -33,10 +33,28 @@ STATE = {
     "mainz": "Rheinland-Pfalz",
     "hamburg": "Hamburg",
     "koeln": "Nordrhein-Westfalen",
+    "dresden": "Sachsen",
+    "frankfurt": "Hessen",
+    "muenchen": "Bayern",
 }
 
 # (city, offset within area as fractions, name, base temperature)
 STATIONS = {
+    "dresden": [
+        (0.55, 0.45, "Beispielstation Dresden Mitte", 2.4),
+        (0.25, 0.70, "Beispielstation Dresden Süd", 1.9),
+        (0.80, 0.30, "Beispielstation Dresden Nord", 1.6),
+    ],
+    "frankfurt": [
+        (0.45, 0.55, "Beispielstation Frankfurt Innenstadt", 6.8),
+        (0.15, 0.60, "Beispielstation Frankfurt Süd", 6.1),
+        (0.75, 0.70, "Beispielstation Frankfurt Nordost", 5.9),
+    ],
+    "muenchen": [
+        (0.50, 0.50, "Beispielstation München Stadt", 1.2),
+        (1.40, 0.70, "Beispielstation Umland Nord", 0.4),
+        (-0.35, 0.30, "Beispielstation Umland Süd", 0.1),
+    ],
     "berlin": [
         (0.50, 0.48, "Beispielstation Mitte", 4.6),
         (0.32, 0.30, "Beispielstation Südwest", 3.1),
@@ -91,6 +109,8 @@ GAUGES: dict[str, object] = {
     # DL-DE->Zero-2.0) so the explorer is tested at real density. Levels stay invented.
     "berlin": "real_positions",
     "mainz": [(0.62, 0.66, "BEISPIELPEGEL RHEIN", "RHEIN", 296, 22)],
+    "dresden": [(0.55, 0.50, "BEISPIELPEGEL ELBE", "ELBE", 182, 9)],
+    "frankfurt": [(0.45, 0.50, "BEISPIELPEGEL MAIN", "MAIN", 210, 4)],
     "hamburg": [
         (0.50, 0.42, "BEISPIELPEGEL ELBE HAFEN", "ELBE", 520, 140),
         (0.40, 0.75, "BEISPIELPEGEL ELBE OST", "ELBE", 480, 120),
@@ -104,6 +124,14 @@ GAUGES: dict[str, object] = {
 
 # (offset within area as fractions, name, type, NO2, PM10, PM2.5, O3 in µg/m³, UBA class)
 AIR_STATIONS = {
+    "dresden": [(0.52, 0.48, "Beispiel Luftmessstelle Dresden-Nord", "Verkehr", 41, 21, 13, 19, 1)],
+    "frankfurt": [
+        (0.48, 0.52, "Beispiel Luftmessstelle Frankfurt-Ost", "Verkehr", 47, 23, 14, 16, 2)
+    ],
+    "muenchen": [
+        (0.50, 0.48, "Beispiel Luftmessstelle Landshuter Allee", "Verkehr", 58, 25, 15, 12, 2),
+        (0.35, 0.60, "Beispiel Luftmessstelle Lothstraße", "Hintergrund", 24, 15, 9, 33, 1),
+    ],
     "berlin": [
         (0.52, 0.45, "Beispiel Luftmessstelle Mitte", "Verkehr", 46, 24, 14, 18, 2),
         (0.60, 0.40, "Beispiel Luftmessstelle Wedding", "Hintergrund", 27, 17, 10, 31, 1),
