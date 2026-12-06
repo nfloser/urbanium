@@ -6,6 +6,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **Flood areas and a heavy-rain rule**: sourced reference areas (polygons) as a new snapshot concept (`areas`, `area_layers`), read by a generic WFS adapter; Berlin binds its five designated flood areas (§ 76 WHG, Umweltatlas, dl-de/zero-2.0). Entities get `in_reference_area`/`near_reference_area` relations, and `flood_area_exposure@1` marks areas for attention on a DWD rain warning or ≥ 15 mm measured nearby in the last hour. New capability `flood_areas`, entity type `flood_area`.
+- **Map overlays**: published WMS layers per city (`map_overlays.yaml`, snapshot field `overlays`); Berlin offers the heavy-rain hazard map (water depth, rare event) and the river-flood hazard map (HQ100), off by default.
 - **Bike sharing (GBFS)**: a generic GBFS 2.x adapter; Berlin shows nextbike stations with free bikes (CC0). New capability `bike_sharing`, entity type `bike_station`.
 - **Source age**: layers record `newest_observation_at`; the explorer says when a stale source's newest value is hours or days old and lists stale sources under "Gerade jetzt".
 - **Last known values from the archive**: with `--history`, entities without a value in this run take their last archived value (≤ 48 h), marked `carried_over_source: archive`. New optional snapshot field `carried_over_source`.

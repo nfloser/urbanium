@@ -28,6 +28,7 @@ from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL, fet
 from urbanium.providers.uba.air_quality import UBA_BASE_URL, fetch_uba_json
 from urbanium.providers.vbb.alert_stops import fetch_gtfs_zip
 from urbanium.providers.vbb.gtfs_rt import _fetch_bytes as fetch_vbb_feed
+from urbanium.providers.wfs.areas import fetch_wfs_json
 
 FetchBytes = Callable[[str, float], bytes]
 VBB_RT_PREFIX = "https://production.gtfsrt.vbb.de/"
@@ -37,6 +38,8 @@ VBB_STATIC_PREFIX = (
 MANIFEST = "manifest.json"
 # Hosts of the GBFS feeds bound in cities/*/providers/gbfs_*.yaml.
 GBFS_PREFIXES = ("https://gbfs.nextbike.net/",)
+# WFS services bound in cities/*/providers/wfs_areas_*.yaml.
+WFS_AREA_PREFIXES = ("https://gdi.berlin.de/services/wfs/",)
 
 
 def live_fetch(url: str, timeout: float) -> bytes:
@@ -56,6 +59,8 @@ def live_fetch(url: str, timeout: float) -> bytes:
         return fetch_uba_json(url, timeout)
     if url.startswith(GBFS_PREFIXES):
         return fetch_gbfs_json(url, timeout)
+    if url.startswith(WFS_AREA_PREFIXES):
+        return fetch_wfs_json(url, timeout)
     if url.startswith(VBB_RT_PREFIX):
         return fetch_vbb_feed(url, timeout)
     if url.startswith(VBB_STATIC_PREFIX):

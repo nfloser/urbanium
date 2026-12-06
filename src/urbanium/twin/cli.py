@@ -12,7 +12,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from urbanium.registry import CityRegistry
-from urbanium.twin.bindings import area_bindings
+from urbanium.twin.bindings import area_bindings, reference_area_sources
 from urbanium.twin.fetching import (
     FetchBytes,
     RecordingFetcher,
@@ -31,6 +31,7 @@ from urbanium.twin.snapshot import (
     TwinSnapshot,
     build_city_snapshot,
     build_index,
+    load_map_overlays,
     project_snapshot,
 )
 
@@ -160,7 +161,18 @@ def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapsh
             options.cities / city.id, fetcher=fetcher, clock=clock, cache_dir=options.cache
         )
         previous = load_previous(options.previous, city.id) if options.previous else None
-        twin = build_city_snapshot(city, bindings, clock=clock, data_mode=mode, previous=previous)
+        area_sources = reference_area_sources(
+            options.cities / city.id, fetcher=fetcher, clock=clock, cache_dir=options.cache
+        )
+        twin = build_city_snapshot(
+            city,
+            bindings,
+            clock=clock,
+            data_mode=mode,
+            previous=previous,
+            area_sources=area_sources,
+        )
+        twin = twin.model_copy(update={"overlays": load_map_overlays(options.cities / city.id)})
         if options.history and mode is DataMode.LIVE:
             twin = fill_from_archive(options.history, twin)
         if options.history:
@@ -178,10 +190,17 @@ def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapsh
         )
         carried = sum(layer.carried_over for layer in twin.layers)
         note = f"; {carried} carried over" if carried else ""
-        print(f"{city.id}: {len(twin.entities)} entities; {summary}{note}", file=sys.stderr)
+        areas = "".join(
+            f", {item.capability_id}={item.availability}({item.area_count} areas)"
+            for item in twin.area_layers
+        )
+        print(f"{city.id}: {len(twin.entities)} entities; {summary}{areas}{note}", file=sys.stderr)
         for layer in twin.layers:
             if layer.error:
                 print(f"  {layer.capability_id}: {layer.error}", file=sys.stderr)
+        for item in twin.area_layers:
+            if item.error:
+                print(f"  {item.capability_id}: {item.error}", file=sys.stderr)
 
     if not options.replay:
         print(

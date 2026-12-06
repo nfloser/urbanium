@@ -8,17 +8,26 @@ static clients can render the twin without calling Urbanium or any upstream.
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
+from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, JsonValue, field_validator
 from rdflib import RDF, RDFS, XSD, Graph, URIRef
 from rdflib import Literal as RdfLiteral
+from yaml import safe_load
 
 from urbanium.agents import DerivedRelation, default_agents, derive_relations
+from urbanium.agents.area_relations import area_input_payload, derive_area_relations
 from urbanium.analysis.observation_inputs import observation_input
+from urbanium.core.areas import (
+    ReferenceArea,
+    ReferenceAreaResult,
+    ReferenceAreaSource,
+    ReferenceAreaStatus,
+)
 from urbanium.core.city import CityDefinition, Identifier
 from urbanium.core.component import UnavailableCapability, resolve_component
 from urbanium.core.discovery import DiscoveryResult, DiscoveryStatus, validate_discovery_result
@@ -130,6 +139,65 @@ class TwinLayer(BaseModel):
     newest_observation_at: datetime | None = None
 
 
+class TwinArea(BaseModel):
+    """A sourced reference area (e.g. a designated flood area) with a simplified outline."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str
+    entity_type: Identifier
+    entity_id: Identifier
+    label: str
+    capability_id: Identifier
+    source_id: Identifier
+    attributes: dict[str, str | int | float | bool]
+    evidence: list[EvidenceReference]
+    # GeoJSON MultiPolygon in WGS84 (longitude, latitude).
+    geometry: dict[str, JsonValue]
+    # Set when the outline comes from an earlier snapshot because this run got none.
+    carried_over_from: datetime | None = None
+
+
+class TwinAreaLayer(BaseModel):
+    """Outcome of reading one reference-area source."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    capability_id: Identifier
+    source_id: Identifier
+    availability: Literal["available", "unavailable"]
+    area_count: int
+    retrieved_at: datetime | None = None
+    error: str | None = None
+    carried_over: int = 0
+
+
+class MapOverlay(BaseModel):
+    """A published map layer (WMS) a client may draw under the twin, never read by agents.
+
+    It shows what the source draws, for context; Urbanium derives nothing from it.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: Identifier
+    title: str = Field(min_length=1)
+    description: str | None = None
+    kind: Literal["wms"] = "wms"
+    url: HttpUrl
+    layers: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_.:,-]+$")
+    attribution: str = Field(min_length=1)
+    license: str | None = None
+    opacity: float = Field(default=0.6, ge=0.1, le=1)
+
+    @field_validator("url")
+    @classmethod
+    def require_https(cls, value: HttpUrl) -> HttpUrl:
+        if value.scheme != "https" or value.query:
+            raise ValueError("overlay url must be https without query")
+        return value
+
+
 class AgentRun(BaseModel):
     """Resolution and, when possible, the run of one agent for the city."""
 
@@ -156,6 +224,11 @@ class TwinSnapshot(BaseModel):
     entities: list[TwinEntity]
     relations: list[DerivedRelation]
     agents: list[AgentRun]
+    # Sourced reference areas and how their sources answered (additive; may be empty).
+    areas: list[TwinArea] = Field(default_factory=list)
+    area_layers: list[TwinAreaLayer] = Field(default_factory=list)
+    # Published map layers for context, from cities/<id>/map_overlays.yaml (may be empty).
+    overlays: list[MapOverlay] = Field(default_factory=list)
 
 
 class CitySummary(BaseModel):
@@ -187,6 +260,7 @@ def build_city_snapshot(
     data_mode: DataMode,
     agents: Sequence[DeterministicComponent] | None = None,
     previous: TwinSnapshot | None = None,
+    area_sources: Sequence[ReferenceAreaSource] = (),
 ) -> TwinSnapshot:
     discoveries: list[DiscoveryResult] = []
     reads: list[
@@ -205,6 +279,7 @@ def build_city_snapshot(
         read = provider.read()
         validate_provider_result(provider.descriptor, read)
         reads.append((binding, discovery, provider.descriptor, read))
+    area_results = [source.load(city) for source in area_sources]
 
     # Sampled after every upstream response so no evidence postdates it.
     completed_at = clock()
@@ -242,6 +317,26 @@ def build_city_snapshot(
                 ),
             )
 
+    area_relations = derive_area_relations(
+        city, area_results, discoveries, asserted_at=completed_at
+    )
+    labels = {view.id: view.label for view in entities}
+    prepared = completed_at.astimezone(UTC).isoformat().replace("+00:00", "Z")
+    for area_result in area_results:
+        if area_result.capability_id in inputs:
+            continue
+        version = next(
+            (c.version for c in city.capabilities if c.id == area_result.capability_id), None
+        )
+        if version is None:
+            continue
+        inputs[area_result.capability_id] = CapabilityInput(
+            capability_id=area_result.capability_id,
+            version=version,
+            payload=area_input_payload(area_result, area_relations, labels, prepared_at=prepared),
+        )
+    areas, area_layers = carry.areas(area_results)
+
     runs = [
         _agent_run(city, agent, inputs, completed_at)
         for agent in (default_agents() if agents is None else agents)
@@ -253,10 +348,12 @@ def build_city_snapshot(
         layers=layers,
         entities=sorted(entities, key=lambda item: item.id),
         relations=carry.relations(
-            derive_relations(city, discoveries, asserted_at=completed_at),
+            [*derive_relations(city, discoveries, asserted_at=completed_at), *area_relations],
             {view.id for view in entities if view.carried_over_from is not None},
         ),
         agents=runs,
+        areas=areas,
+        area_layers=area_layers,
     )
 
 
@@ -331,6 +428,47 @@ class _Carry:
             )
         )
 
+    def areas(
+        self, results: Sequence[ReferenceAreaResult]
+    ) -> tuple[list[TwinArea], list[TwinAreaLayer]]:
+        """Outlines of this run; for a source that failed, its outlines from the earlier snapshot.
+
+        Reference areas change by ordinance, not by the hour, so they are kept
+        without CARRY_WINDOW but are still marked with the snapshot they came from.
+        """
+
+        areas: list[TwinArea] = []
+        layers: list[TwinAreaLayer] = []
+        for result in results:
+            if result.status is ReferenceAreaStatus.AVAILABLE:
+                current = [_twin_area(result, item) for item in result.areas]
+                carried: list[TwinArea] = []
+            else:
+                current = []
+                carried = [
+                    item.model_copy(
+                        update={
+                            "carried_over_from": item.carried_over_from
+                            or (self._previous.generated_at if self._previous else None)
+                        }
+                    )
+                    for item in (self._previous.areas if self._previous else [])
+                    if item.source_id == result.source_id
+                ]
+            areas.extend(current + carried)
+            layers.append(
+                TwinAreaLayer(
+                    capability_id=result.capability_id,
+                    source_id=result.source_id,
+                    availability=result.status.value,
+                    area_count=len(current),
+                    retrieved_at=result.retrieved_at,
+                    error=result.error.message if result.error else None,
+                    carried_over=len(carried),
+                )
+            )
+        return sorted(areas, key=lambda item: item.id), layers
+
     def relations(
         self, current: Iterable[DerivedRelation], carried_ids: set[str]
     ) -> list[DerivedRelation]:
@@ -340,6 +478,19 @@ class _Carry:
                 if item.assertion.subject.canonical_id in carried_ids:
                     merged.setdefault(item.assertion.canonical_id, item)
         return sorted(merged.values(), key=lambda item: item.assertion.canonical_id)
+
+
+def load_map_overlays(city_dir: Path) -> list[MapOverlay]:
+    """Overlays a deployment lists for its explorer; none when the file is absent."""
+
+    path = city_dir / "map_overlays.yaml"
+    if not path.is_file():
+        return []
+    raw = safe_load(path.read_text(encoding="utf-8"))
+    items = raw.get("overlays") if isinstance(raw, dict) else None
+    if not isinstance(items, list):
+        raise ValueError(f"{path} must contain an 'overlays' list")
+    return [MapOverlay.model_validate(item) for item in items]
 
 
 def build_index(
@@ -424,6 +575,25 @@ def _reference(entity: TwinEntity) -> EntityReference:
     city_id = entity.id.split(":", 1)[0]
     return EntityReference(
         city_id=city_id, entity_type=entity.entity_type, entity_id=entity.entity_id
+    )
+
+
+def _twin_area(result: ReferenceAreaResult, item: ReferenceArea) -> TwinArea:
+    return TwinArea(
+        id=item.entity.canonical_id,
+        entity_type=item.entity.entity_type,
+        entity_id=item.entity.entity_id,
+        label=item.label,
+        capability_id=result.capability_id,
+        source_id=result.source_id,
+        attributes=dict(item.attributes),
+        evidence=list(item.evidence),
+        geometry={
+            "type": "MultiPolygon",
+            "coordinates": [
+                [[[x, y] for x, y in ring] for ring in polygon] for polygon in item.polygons
+            ],
+        },
     )
 
 
@@ -573,14 +743,18 @@ def _agent_run(
 
 __all__ = [
     "INDEX_SCHEMA",
+    "MapOverlay",
     "SNAPSHOT_SCHEMA",
     "AgentRun",
     "DataMode",
+    "TwinArea",
+    "TwinAreaLayer",
     "TwinEntity",
     "TwinIndex",
     "TwinLayer",
     "TwinSnapshot",
     "build_city_snapshot",
     "build_index",
+    "load_map_overlays",
     "project_snapshot",
 ]

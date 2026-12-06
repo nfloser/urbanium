@@ -34,6 +34,9 @@ capabilities:
   - id: precipitation
     support: configured
     notes: DWD CDC 10-minute precipitation of every recently active rain gauge in the city area.
+  - id: flood_areas
+    support: candidate
+    notes: The state publishes designated flood areas (section 76 WHG) as a WFS; not bound yet.
 sources:
   - id: dwd_open_data
     provider: Deutscher Wetterdienst

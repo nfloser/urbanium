@@ -8,7 +8,7 @@ from rdflib import Graph
 
 from tests.twin_fixtures import NOW, upstream
 from urbanium.registry import CityRegistry
-from urbanium.twin.bindings import area_bindings
+from urbanium.twin.bindings import area_bindings, reference_area_sources
 from urbanium.twin.cli import load_previous, main
 from urbanium.twin.fetching import RecordingFetcher, ReplayFetcher
 from urbanium.twin.snapshot import (
@@ -26,10 +26,12 @@ REGISTRY = CityRegistry.from_directory(ROOT / "cities")
 
 def snapshot(city_id: str, fetch=None) -> TwinSnapshot:  # type: ignore[no-untyped-def]
     city = REGISTRY.city(city_id)
-    bindings = area_bindings(
-        ROOT / "cities" / city_id, fetcher=fetch or upstream(), clock=lambda: NOW
+    fetcher = fetch or upstream()
+    bindings = area_bindings(ROOT / "cities" / city_id, fetcher=fetcher, clock=lambda: NOW)
+    sources = reference_area_sources(ROOT / "cities" / city_id, fetcher=fetcher, clock=lambda: NOW)
+    return build_city_snapshot(
+        city, bindings, clock=lambda: NOW, data_mode=DataMode.LIVE, area_sources=sources
     )
-    return build_city_snapshot(city, bindings, clock=lambda: NOW, data_mode=DataMode.LIVE)
 
 
 def test_berlin_snapshot_contains_located_entities_with_latest_values_and_series() -> None:
@@ -486,3 +488,101 @@ def test_layers_record_the_newest_value_the_source_returned() -> None:
     down = snapshot("berlin", upstream(broken={"/airquality/"}))
     air = next(layer for layer in down.layers if layer.capability_id == "air_quality")
     assert air.newest_observation_at is None
+
+
+def test_flood_areas_are_drawn_and_related_to_entities_inside_or_near() -> None:
+    twin = snapshot("berlin")
+
+    [layer] = twin.area_layers
+    assert (layer.capability_id, layer.availability, layer.area_count) == (
+        "flood_areas",
+        "available",
+        2,
+    )
+    area = next(item for item in twin.areas if item.label == "Beispielgebiet Spree")
+    assert area.id == "berlin:flood_area:berlin_flood_areas_example_1"
+    assert area.geometry["type"] == "MultiPolygon"
+    assert area.attributes["link"] == "https://example.invalid/1"
+    assert area.evidence[0].record_id.startswith("ua_uesg:c_ueberschwemmungsgebiete:EXAMPLE_1:")
+
+    inside = {
+        rel.assertion.subject.canonical_id
+        for rel in twin.relations
+        if rel.assertion.predicate == "in_reference_area"
+        and rel.assertion.object.canonical_id == area.id
+    }
+    assert "berlin:weather_station:dwd_station_10001" in inside
+    assert all(
+        rel.assertion.state_category.value == "derived"
+        for rel in twin.relations
+        if rel.assertion.predicate in ("in_reference_area", "near_reference_area")
+    )
+
+
+def test_flood_area_exposure_reports_each_area_with_its_rain_and_exposed_entities() -> None:
+    twin = snapshot("berlin")
+    run = next(item for item in twin.agents if item.component_id == "flood_area_exposure").run
+    assert run is not None
+    payload = run.outputs[0].payload
+    assert isinstance(payload, dict)
+    areas = {item["label"]: item for item in payload["areas"]}  # type: ignore[union-attr, index]
+    spree = areas["Beispielgebiet Spree"]
+    # No rain-related warning in the fixture and 1.5 mm in the last hour: quiet.
+    assert spree["status"] == "quiet"
+    assert spree["triggers"] == []
+    assert spree["rain_mm_last_hour"] == "1.50"
+    assert spree["exposed_count"] >= 2
+    # No gauge with a complete hour within 5 km: unknown, never read as dry.
+    assert areas["Beispielgebiet Ost"]["status"] == "unknown"
+
+
+def test_a_failed_area_source_keeps_the_earlier_outlines_marked_as_carried() -> None:
+    first = snapshot("berlin")
+    city = REGISTRY.city("berlin")
+    fetch = upstream(broken={"gdi.berlin.de"})
+    later = NOW + timedelta(hours=1)
+    twin = build_city_snapshot(
+        city,
+        area_bindings(ROOT / "cities" / "berlin", fetcher=fetch, clock=lambda: later),
+        clock=lambda: later,
+        data_mode=DataMode.LIVE,
+        previous=first,
+        area_sources=reference_area_sources(
+            ROOT / "cities" / "berlin", fetcher=fetch, clock=lambda: later
+        ),
+    )
+    [layer] = twin.area_layers
+    assert layer.availability == "unavailable"
+    assert layer.carried_over == 2
+    assert all(item.carried_over_from == first.generated_at for item in twin.areas)
+    run = next(item for item in twin.agents if item.component_id == "flood_area_exposure").run
+    assert run is not None and run.status.value == "unavailable"
+
+
+def test_a_rain_warning_puts_every_flood_area_on_attention() -> None:
+    base = upstream()
+
+    def fetch(url: str, timeout: float) -> bytes:
+        payload = base(url, timeout)
+        if "Warnungen_Landkreise" in url:
+            return payload.replace("GLÄTTE".encode(), b"STARKREGEN")
+        return payload
+
+    twin = snapshot("berlin", fetch)
+    run = next(item for item in twin.agents if item.component_id == "flood_area_exposure").run
+    assert run is not None
+    payload = run.outputs[0].payload
+    assert isinstance(payload, dict)
+    assert payload["rain_warning_events"] == ["Starkregen"]
+    assert payload["counts"] == {"attention": 2, "quiet": 0, "unknown": 0}
+
+
+def test_map_overlays_of_every_city_are_valid_https_wms_layers() -> None:
+    from urbanium.twin.snapshot import load_map_overlays
+
+    berlin = load_map_overlays(ROOT / "cities" / "berlin")
+    assert {item.id for item in berlin} >= {"heavy_rain_water_depth"}
+    for city_dir in (ROOT / "cities").iterdir():
+        for item in load_map_overlays(city_dir):
+            assert str(item.url).startswith("https://")
+    assert load_map_overlays(ROOT / "does-not-exist") == []

@@ -1,0 +1,14 @@
+schema_version: "1"
+city_id: berlin
+source_id: berlin_flood_areas
+capability_id: flood_areas
+entity_type: flood_area
+endpoint: https://gdi.berlin.de/services/wfs/ua_uesg
+type_name: ua_uesg:c_ueberschwemmungsgebiete
+id_property: sen_id
+label_property: uesg
+attributes: [link]
+max_features: 50
+# Metres; the legal outline is the ordinance map, this is for drawing and screening.
+simplify_m: 10
+cache_days: 7

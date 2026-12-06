@@ -1,0 +1,22 @@
+# Published map layers drawn for context only; Urbanium derives nothing from them.
+overlays:
+  - id: heavy_rain_water_depth
+    title: Starkregengefahrenkarte, Wasserstand (seltenes Ereignis)
+    description: >-
+      Modelled water depth on the surface for a rare heavy-rain event, from the Berliner
+      Wasserbetriebe heavy-rain hazard map. Shows where water collects, not current conditions.
+    url: https://gdi.berlin.de/services/wms/ua_srgk
+    layers: bb_wasserstand_selten
+    attribution: Berliner Wasserbetriebe / SenMVKU, Starkregengefahrenkarte (CC BY 4.0)
+    license: CC BY 4.0
+    opacity: 0.65
+  - id: river_flood_hazard_medium
+    title: Hochwassergefahrenkarte, Hochwasser mittlerer Wahrscheinlichkeit
+    description: >-
+      Extent and depth of a river flood expected about once in 100 years (HQ100), from the
+      Umweltatlas flood hazard maps. River flooding only; heavy rain is not included.
+    url: https://gdi.berlin.de/services/wms/ua_hochwassergefahrenkarten
+    layers: b_hwgk_mittel
+    attribution: SenMVKU Berlin, Umweltatlas Hochwassergefahrenkarten (dl-de/zero-2.0)
+    license: dl-de/zero-2.0
+    opacity: 0.6

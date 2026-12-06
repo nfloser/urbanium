@@ -58,4 +58,8 @@ Replay serves only recorded URLs. Anything else fails like an unreachable upstre
 
 With `--history`, a live build also fills discovered entities that got no value in this run from the hourly archive: the latest archived value of the entity's own quantity measured at most 48 hours earlier. Such entities are `last_known` with `carried_over_source: archive` and `carried_over_from` set to the measurement time; values carried from an earlier snapshot say `snapshot`. This covers the first run without a previous snapshot (for example a fresh `urbanium-twin serve`). Layers lost as a whole still depend on the previous snapshot, because the archive keeps no locations. Agents never use carried values; they read the providers.
 
+### Reference areas and map overlays
+
+`areas` lists sourced outlines such as designated flood areas, each with label, attributes, evidence and a simplified GeoJSON `MultiPolygon` in WGS84; `area_layers` says per source whether it answered, how many areas it gave and, after a failed read, how many outlines were kept from the earlier snapshot (`carried_over_from` on the area). Outlines change by ordinance, so they are kept without the 48-hour window that applies to measurements. `overlays` lists published WMS layers a deployment names in `cities/<id>/map_overlays.yaml` (for Berlin the heavy-rain hazard map and the river-flood hazard map). Clients draw them for context; no agent reads them. All three fields are additive and default to empty.
+
 Each layer also records `newest_observation_at`, the time of the newest value the source returned in this read. Together with `freshness` it lets a client say how old the source's own state is, for example a realtime feed that has served the same snapshot for days.
