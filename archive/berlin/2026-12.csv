@@ -3216,3 +3216,7 @@ berlin:weather_station:dwd_station_00427,air_temperature,2026-12-06T18:00:00Z,-2
 berlin:weather_station:dwd_station_00433,air_temperature,2026-12-06T16:00:00Z,-2.0,Cel
 berlin:weather_station:dwd_station_00433,air_temperature,2026-12-06T17:00:00Z,-2.0,Cel
 berlin:weather_station:dwd_station_00433,air_temperature,2026-12-06T18:00:00Z,-1.8,Cel
+berlin:weather_station:dwd_station_00400,air_temperature,2026-12-06T19:00:00Z,-1.9,Cel
+berlin:weather_station:dwd_station_00420,air_temperature,2026-12-06T19:00:00Z,-1.5,Cel
+berlin:weather_station:dwd_station_00427,air_temperature,2026-12-06T19:00:00Z,-1.9,Cel
+berlin:weather_station:dwd_station_00433,air_temperature,2026-12-06T19:00:00Z,-1.8,Cel

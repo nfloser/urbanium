@@ -2060,3 +2060,6 @@ hamburg:weather_station:dwd_station_01981,air_temperature,2026-12-06T18:00:00Z,1
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-06T16:00:00Z,1.7,Cel
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-06T17:00:00Z,2.0,Cel
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-06T18:00:00Z,2.1,Cel
+hamburg:weather_station:dwd_station_01975,air_temperature,2026-12-06T19:00:00Z,1.8,Cel
+hamburg:weather_station:dwd_station_01981,air_temperature,2026-12-06T19:00:00Z,1.7,Cel
+hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-06T19:00:00Z,2.2,Cel
