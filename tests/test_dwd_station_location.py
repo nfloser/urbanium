@@ -12,6 +12,7 @@ from urbanium.providers.dwd.air_temperature import (
 )
 from urbanium.providers.dwd.station_location import (
     DWD_STATION_LIST_URL,
+    MAX_STATION_LIST_BYTES,
     DwdCdcStationLocationProvider,
     DwdStationMetadataError,
 )
@@ -139,7 +140,7 @@ def test_station_header_must_match_positional_fields(header: str) -> None:
 
 def test_oversized_inventory_is_rejected() -> None:
     with pytest.raises(DwdStationMetadataError, match="size"):
-        subject(b"x" * 1_000_001).read()
+        subject(b"x" * (MAX_STATION_LIST_BYTES + 1)).read()
 
 
 def test_network_failure_is_not_mistaken_for_missing_station() -> None:

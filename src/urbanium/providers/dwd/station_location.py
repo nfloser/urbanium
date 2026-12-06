@@ -19,7 +19,8 @@ DWD_STATION_LIST_URL = (
     "zehn_min_tu_Beschreibung_Stationen.txt"
 )
 STATION_LIST_FILENAME = "zehn_min_tu_Beschreibung_Stationen.txt"
-MAX_STATION_LIST_BYTES = 1_000_000
+# The precipitation inventory lists about twice as many stations (1.4 MB on 2026-12-06).
+MAX_STATION_LIST_BYTES = 4_000_000
 _COORDINATE_PATTERN = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 FetchBytes = Callable[[str, float], bytes]
 Clock = Callable[[], datetime]

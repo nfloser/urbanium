@@ -35,9 +35,9 @@ The previous catalogue view remains under `/catalog/`. See [demo/README.md](demo
 
 Latest release: [v0.1.0](CHANGELOG.md) – live demo, four cities, four sources, five agents.
 
-- **Sources**: DWD air temperature (10-minute stations) and weather warnings per warn cell, PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
+- **Sources**: DWD air temperature and precipitation (10-minute stations) and weather warnings per warn cell, PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
 - **Cities**: Berlin, Mainz, Hamburg and Köln; nationwide sources discover their stations and gauges inside each city's search area
-- **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
+- **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, last-hour precipitation per rain gauge, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
 - **Outputs**: REST API (`/api/v1`) with OpenAPI, including the latest twin per city, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories
 - **Not yet**: a persistent last-known-good state store, scheduling and orchestration beyond the snapshot workflow
 

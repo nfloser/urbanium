@@ -13,6 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
+from urbanium.providers.dwd.precipitation import DWD_RR_NOW_BASE_URL, DWD_RR_STATION_LIST_URL
 from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
 from urbanium.providers.uba.air_quality import UBA_BASE_URL
@@ -114,6 +115,32 @@ def dwd_archive(station_id: str, values: list[float], *, end: datetime = NOW) ->
     return buffer.getvalue()
 
 
+def rr_archive(station_id: str, values: list[float | None], *, end: datetime = NOW) -> bytes:
+    """A precipitation `now` archive, one 10-minute sum per value; None is written as -999."""
+
+    rows = ["STATIONS_ID;MESS_DATUM;  QN;RWS_DAU_10;RWS_10;RWS_IND_10;eor"]
+    last = end.replace(minute=end.minute - end.minute % 10) - timedelta(minutes=10)
+    for index, value in enumerate(values):
+        moment = last - timedelta(minutes=10 * (len(values) - 1 - index))
+        text = "-999" if value is None else f"{value:.2f}"
+        rows.append(f"{station_id};{moment:%Y%m%d%H%M};3;0;{text};0;eor")
+    buffer = BytesIO()
+    with ZipFile(buffer, "w", ZIP_DEFLATED) as target:
+        target.writestr(
+            f"produkt_zehn_now_rr_{end:%Y%m%d}_{end:%Y%m%d}_{station_id}.txt",
+            "\n".join(rows) + "\n",
+        )
+    return buffer.getvalue()
+
+
+# Invented 10-minute precipitation sums per Berlin station, oldest first.
+RAIN = {
+    "10001": [0.0, 0.1, 0.2, 0.3, 0.0, 0.4, 0.5],
+    "10002": [0.0] * 7,
+    "10003": [0.1, 0.1, None, 0.2, 0.0, 0.0, 0.0],  # a gap in the last hour
+}
+
+
 def gauge(
     uuid: str, number: str, name: str, lat: float, lon: float, water: str
 ) -> dict[str, object]:
@@ -195,8 +222,13 @@ def upstream(
             return vbb_feed()
         if url.startswith(VBB_STATIC_PREFIX):
             return gtfs_zip()
-        if url == DWD_NOW_STATION_LIST_URL:
+        if url in (DWD_NOW_STATION_LIST_URL, DWD_RR_STATION_LIST_URL):
             return inventory.encode("latin-1")
+        if url.startswith(DWD_RR_NOW_BASE_URL):
+            sid = url.rsplit("_nieder_", 1)[1][:5]
+            if sid in RAIN:
+                return rr_archive(sid, RAIN[sid])
+            raise OSError("404")
         if url.startswith(DWD_NOW_BASE_URL):
             sid = url.rsplit("_TU_", 1)[1][:5]
             if sid in archives:

@@ -20,6 +20,7 @@ const QUANTITY = {
   max_departure_delay: { label: "Größte Verspätung", unit: "min", short: " min" },
   late_departure_share: { label: "Anteil mindestens 5 Minuten verspätet", unit: "%", short: " %" },
   warning_level: { label: "Höchste aktive Warnstufe des DWD", unit: "", short: "" },
+  precipitation: { label: "Niederschlag in 10 Minuten", unit: "mm", short: " mm" },
   active_warnings: { label: "Aktive Warnungen", unit: "", short: "" },
   expected_warnings: { label: "Vorabinformationen", unit: "", short: "" },
 };
@@ -38,6 +39,7 @@ const LAYER_LABEL = {
   air_quality_index: "Luftqualität",
   median_departure_delay: "Verspätungen an Stationen",
   warning_level: "Wetterwarnungen",
+  precipitation: "Niederschlag",
 };
 const CAPABILITY = {
   weather: "Wetter",
@@ -46,6 +48,7 @@ const CAPABILITY = {
   air_quality: "Luftqualität",
   transit_delays: "Verspätungen im Nahverkehr",
   weather_warnings: "Wetterwarnungen",
+  precipitation: "Niederschlag",
   open_data_catalog: "Open-Data-Katalog",
 };
 const ENTITY_KIND = {
@@ -55,6 +58,7 @@ const ENTITY_KIND = {
   air_quality_station: "Luftmessstation",
   transit_station: "Station mit aktuellen Abfahrten",
   warn_cell: "Warngebiet des DWD",
+  rain_gauge: "Niederschlagsmesser",
   water_body: "Gewässer",
   discovery_area: "Suchgebiet",
 };
@@ -117,6 +121,8 @@ const PROBLEM = {
   source_degraded: "Die Quelle hat nur teilweise geliefert.",
   mixed_units: "Die Werte kommen in unterschiedlichen Einheiten.",
   realtime_transport_unavailable: "Der Nahverkehrs-Feed hat in diesem Lauf keine Daten geliefert.",
+  precipitation_unavailable: "Die Niederschlagsdaten des DWD kamen in diesem Lauf nicht an.",
+  no_complete_hour: "Kein Niederschlagsmesser hat alle sechs Zehn-Minuten-Werte der Stunde geliefert.",
   air_quality_unavailable: "Die Luftdaten des Umweltbundesamts kamen in diesem Lauf nicht an.",
   no_index: "Keine Station hat in diesem Lauf einen Index geliefert.",
   no_characteristic_values: "Für keinen Pegel dieser Stadt sind die langjährigen Kennwerte MNW, MW und MHW veröffentlicht.",
@@ -214,7 +220,7 @@ function valueText(entity, withUnit = true) {
     return withUnit ? `${n} ${n === 1 ? "Meldung" : "Meldungen"}` : String(n);
   }
   const q = QUANTITY[entity.latest.quantity_id];
-  const digits = entity.latest.quantity_id === "air_temperature" ? 1 : 0;
+  const digits = entity.latest.quantity_id === "air_temperature" ? 1 : entity.latest.quantity_id === "precipitation" ? 1 : 0;
   const text = num(entity.latest.value, digits);
   return withUnit && q ? text + q.short : text;
 }
@@ -426,7 +432,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
       ),
@@ -496,6 +502,8 @@ function sourceNote(message) {
   if (noDelay) return `Der Feed nennt für die nächsten 30 Minuten keine Verspätung (${noDelay[1]} Abfahrten ohne Angabe); daraus folgt nicht, dass alles pünktlich ist`;
   const silent = /(\d+) of (\d+) stations reported nothing/.exec(message);
   if (silent) return `${silent[1]} von ${silent[2]} Luftmessstationen haben im Zeitfenster nichts gemeldet`;
+  const rainGauges = /(\d+) of (\d+) rain gauges returned no values/.exec(message);
+  if (rainGauges) return `${rainGauges[1]} von ${rainGauges[2]} Niederschlagsmessern haben diesmal keine Werte geliefert`;
   const stations = /(\d+) of (\d+) stations returned no air temperature/.exec(message);
   if (stations) return `${stations[1]} von ${stations[2]} Stationen haben diesmal keine Werte geliefert`;
   return `Hinweis der Quelle: ${message}`;
@@ -637,6 +645,35 @@ function renderInsights() {
       );
     } else {
       blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(nearRun))));
+    }
+  }
+  const rainRun = agent("precipitation_summary");
+  if (rainRun) {
+    const title = "Niederschlag in der letzten Stunde";
+    const out = payload(rainRun);
+    if (out) {
+      blocks.push(
+        h(
+          "article",
+          { class: "insight" },
+          h("h3", {}, title),
+          h(
+            "p",
+            {},
+            out.wet_gauges
+              ? [`Von ${clock(out.window_start)} bis ${clock(out.window_end)} Uhr hat es an ${out.wet_gauges} von ${out.gauge_count} Messern geregnet, am meisten an `, out.wettest.flatMap((id, i) => [i ? ", " : "", entityButton(id)]), ` (${num(out.max_mm, 1)} mm).`]
+              : `Von ${clock(out.window_start)} bis ${clock(out.window_end)} Uhr ist an allen ${out.gauge_count} Messern kein Niederschlag gefallen.`,
+          ),
+          out.incomplete.length ? h("p", { class: "hint" }, `${out.incomplete.length} Messer mit Lücke in dieser Stunde bleiben ohne Summe.`) : null,
+          rainRun.run.problems.length ? h("p", { class: "hint" }, problemText(rainRun)) : null,
+          howBlock(rainRun, [
+            ["Regel", "Summe der sechs Zehn-Minuten-Werte bis zum letzten Zeitpunkt, den die meisten Messer gemeldet haben. Fehlt ein Wert, gibt es keine Summe; eine Lücke gilt nicht als trocken."],
+            ["Mittel", `${num(out.mean_mm, 2)} mm über alle vollständigen Messer`],
+          ]),
+        ),
+      );
+    } else {
+      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(rainRun))));
     }
   }
   const airRun = agent("air_quality_overview");
@@ -928,7 +965,7 @@ function canonical(ref) {
 
 function markerIcon(group) {
   const entity = group[0];
-  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay", warn_cell: "mk-warn" }[entity.entity_type] || "mk-temp"];
+  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay", warn_cell: "mk-warn", rain_gauge: "mk-rain" }[entity.entity_type] || "mk-temp"];
   if (group.every((e) => e.freshness === "stale")) classes.push("stale");
   if (group.every((e) => e.freshness === "last_known")) classes.push("lastknown");
   if (group.every((e) => e.in_surroundings)) classes.push("ring");
@@ -938,6 +975,7 @@ function markerIcon(group) {
   let style = "";
   if (entity.entity_type === "weather_station" && entity.latest) style = ` style="--c:${tempColor(entity.latest.value)}"`;
   if (entity.entity_type === "air_quality_station" && entity.latest) style = ` style="--c:${airColor(entity.latest.value)}"`;
+  if (entity.entity_type === "rain_gauge" && entity.latest) style = ` style="--c:${Number(entity.latest.value) > 0 ? "#2f6db5" : "#ffffff"}"`;
   if (entity.entity_type === "warn_cell" && entity.latest) style = ` style="--c:${WARN_COLOR[Number(entity.latest.value)] || "#9aa4ad"}"`;
   if (entity.entity_type === "transit_station" && entity.latest) style = ` style="--c:${delayColor(entity.latest.value)}"`;
   const names = partNames(group);
@@ -1130,6 +1168,8 @@ function situation() {
   }
   const temp = payload(agent("temperature_spread"));
   if (temp) add("Temperatur", `${num(temp.min.value, 1)} bis ${num(temp.max.value, 1)} °C an ${temp.station_count} Stationen`, null);
+  const rain = payload(agent("precipitation_summary"));
+  if (rain) add("Niederschlag", rain.wet_gauges ? `bis ${num(rain.max_mm, 1)} mm in der letzten Stunde, ${rain.wet_gauges} von ${rain.gauge_count} Messern nass` : `trocken an allen ${rain.gauge_count} Messern in der letzten Stunde`, rain.wettest[0] || null);
   const air = payload(agent("air_quality_overview"));
   if (air) {
     const order = ["very_good", "good", "moderate", "poor", "very_poor"];
@@ -1427,7 +1467,7 @@ function renderGraph() {
 function renderCompare() {
   const host = document.getElementById("view-compare");
   const cities = state.index.cities;
-  const capabilities = ["weather", "weather_warnings", "river_level", "air_quality", "realtime_transport", "transit_delays", "open_data_catalog"];
+  const capabilities = ["weather", "precipitation", "weather_warnings", "river_level", "air_quality", "realtime_transport", "transit_delays", "open_data_catalog"];
   const caps = new Map();
   Promise.all(cities.map((c) => (c.id === state.twin.city.id ? Promise.resolve(state.twin) : fetchJson(DATA + c.id + ".json").catch(() => null)))).then((twins) => {
     twins.forEach((t, i) => caps.set(cities[i].id, t));

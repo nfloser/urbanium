@@ -18,6 +18,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
+from urbanium.providers.dwd.precipitation import DWD_RR_NOW_BASE_URL, DWD_RR_STATION_LIST_URL
 from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
 from urbanium.providers.uba.air_quality import CET, STATIONS_URL, UBA_BASE_URL
@@ -309,6 +310,7 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
         "----------------------------------------- ---------- ------",
     ]
     archives: dict[str, bytes] = {}
+    rain: dict[str, bytes] = {}
     stations_json: dict[str, list[dict[str, object]]] = {}
     series: dict[str, bytes] = {}
     number = 90000
@@ -325,6 +327,7 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
                 f"{name} {STATE[city.id]} Frei"
             )
             archives[sid] = _archive(sid, base, phase=station_index * 0.7)
+            rain[sid] = _rain_archive(sid, wet=station_index % 3 == 0)
         stations_json[city.id] = []
         gauges = GAUGES.get(city.id, [])
         if gauges == "real_positions":
@@ -375,7 +378,9 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
     cell_ids = {f"9{i:02d}000000": city.id for i, city in enumerate(registry.cities)}
 
     def fetch(url: str, timeout: float) -> bytes:
-        if url == DWD_NOW_STATION_LIST_URL:
+        if url.startswith(f"{DWD_RR_NOW_BASE_URL}/") and url != DWD_RR_STATION_LIST_URL:
+            return rain[url.rsplit("_nieder_", 1)[1][:5]]
+        if url in (DWD_NOW_STATION_LIST_URL, DWD_RR_STATION_LIST_URL):
             return inventory_bytes
         if url.startswith("https://production.gtfsrt.vbb.de/"):
             return vbb_feed
@@ -497,6 +502,25 @@ def _vbb_examples() -> tuple[bytes, bytes]:
     return message.SerializeToString(), buffer.getvalue()
 
 
+def _rain_archive(sid: str, *, wet: bool) -> bytes:
+    """Invented 10-minute precipitation sums since midnight; light rain at a few stations."""
+
+    rows = ["STATIONS_ID;MESS_DATUM;  QN;RWS_DAU_10;RWS_10;RWS_IND_10;eor"]
+    for step in range(9 * 6, 0, -1):
+        moment = RECORDED_AT - timedelta(minutes=10 * step)
+        amount = max(0.0, 0.3 * math.sin(step / 4)) if wet and step < 12 else 0.0
+        rows.append(
+            f"{sid};{moment:%Y%m%d%H%M};3;{10 if amount else 0};{amount:.2f};{int(amount > 0)};eor"
+        )
+    buffer = BytesIO()
+    with ZipFile(buffer, "w", ZIP_DEFLATED) as target:
+        target.writestr(
+            f"produkt_zehn_now_rr_{RECORDED_AT:%Y%m%d}_{RECORDED_AT:%Y%m%d}_{sid}.txt",
+            "\n".join(rows) + "\n",
+        )
+    return buffer.getvalue()
+
+
 def _archive(sid: str, base: float, *, phase: float) -> bytes:
     rows = ["STATIONS_ID;MESS_DATUM;  QN;PP_10;TT_10;TM5_10;RF_10;TD_10;eor"]
     for step in range(9 * 6, 0, -1):  # since midnight, every 10 minutes
@@ -538,10 +562,13 @@ def _write_archive(root: Path, twin) -> None:  # type: ignore[no-untyped-def]
         temperature = entity.latest.quantity_id == "air_temperature"
         air_index = entity.latest.quantity_id == "air_quality_index"
         delay = entity.latest.quantity_id == "median_departure_delay"
+        rainfall = entity.latest.quantity_id == "precipitation"
         for hour in range(24 * 29, 24, -1):
             moment = RECORDED_AT - timedelta(hours=hour)
             day = hour / 24
-            if delay:
+            if rainfall:
+                text = f"{max(0.0, 0.4 * math.sin(hour / 5)):.2f}"
+            elif delay:
                 rush = 1.5 if moment.hour in (7, 8, 16, 17) else 0
                 text = f"{max(0.0, base / 2 + rush + 0.5 * math.sin(day)):.1f}"
             elif air_index:

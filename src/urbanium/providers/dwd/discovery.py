@@ -69,7 +69,13 @@ class DwdStationDiscovery:
 
     Inventory presence means the station *existed recently*; whether it
     currently delivers values is decided later by the measurement read.
+    Subclasses point the same rules at another 10-minute product.
     """
+
+    list_url = DWD_NOW_STATION_LIST_URL
+    list_filename = NOW_STATION_LIST_FILENAME
+    entity_type = "weather_station"
+    entity_prefix = "dwd_station_"
 
     def __init__(
         self,
@@ -99,7 +105,7 @@ class DwdStationDiscovery:
         envelope = area.search_envelope
 
         try:
-            payload = self._fetcher(DWD_NOW_STATION_LIST_URL, self._timeout)
+            payload = self._fetcher(self.list_url, self._timeout)
         except TimeoutError:
             return self._unavailable(ProviderErrorCode.TIMEOUT, "DWD inventory request timed out")
         except (OSError, ValueError):
@@ -156,8 +162,8 @@ class DwdStationDiscovery:
             location=EntityPointLocation(
                 entity=EntityReference(
                     city_id=self.city_id,
-                    entity_type="weather_station",
-                    entity_id=f"dwd_station_{record.station_id}",
+                    entity_type=self.entity_type,
+                    entity_id=f"{self.entity_prefix}{record.station_id}",
                 ),
                 point=record.point,
                 state_category=StateCategory.REFERENCE,
@@ -166,7 +172,7 @@ class DwdStationDiscovery:
                     EvidenceReference(
                         city_id=self.city_id,
                         source_id=self.source_id,
-                        record_id=f"{NOW_STATION_LIST_FILENAME}:{record.station_id}:{digest}",
+                        record_id=f"{self.list_filename}:{record.station_id}:{digest}",
                         retrieved_at=discovered_at,
                     ),
                 ),
