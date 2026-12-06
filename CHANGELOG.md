@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the snapshot and API contracts may still change in minor versions, and every such change is named here.
+
+## [0.1.0] – 2026-12-06
+
+First release. Urbanium builds a live, sourced digital twin for four German cities from official open data and serves it as a REST API, versioned snapshots and a map-based explorer.
+
+### What you can use
+
+- **Twin Explorer** on [GitHub Pages](https://nfloser.github.io/urbanium/), rebuilt from live sources twice an hour: map, findings, knowledge graph and city comparison for Berlin, Hamburg, Köln and Mainz.
+- **Sources**, each behind its own adapter with provenance and explicit availability:
+  - DWD 10-minute air temperature, stations discovered by city area
+  - PEGELONLINE water levels with long-term characteristic values
+  - UBA air-quality index and the pollutants behind it (new in this release)
+  - VBB GTFS-Realtime: stops named in alerts and departure delays per station (delays new in this release)
+- **Agents**: temperature spread at one shared time, six-hour water-level trends, gauges against MNW/MW/MHW, stops in alerts near high water, air quality across a city at one shared hour (new).
+- **API** `/api/v1` with OpenAPI: city, capability and source discovery and canonical observation reads.
+- **Snapshots** `urbanium.twin-snapshot/1` as JSON and RDF/Turtle (GeoSPARQL, SOSA), with last-known values for up to 48 hours and 30-day daily summaries from an hourly archive.
+- New cities through configuration only: a `city.yaml` with a search area plus provider bindings.
+
+### Contract changes in this release
+
+- Snapshot entities gain the additive field `companions`: the latest values of further quantities a source reports for the same entity. The schema id is unchanged.
+- New capabilities `air_quality` and `transit_delays`; new entity types `air_quality_station` and `transit_station`.
+
+### Status, honestly
+
+| Part | State |
+|---|---|
+| Adapters, agents, snapshot, explorer | implemented and tested (unit, contract, integration, browser e2e), checked weekly against the live sources |
+| Live demo | runs unattended on GitHub Actions and Pages |
+| Local use | `pip install .` and `python -m urbanium.api`, or `urbanium-twin build` |
+| Production operation | not yet: no persistent last-known-good store, no scheduler beyond the Pages workflow, no service-level guarantees |
+
+### Known limits
+
+- UBA publishes no licence identifier for its air-data API; the source is recorded with redistribution `unknown` and UBA's attribution text.
+- About 2 % of the stop ids with published delays in the VBB feed are missing from the static GTFS; they are counted and left off the map, so the delay layer reports itself as degraded.
+- Values are preliminary where the sources say so (UBA current-year data, PEGELONLINE raw values).
+
+[0.1.0]: https://github.com/nfloser/urbanium/releases/tag/v0.1.0
