@@ -238,3 +238,34 @@ def test_config_rejects_unknown_keys(tmp_path: Path) -> None:
 def test_fetcher_refuses_other_hosts() -> None:
     with pytest.raises(ValueError):
         fetch_uba_json("https://example.org/airquality/json", 1.0)
+
+
+def test_fetcher_shares_identical_requests_and_retries_transient_statuses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from urllib.error import HTTPError
+
+    from urbanium.providers.uba import air_quality
+
+    answers: list[bytes | int] = [410, 503, b"[]"]
+    calls: list[str] = []
+    waits: list[float] = []
+
+    def get(url: str, timeout: float) -> bytes:
+        calls.append(url)
+        answer = answers.pop(0)
+        if isinstance(answer, int):
+            raise HTTPError(url, answer, "transient", {}, None)  # type: ignore[arg-type]
+        return answer
+
+    monkeypatch.setattr(air_quality, "_get", get)
+    monkeypatch.setattr(air_quality, "sleep", waits.append)
+    monkeypatch.setattr(air_quality, "_shared", {})
+
+    assert fetch_uba_json(STATIONS_URL, 1.0) == b"[]"
+    assert fetch_uba_json(STATIONS_URL, 1.0) == b"[]"  # second city: from memory
+    assert len(calls) == 3 and waits == list(air_quality.RETRY_DELAYS)
+
+    answers.extend([404])
+    with pytest.raises(HTTPError):
+        fetch_uba_json(f"{UBA_BASE_URL}/airquality/json?x=1", 1.0)
