@@ -26,6 +26,9 @@ capabilities:
   - id: weather_warnings
     support: configured
     notes: DWD warnings for the county-level warn cells that contain sample points of the city area.
+  - id: precipitation
+    support: configured
+    notes: DWD CDC 10-minute precipitation of every recently active rain gauge in the city area.
 sources:
   - id: dwd_open_data
     provider: Deutscher Wetterdienst
@@ -33,7 +36,7 @@ sources:
     protocol: https
     status: verified
     authority: authoritative
-    capabilities: [weather]
+    capabilities: [weather, precipitation]
     endpoint: https://opendata.dwd.de/
     update_frequency: hourly
     license:

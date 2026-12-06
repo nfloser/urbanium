@@ -289,3 +289,6 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 .situation li { display: grid; grid-template-columns: 6.5rem 1fr; line-height: 1.35; }
 .situation .sit-label { font-weight: 600; }
 .situation .entity-link { text-align: left; }
+.swatch.rain { border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #2f6db5; }
+.mk-rain .sym { width: 0.6rem; height: 0.75rem; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; border-color: #1f4f86; }
+.mk-rain { font-weight: 500; font-size: 0.8rem; color: #1f4f86; }

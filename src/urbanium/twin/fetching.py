@@ -16,6 +16,11 @@ from pydantic import BaseModel, ConfigDict
 
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL, fetch_archive
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
+from urbanium.providers.dwd.precipitation import (
+    DWD_RR_NOW_BASE_URL,
+    DWD_RR_STATION_LIST_URL,
+    fetch_rr_archive,
+)
 from urbanium.providers.dwd.station_location import DWD_STATION_LIST_URL, fetch_station_inventory
 from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL, fetch_geoserver_json
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL, fetch_json_bytes
@@ -34,8 +39,10 @@ MANIFEST = "manifest.json"
 def live_fetch(url: str, timeout: float) -> bytes:
     """Route a URL to the size-limited fetcher of its adapter."""
 
-    if url in (DWD_STATION_LIST_URL, DWD_NOW_STATION_LIST_URL):
+    if url in (DWD_STATION_LIST_URL, DWD_NOW_STATION_LIST_URL, DWD_RR_STATION_LIST_URL):
         return fetch_station_inventory(url, timeout)
+    if url.startswith(f"{DWD_RR_NOW_BASE_URL}/"):
+        return fetch_rr_archive(url, timeout)
     if url.startswith(f"{DWD_NOW_BASE_URL}/"):
         return fetch_archive(url, timeout)
     if url.startswith(f"{PEGELONLINE_BASE_URL}/"):

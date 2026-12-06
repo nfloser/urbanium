@@ -85,3 +85,22 @@ def test_uba_stations_report_a_published_index(city_id: str) -> None:
     indices = [item for item in result.observations if item.quantity_id == "air_quality_index"]
     assert indices, "no station reported an index"
     assert all(0 <= int(item.value) <= 4 for item in indices)
+
+
+def test_dwd_rain_gauges_report_plausible_ten_minute_sums() -> None:
+    from urbanium.providers.dwd.precipitation import (
+        DwdPrecipitationNetworkProvider,
+        DwdRainGaugeDiscovery,
+    )
+
+    city = load_city_definition(CITIES / "berlin" / "city.yaml")
+    config = load_dwd_area_config(CITIES / "berlin" / "providers" / "dwd_precipitation_area.yaml")
+
+    discovery = DwdRainGaugeDiscovery(config).discover(city)
+
+    validate_discovery_result(city, discovery)
+    assert discovery.status is DiscoveryStatus.AVAILABLE, discovery.error
+    assert discovery.entities, "no active DWD rain gauge found in the area"
+    result = DwdPrecipitationNetworkProvider(config, discovery.entities).read()
+    assert result.availability is not Availability.UNAVAILABLE, result.error
+    assert all(0 <= float(item.value) <= 60 for item in result.observations)

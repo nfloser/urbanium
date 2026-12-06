@@ -17,6 +17,10 @@ from urbanium.providers.dwd.discovery import (
     load_dwd_area_config,
 )
 from urbanium.providers.dwd.network import DwdAirTemperatureNetworkProvider
+from urbanium.providers.dwd.precipitation import (
+    DwdPrecipitationNetworkProvider,
+    DwdRainGaugeDiscovery,
+)
 from urbanium.providers.dwd.warnings import (
     QUANTITY as WARNING_QUANTITY,
 )
@@ -95,6 +99,20 @@ def area_bindings(
                 freshness_minutes=dwd.freshness_minutes,
                 discovery=DwdStationDiscovery(dwd, fetcher=fetcher, clock=clock),
                 provider_for=_dwd_network(dwd, fetcher, clock),
+            )
+        )
+
+    rain_path = providers / "dwd_precipitation_area.yaml"
+    if rain_path.is_file():
+        rain = load_dwd_area_config(rain_path)
+        bindings.append(
+            AreaBinding(
+                capability_id="precipitation",
+                source_id=rain.source_id,
+                quantity_id="precipitation",
+                freshness_minutes=rain.freshness_minutes,
+                discovery=DwdRainGaugeDiscovery(rain, fetcher=fetcher, clock=clock),
+                provider_for=_rain(rain, fetcher, clock),
             )
         )
 
@@ -185,6 +203,13 @@ ProviderFactory = Callable[[tuple[DiscoveredEntity, ...]], ObservationProvider]
 def _dwd_network(config: DwdAreaConfig, fetcher: FetchBytes, clock: Clock) -> ProviderFactory:
     def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return DwdAirTemperatureNetworkProvider(config, stations, fetcher=fetcher, clock=clock)
+
+    return make
+
+
+def _rain(config: DwdAreaConfig, fetcher: FetchBytes, clock: Clock) -> ProviderFactory:
+    def make(gauges: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return DwdPrecipitationNetworkProvider(config, gauges, fetcher=fetcher, clock=clock)
 
     return make
 
