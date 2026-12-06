@@ -34,7 +34,7 @@ Latest release: [v0.1.0](CHANGELOG.md) – live demo, four cities, four sources,
 - **Sources**: DWD air temperature (10-minute stations) and weather warnings per warn cell, PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
 - **Cities**: Berlin, Mainz, Hamburg and Köln; nationwide sources discover their stations and gauges inside each city's search area
 - **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
-- **Outputs**: REST API (`/api/v1`) with OpenAPI, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories
+- **Outputs**: REST API (`/api/v1`) with OpenAPI, including the latest twin per city, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories
 - **Not yet**: a persistent last-known-good state store, scheduling and orchestration beyond the snapshot workflow
 
 <details>
@@ -88,10 +88,10 @@ python demo/sample_recording.py /tmp/urbanium-sample
 urbanium-twin serve --replay /tmp/urbanium-sample
 ```
 
-The machine API runs on its own:
+The machine API runs on its own; with `URBANIUM_SNAPSHOTS` it also serves the twin that `serve` keeps up to date (`/api/v1/twin`, `/api/v1/cities/{city}/twin`, Turtle under `…/twin.ttl`):
 
 ```bash
-URBANIUM_CITIES=cities python -m urbanium.api
+URBANIUM_CITIES=cities URBANIUM_SNAPSHOTS=.urbanium-site/data URBANIUM_PORT=8001 python -m urbanium.api
 ```
 
 Then open [the interactive API](http://127.0.0.1:8000/api/v1/docs) – try city discovery, then the observation route with `mainz`, `dwd_open_data` and `weather` for a real DWD reading. On Windows, `.\scripts\start-windows.ps1 -Api` does the same.

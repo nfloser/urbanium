@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 from urbanium.core.city import CapabilityDefinition, CityDefinition, Identifier, SourceDefinition
 from urbanium.core.provider import ProviderResult
+from urbanium.twin.snapshot import TwinIndex, TwinSnapshot
 
 API_VERSION: Literal["1"] = "1"
 API_SEMVER = "1.0.0"
@@ -69,3 +70,21 @@ class ObservationReadResponse(BaseModel):
     source_id: Identifier
     capability_id: Identifier
     result: ProviderResult
+
+
+class TwinIndexResponse(BaseModel):
+    """Index of the latest built twin snapshots."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    api_version: Literal["1"] = API_VERSION
+    index: TwinIndex
+
+
+class TwinSnapshotResponse(BaseModel):
+    """The latest built twin snapshot of one city, optionally limited to capabilities."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    api_version: Literal["1"] = API_VERSION
+    snapshot: TwinSnapshot

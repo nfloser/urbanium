@@ -2,6 +2,20 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the snapshot and API contracts may still change in minor versions, and every such change is named here.
 
+## [Unreleased]
+
+### Added
+
+- **DWD weather warnings** for every city: county-level warn cells found by sample points of the area, warnings with their published severity (DWD levels 1–4), pre-announcements kept apart. New capability `weather_warnings`, entity type `warn_cell`.
+- **`urbanium-twin serve`**: builds the twin from live sources, serves the Twin Explorer and rebuilds every 30 minutes; `--replay` for offline demos. The Windows start script now opens the explorer (`-Api` for the API).
+- **"Gerade jetzt"** in the explorer: warnings, temperature, air quality, gauges and transit delays of a city in five lines, each linked to its source entity.
+- **Twin routes in the API**: `/api/v1/twin`, `/api/v1/cities/{id}/twin` (with `?capability=` filter) and `…/twin.ttl`, read from `URBANIUM_SNAPSHOTS`.
+
+### Changed
+
+- The build log names each layer's problem, not only its state.
+- UBA requests get three retries over 43 seconds.
+
 ## [0.1.0] – 2026-12-06
 
 First release. Urbanium builds a live, sourced digital twin for four German cities from official open data and serves it as a REST API, versioned snapshots and a map-based explorer.
