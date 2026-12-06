@@ -2172,3 +2172,6 @@ hamburg:rain_gauge:dwd_rr_04039,precipitation,2026-12-06T17:00:00Z,0.00,mm
 hamburg:rain_gauge:dwd_rr_04039,precipitation,2026-12-06T18:00:00Z,0.00,mm
 hamburg:rain_gauge:dwd_rr_04039,precipitation,2026-12-06T19:00:00Z,0.00,mm
 hamburg:rain_gauge:dwd_rr_04039,precipitation,2026-12-06T20:00:00Z,0.00,mm
+hamburg:weather_station:dwd_station_01975,air_temperature,2026-12-06T20:00:00Z,1.9,Cel
+hamburg:weather_station:dwd_station_01981,air_temperature,2026-12-06T20:00:00Z,1.8,Cel
+hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-06T20:00:00Z,2.1,Cel
