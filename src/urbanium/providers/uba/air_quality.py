@@ -132,8 +132,10 @@ class UbaStationDiscovery:
             payload = self._fetcher(STATIONS_URL, self._timeout)
         except TimeoutError:
             return self._unavailable(ProviderErrorCode.TIMEOUT, "UBA station list timed out")
-        except (OSError, ValueError):
-            return self._unavailable(ProviderErrorCode.UPSTREAM, "UBA station list request failed")
+        except (OSError, ValueError) as exc:
+            return self._unavailable(
+                ProviderErrorCode.UPSTREAM, f"UBA station list request failed ({_reason(exc)})"
+            )
         discovered_at = self._clock()
         try:
             document = json.loads(payload)
@@ -321,8 +323,10 @@ class UbaAirQualityProvider:
             payload = self._fetcher(self.url(self._clock()), self._timeout)
         except TimeoutError:
             return _unavailable(ProviderErrorCode.TIMEOUT, "UBA air-quality request timed out")
-        except (OSError, ValueError):
-            return _unavailable(ProviderErrorCode.UPSTREAM, "UBA air-quality request failed")
+        except (OSError, ValueError) as exc:
+            return _unavailable(
+                ProviderErrorCode.UPSTREAM, f"UBA air-quality request failed ({_reason(exc)})"
+            )
         received_at = self._clock()
         if received_at.tzinfo is None or received_at.utcoffset() is None:
             return _unavailable(ProviderErrorCode.UNKNOWN, "provider clock is not timezone-aware")
@@ -508,6 +512,15 @@ def _layout_ok(indices: object) -> bool:
         and "data incomplete" in labels
         and any(item[:3] == ["component id", "value", "index"] for item in lists)
     )
+
+
+def _reason(exc: Exception) -> str:
+    """Short, payload-free cause for diagnostics, e.g. `HTTP 429` or `URLError`."""
+
+    code = getattr(exc, "code", None)
+    if isinstance(code, int):
+        return f"HTTP {code}"
+    return type(exc).__name__
 
 
 def _decimal(raw: object) -> Decimal:
