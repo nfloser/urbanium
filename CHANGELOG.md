@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **Bike sharing (GBFS)**: a generic GBFS 2.x adapter; Berlin shows nextbike stations with free bikes (CC0). New capability `bike_sharing`, entity type `bike_station`.
 - **Source age**: layers record `newest_observation_at`; the explorer says when a stale source's newest value is hours or days old and lists stale sources under "Gerade jetzt".
 - **Last known values from the archive**: with `--history`, entities without a value in this run take their last archived value (≤ 48 h), marked `carried_over_source: archive`. New optional snapshot field `carried_over_source`.
 - **Dresden, Frankfurt am Main and München**, through configuration only. München declares no river level: no federal waterway runs through it.

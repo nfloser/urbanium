@@ -29,6 +29,11 @@ from urbanium.providers.dwd.warnings import (
     DwdWarningsProvider,
     load_dwd_warnings_config,
 )
+from urbanium.providers.gbfs.stations import (
+    GbfsStationDiscovery,
+    GbfsStationProvider,
+    load_gbfs_config,
+)
 from urbanium.providers.pegelonline.water_level import (
     PegelonlineConfig,
     PegelonlineGaugeDiscovery,
@@ -180,6 +185,19 @@ def area_bindings(
                 provider_for=_alert_stops(discovery),
             )
         )
+    for gbfs_path in sorted(providers.glob("gbfs_*.yaml")):
+        gbfs = load_gbfs_config(gbfs_path)
+        gbfs_discovery = GbfsStationDiscovery(gbfs, fetcher=fetcher, clock=clock)
+        bindings.append(
+            AreaBinding(
+                capability_id="bike_sharing",
+                source_id=gbfs.source_id,
+                quantity_id="bikes_available",
+                freshness_minutes=gbfs.freshness_minutes,
+                discovery=gbfs_discovery,
+                provider_for=_gbfs(gbfs_discovery),
+            )
+        )
     delays_path = providers / "vbb_stop_delays.yaml"
     if delays_path.is_file():
         delays = load_vbb_stop_delays_config(delays_path)
@@ -233,6 +251,13 @@ def _uba_provider(
 ) -> ProviderFactory:
     def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return UbaAirQualityProvider(config, stations, fetcher=fetcher, clock=clock)
+
+    return make
+
+
+def _gbfs(discovery: GbfsStationDiscovery) -> ProviderFactory:
+    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return GbfsStationProvider(discovery, stations)
 
     return make
 

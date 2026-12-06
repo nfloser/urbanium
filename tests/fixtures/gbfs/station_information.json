@@ -1,0 +1,40 @@
+{
+ "last_updated": 1795424340,
+ "ttl": 60,
+ "version": "2.3",
+ "data": {
+  "stations": [
+   {
+    "station_id": "1001",
+    "name": "Beispielstation Mitte",
+    "lat": 52.52,
+    "lon": 13.405,
+    "capacity": 10
+   },
+   {
+    "station_id": "1002",
+    "name": "Beispielstation Kreuzberg",
+    "lat": 52.499,
+    "lon": 13.42
+   },
+   {
+    "station_id": "1003",
+    "name": "Beispielstation ohne Status",
+    "lat": 52.53,
+    "lon": 13.38
+   },
+   {
+    "station_id": "1004",
+    "name": "Beispielstation Potsdam",
+    "lat": 52.39,
+    "lon": 13.06
+   },
+   {
+    "station_id": "1005",
+    "name": "",
+    "lat": 52.5,
+    "lon": 13.4
+   }
+  ]
+ }
+}

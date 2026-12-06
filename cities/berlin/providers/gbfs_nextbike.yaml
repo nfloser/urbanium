@@ -1,0 +1,9 @@
+schema_version: "1"
+city_id: berlin
+source_id: nextbike_gbfs
+operator: nextbike Berlin
+station_information: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bn/de/station_information.json
+station_status: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bn/de/station_status.json
+freshness_minutes: 15
+# Stations nearest to the area centre; the layer reports how many lie in the area.
+max_stations: 150
