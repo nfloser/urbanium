@@ -1,0 +1,83 @@
+{
+ "type": "FeatureCollection",
+ "numberReturned": 2,
+ "timeStamp": "2026-11-23T08:58:00.000Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "Warngebiete_Kreise.1",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.09,
+        52.34
+       ],
+       [
+        13.76,
+        52.34
+       ],
+       [
+        13.76,
+        52.68
+       ],
+       [
+        13.09,
+        52.68
+       ],
+       [
+        13.09,
+        52.34
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "WARNCELLID": 111000000,
+    "NAME": "Beispielkreis Stadt",
+    "KURZNAME": "Stadt"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "Warngebiete_Kreise.2",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        12.4,
+        52.0
+       ],
+       [
+        12.9,
+        52.0
+       ],
+       [
+        12.9,
+        52.4
+       ],
+       [
+        12.4,
+        52.4
+       ],
+       [
+        12.4,
+        52.0
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "WARNCELLID": 112069000,
+    "NAME": "Beispielkreis Umland",
+    "KURZNAME": "Umland"
+   }
+  }
+ ]
+}

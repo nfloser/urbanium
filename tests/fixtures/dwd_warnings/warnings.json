@@ -1,0 +1,48 @@
+{
+ "type": "FeatureCollection",
+ "numberReturned": 3,
+ "timeStamp": "2026-11-23T08:55:00Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "w1",
+   "geometry": null,
+   "properties": {
+    "GC_WARNCELLID": "111000000",
+    "EVENT": "GLÄTTE",
+    "SEVERITY": "Minor",
+    "URGENCY": "Immediate",
+    "ONSET": "2026-11-23T06:00:00Z",
+    "EXPIRES": "2026-11-23T11:00:00Z",
+    "HEADLINE": "Amtliche WARNUNG vor GLÄTTE",
+    "EC_II": "84"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "w2",
+   "geometry": null,
+   "properties": {
+    "GC_WARNCELLID": "111000000",
+    "EVENT": "STURMBÖEN",
+    "SEVERITY": "Moderate",
+    "URGENCY": "Future",
+    "ONSET": "2026-11-23T18:00:00Z",
+    "EXPIRES": "2026-11-24T03:00:00Z",
+    "HEADLINE": "Vorabinformation STURMBÖEN",
+    "EC_II": "52"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "w3",
+   "geometry": null,
+   "properties": {
+    "GC_WARNCELLID": "111000000",
+    "EVENT": "NEBEL",
+    "SEVERITY": "Unknown",
+    "URGENCY": "Immediate"
+   }
+  }
+ ]
+}
