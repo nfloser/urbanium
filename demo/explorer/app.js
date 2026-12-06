@@ -676,6 +676,46 @@ function renderInsights() {
       blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(rainRun))));
     }
   }
+  const wetRun = agent("rain_and_rising_water");
+  if (wetRun) {
+    const title = "Steigende Pegel und Regen in der Nähe";
+    const out = payload(wetRun);
+    if (out) {
+      const c = out.counts;
+      const rising = c.rising_after_rain + c.rising_without_rain + c.rising_rain_unknown;
+      const label = { rising_after_rain: "nach Regen", rising_without_rain: "ohne nennenswerten Regen", rising_rain_unknown: "Regen unbekannt" };
+      blocks.push(
+        h(
+          "article",
+          { class: "insight" },
+          h("h3", {}, title),
+          h(
+            "p",
+            {},
+            rising
+              ? `${rising} Pegel steigen. ${c.rising_after_rain} davon nach mindestens ${num(out.rain_threshold_mm)} mm Regen am nächsten Messer im selben Zeitraum, ${c.rising_without_rain} ohne, bei ${c.rising_rain_unknown} ist der Regen unbekannt.`
+              : "Kein Pegel steigt deutlich; es gibt nichts abzugleichen.",
+          ),
+          rising
+            ? h(
+                "ul",
+                {},
+                out.gauges
+                  .filter((g) => g.result !== "not_rising")
+                  .map((g) => h("li", {}, entityButton(g.gauge), ` +${num(g.change_cm)} cm, ${label[g.result]}`, g.rain_mm !== null ? ` (${num(g.rain_mm, 1)} mm an ` : "", g.rain_mm !== null ? entityButton(g.rain_gauge) : "", g.rain_mm !== null ? `, ${num(g.distance_km, 1)} km)` : "")),
+              )
+            : null,
+          wetRun.run.problems.length ? h("p", { class: "hint" }, problemText(wetRun)) : null,
+          howBlock(wetRun, [
+            ["Regel", `Pegel mit steigendem Sechs-Stunden-Trend; Regensumme am nächsten Niederschlagsmesser bis ${num(out.radius_km)} km über genau diesen Zeitraum, nur wenn alle Zehn-Minuten-Werte da sind. Ab ${num(out.rain_threshold_mm)} mm „nach Regen“.`],
+            ["Grenze", "Flüsse reagieren auf Regen weit flussaufwärts und mit Verzögerung. Das Zusammentreffen ist ein Hinweis zum Prüfen, keine Erklärung."],
+          ]),
+        ),
+      );
+    } else {
+      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(wetRun))));
+    }
+  }
   const airRun = agent("air_quality_overview");
   if (airRun) {
     const title = "Luftqualität im Stadtgebiet";

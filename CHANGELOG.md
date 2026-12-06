@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **`rain_and_rising_water@1`**, the first agent with an explicit cross-domain decision rule: rising gauges set against the rain measured at the nearest gauge over the same six hours.
 - **DWD precipitation** for every city: 10-minute sums of the rain gauges in the area, gaps never read as dry, and `precipitation_summary@1` for the last hour per gauge. New capability `precipitation`, entity type `rain_gauge`.
 - **DWD weather warnings** for every city: county-level warn cells found by sample points of the area, warnings with their published severity (DWD levels 1–4), pre-announcements kept apart. New capability `weather_warnings`, entity type `warn_cell`.
 - **`urbanium-twin serve`**: builds the twin from live sources, serves the Twin Explorer and rebuilds every 30 minutes; `--replay` for offline demos. The Windows start script now opens the explorer (`-Api` for the API).
