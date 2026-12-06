@@ -13,7 +13,13 @@ from pathlib import Path
 
 from urbanium.registry import CityRegistry
 from urbanium.twin.bindings import area_bindings
-from urbanium.twin.fetching import FetchBytes, RecordingFetcher, ReplayFetcher, live_fetch
+from urbanium.twin.fetching import (
+    FetchBytes,
+    RecordingFetcher,
+    ReplayFetcher,
+    SharedFetcher,
+    live_fetch,
+)
 from urbanium.twin.history import append_history, attach_history, daily_stats
 from urbanium.twin.snapshot import (
     DataMode,
@@ -130,6 +136,8 @@ def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapsh
         if options.record:
             recorder = RecordingFetcher(live_fetch, options.record)
             fetcher = recorder
+        shared = SharedFetcher(fetcher)
+        fetcher = shared
 
         def clock() -> datetime:
             return datetime.now(UTC)
@@ -168,6 +176,11 @@ def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapsh
             if layer.error:
                 print(f"  {layer.capability_id}: {layer.error}", file=sys.stderr)
 
+    if not options.replay:
+        print(
+            f"{shared.requests} upstream requests, {shared.shared} answered from this build",
+            file=sys.stderr,
+        )
     index = build_index(snapshots, generated_at=clock(), data_mode=mode)
     (options.out / "index.json").write_text(index.model_dump_json(indent=2), encoding="utf-8")
     if recorder is not None:
