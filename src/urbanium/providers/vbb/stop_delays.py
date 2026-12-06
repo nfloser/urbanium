@@ -120,6 +120,7 @@ class DelayRead:
     without_delay: int = 0
     invalid: int = 0
     unresolved_stops: int = 0
+    stop_ids: int = 0
     timestamp_missing: bool = False
 
 
@@ -259,6 +260,7 @@ class VbbDelayStationDiscovery:
         )
         in_area: dict[str, bool] = {}
         unresolved: set[str] = set()
+        seen: set[str] = set()
         for entity in message.entity:
             if not entity.HasField("trip_update"):
                 continue
@@ -292,6 +294,7 @@ class VbbDelayStationDiscovery:
                 if abs(event.delay) > MAX_PLAUSIBLE_DELAY:
                     read.invalid += 1
                     continue
+                seen.add(stop_time.stop_id)
                 station_id = inventory.parent(stop_time.stop_id) or stop_time.stop_id
                 if station_id not in in_area:
                     location = inventory.resolve(station_id)
@@ -306,6 +309,7 @@ class VbbDelayStationDiscovery:
                     int(event.delay)
                 )
         read.unresolved_stops = len(unresolved)
+        read.stop_ids = len(seen)
         return read
 
     def _timing(self, message: gtfs_realtime_pb2.FeedMessage, read: DelayRead) -> None:
@@ -410,7 +414,8 @@ class VbbStopDelayProvider:
             problems.append("feed header timestamp missing; receipt time used")
         if read.unresolved_stops:
             problems.append(
-                f"{read.unresolved_stops} stop ids with departures are not in the static GTFS"
+                f"{read.unresolved_stops} of {read.stop_ids} stop ids with departures are not in "
+                "the static GTFS"
             )
         if read.invalid:
             problems.append(f"ignored {read.invalid} implausible delay(s)")

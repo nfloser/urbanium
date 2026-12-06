@@ -164,7 +164,7 @@ def test_unknown_stop_ids_and_implausible_delays_degrade_the_read() -> None:
     assert read.availability is Availability.DEGRADED
     assert read.error is not None
     assert read.error.message == (
-        "1 stop ids with departures are not in the static GTFS; ignored 1 implausible delay(s)"
+        "1 of 5 stop ids with departures are not in the static GTFS; ignored 1 implausible delay(s)"
     )
 
 

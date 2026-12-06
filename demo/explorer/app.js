@@ -457,8 +457,8 @@ function sourceNote(message) {
   if (unresolved) return `${unresolved[1]} von ${unresolved[2]} in Meldungen genannten Haltestellen-IDs fehlen im Fahrplandatensatz und erscheinen nicht auf der Karte`;
   const gauges = /(\d+) of (\d+) gauges returned no water levels/.exec(message);
   if (gauges) return `${gauges[1]} von ${gauges[2]} Pegeln haben diesmal keine Werte geliefert`;
-  const unknownStops = /(\d+) stop ids with departures are not in the static GTFS/.exec(message);
-  if (unknownStops) return `${unknownStops[1]} Haltestellen-IDs mit Abfahrten fehlen im Fahrplandatensatz`;
+  const unknownStops = /(\d+) of (\d+) stop ids with departures are not in the static GTFS/.exec(message);
+  if (unknownStops) return `${unknownStops[1]} von ${unknownStops[2]} Haltestellen-IDs mit Abfahrten fehlen im Fahrplandatensatz und zählen nicht mit`;
   const noDelay = /no published departure delay in the window \((\d+) departures without delay\)/.exec(message);
   if (noDelay) return `Der Feed nennt für die nächsten 30 Minuten keine Verspätung (${noDelay[1]} Abfahrten ohne Angabe); daraus folgt nicht, dass alles pünktlich ist`;
   const silent = /(\d+) of (\d+) stations reported nothing/.exec(message);
