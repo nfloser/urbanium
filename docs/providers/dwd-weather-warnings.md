@@ -22,6 +22,8 @@ max_cells: 12
 
 For each of `grid × grid` evenly spread sample points of the city area the adapter asks which warn cell contains it (`CQL_FILTER=CONTAINS(SHAPE, Point(<lat> <lon>))`; DWD's layers take latitude first). Cells are deduplicated by `WARNCELLID`.
 
+With a build cache (`--cache`, kept per week in the Pages workflow and in `.urbanium-site/.cache` for `serve`) the cells found for a city are reused for up to seven days, as long as the sample points are unchanged. Evidence then keeps the time the cells were actually read. Warnings are read fresh on every build.
+
 A warn cell is an area. Its map position is the **centre of the bounding box of the published outline**, recorded with state `derived` and attribute `position: bbox_centre`. It shows where to draw the cell and is not a place of measurement. Cells whose centre lies outside the city's search envelope (neighbouring counties touched by an edge sample) are left out. The adapter accepts the outline in either axis order: German latitudes and longitudes do not overlap, anything else is rejected.
 
 ## Warnings

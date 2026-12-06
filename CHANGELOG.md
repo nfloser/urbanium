@@ -12,6 +12,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 ### Changed
 
 - Each upstream document is requested once per build and shared between bindings; UBA's own cache is gone.
+- DWD warn cells are reused from the build cache for up to seven days (63 fewer requests per build for seven cities); warnings stay fresh.
 
 ## [0.2.0] – 2026-12-06
 

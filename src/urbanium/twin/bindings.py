@@ -132,7 +132,12 @@ def area_bindings(
     warnings_path = providers / "dwd_warnings.yaml"
     if warnings_path.is_file():
         warnings = load_dwd_warnings_config(warnings_path)
-        warn_discovery = DwdWarnCellDiscovery(warnings, fetcher=fetcher, clock=clock)
+        warn_discovery = DwdWarnCellDiscovery(
+            warnings,
+            fetcher=fetcher,
+            clock=clock,
+            cache_dir=cache_dir / warnings.city_id if cache_dir else None,
+        )
         bindings.append(
             AreaBinding(
                 capability_id="weather_warnings",

@@ -14,7 +14,7 @@ draw the cell, not where the weather happens.
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
@@ -48,6 +48,8 @@ QUANTITY = "warning_level"
 CELL_LAYER = "dwd:Warngebiete_Kreise"
 WARNING_LAYER = "dwd:Warnungen_Landkreise"
 # Published CAP severities and the 1–4 levels DWD uses on its maps; 0 = no warning.
+# Warn-cell outlines change rarely; warnings themselves are read on every build.
+CELL_CACHE_AGE = timedelta(days=7)
 SEVERITY_LEVEL = {"minor": 1, "moderate": 2, "severe": 3, "extreme": 4}
 
 FetchBytes = Callable[[str, float], bytes]
@@ -131,8 +133,10 @@ class DwdWarnCellDiscovery:
         fetcher: FetchBytes | None = None,
         clock: Clock | None = None,
         timeout: float = 20.0,
+        cache_dir: Path | None = None,
     ) -> None:
         self.config = config
+        self._cache_dir = cache_dir
         self._fetcher = fetcher or fetch_geoserver_json
         self._clock = clock or (lambda: datetime.now(UTC))
         self._timeout = timeout
@@ -164,32 +168,11 @@ class DwdWarnCellDiscovery:
     def discover(self, city: CityDefinition) -> DiscoveryResult:
         if city.id != self.city_id or city.area is None:
             raise ValueError("warn-cell discovery requires its own city with a declared area")
-        envelope = city.area.search_envelope
         self.read = None
-        cells: dict[str, tuple[str, Wgs84Point, str]] = {}
-        outside = 0
-        for point in self.sample_points(city):
-            # DWD's layers take latitude first in CQL point literals.
-            url = wfs_url(CELL_LAYER, f"CONTAINS(SHAPE, Point({point.latitude} {point.longitude}))")
-            try:
-                payload = self._fetcher(url, self._timeout)
-                features = _features(payload)
-            except TimeoutError:
-                return self._unavailable(ProviderErrorCode.TIMEOUT, "DWD warn cells timed out")
-            except (OSError, ValueError) as exc:
-                return self._unavailable(
-                    ProviderErrorCode.UPSTREAM, f"DWD warn cells unavailable ({_reason(exc)})"
-                )
-            digest = sha256(payload).hexdigest()
-            for feature in features:
-                cell = _cell(feature)
-                if cell is None or cell[0] in cells:
-                    continue
-                cell_id, name, label_point = cell
-                if not envelope.contains(label_point):
-                    outside += 1
-                    continue
-                cells[cell_id] = (name, label_point, digest)
+        found = self._cells(city)
+        if isinstance(found, DiscoveryResult):
+            return found
+        cells, cells_retrieved_at = found
 
         received_at = self._clock()
         read = WarningsRead(observed_at=received_at, received_at=received_at)
@@ -253,7 +236,7 @@ class DwdWarnCellDiscovery:
                                 city_id=self.city_id,
                                 source_id=self.source_id,
                                 record_id=f"{CELL_LAYER}:{cell_id}:{digest}",
-                                retrieved_at=received_at,
+                                retrieved_at=cells_retrieved_at,
                             ),
                         ),
                     ),
@@ -271,6 +254,94 @@ class DwdWarnCellDiscovery:
             discovered_at=received_at,
             entities=tuple(entities),
         )
+
+    def _cells(
+        self, city: CityDefinition
+    ) -> tuple[dict[str, tuple[str, Wgs84Point, str]], datetime] | DiscoveryResult:
+        """Warn cells of the area, from a cache younger than CELL_CACHE_AGE when possible.
+
+        Cell outlines change rarely; warnings are read fresh on every build.
+        """
+
+        points = self.sample_points(city)
+        key = sha256(repr([(p.latitude, p.longitude) for p in points]).encode()).hexdigest()
+        cached = self._load_cells(key)
+        if cached is not None:
+            return cached
+        assert city.area is not None
+        envelope = city.area.search_envelope
+        cells: dict[str, tuple[str, Wgs84Point, str]] = {}
+        for point in points:
+            # DWD's layers take latitude first in CQL point literals.
+            url = wfs_url(CELL_LAYER, f"CONTAINS(SHAPE, Point({point.latitude} {point.longitude}))")
+            try:
+                payload = self._fetcher(url, self._timeout)
+                features = _features(payload)
+            except TimeoutError:
+                return self._unavailable(ProviderErrorCode.TIMEOUT, "DWD warn cells timed out")
+            except (OSError, ValueError) as exc:
+                return self._unavailable(
+                    ProviderErrorCode.UPSTREAM, f"DWD warn cells unavailable ({_reason(exc)})"
+                )
+            digest = sha256(payload).hexdigest()
+            for feature in features:
+                cell = _cell(feature)
+                if cell is None or cell[0] in cells:
+                    continue
+                cell_id, name, label_point = cell
+                if envelope.contains(label_point):
+                    cells[cell_id] = (name, label_point, digest)
+        retrieved_at = self._clock()
+        self._store_cells(key, cells, retrieved_at)
+        return cells, retrieved_at
+
+    def _cache_file(self) -> Path | None:
+        return self._cache_dir / "dwd-warn-cells.json" if self._cache_dir else None
+
+    def _load_cells(
+        self, key: str
+    ) -> tuple[dict[str, tuple[str, Wgs84Point, str]], datetime] | None:
+        path = self._cache_file()
+        if path is None or not path.is_file():
+            return None
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+            retrieved_at = datetime.fromisoformat(document["retrieved_at"])
+            if document["key"] != key or retrieved_at.tzinfo is None:
+                return None
+            if not timedelta(0) <= self._clock() - retrieved_at <= CELL_CACHE_AGE:
+                return None
+            cells = {
+                str(cell_id): (
+                    str(name),
+                    Wgs84Point(latitude=float(lat), longitude=float(lon)),
+                    str(digest),
+                )
+                for cell_id, (name, lat, lon, digest) in document["cells"].items()
+            }
+        except (OSError, KeyError, TypeError, ValueError):
+            return None
+        return cells, retrieved_at
+
+    def _store_cells(
+        self, key: str, cells: dict[str, tuple[str, Wgs84Point, str]], retrieved_at: datetime
+    ) -> None:
+        path = self._cache_file()
+        if path is None:
+            return
+        document = {
+            "key": key,
+            "retrieved_at": retrieved_at.isoformat(),
+            "cells": {
+                cell_id: [name, point.latitude, point.longitude, digest]
+                for cell_id, (name, point, digest) in cells.items()
+            },
+        }
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            return
 
     def _unavailable(self, code: ProviderErrorCode, message: str) -> DiscoveryResult:
         return DiscoveryResult(
