@@ -220,3 +220,7 @@ frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-06T17:00:00Z
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-06T18:00:00Z,-1.0,Cel
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-06T19:00:00Z,-1.2,Cel
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-06T20:00:00Z,-1.4,Cel
+frankfurt:rain_gauge:dwd_rr_01420,precipitation,2026-12-06T21:00:00Z,0.00,mm
+frankfurt:rain_gauge:dwd_rr_01424,precipitation,2026-12-06T21:00:00Z,0.00,mm
+frankfurt:rain_gauge:dwd_rr_05225,precipitation,2026-12-06T21:00:00Z,0.00,mm
+frankfurt:rain_gauge:dwd_rr_07341,precipitation,2026-12-06T21:00:00Z,0.00,mm

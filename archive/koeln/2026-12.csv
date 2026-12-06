@@ -1138,3 +1138,16 @@ koeln:air_quality_station:uba_denw355,air_quality_index,2026-12-06T20:00:00Z,2,c
 koeln:air_quality_station:uba_denw430,air_quality_index,2026-12-06T20:00:00Z,2,class
 koeln:river_gauge:pegelonline_2710080,water_level,2026-12-06T21:00:00Z,158.0,cm
 koeln:river_gauge:pegelonline_2730010,water_level,2026-12-06T21:00:00Z,155.0,cm
+koeln:rain_gauge:dwd_rr_00603,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_01024,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_01327,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_02667,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_03540,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_04741,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_13671,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19833,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19834,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19835,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19837,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19838,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19839,precipitation,2026-12-06T21:00:00Z,0.00,mm
