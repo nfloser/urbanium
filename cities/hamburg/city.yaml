@@ -17,6 +17,9 @@ capabilities:
   - id: river_level
     support: configured
     notes: Elbe and Hamburg port gauges inside the city area are discovered through PEGELONLINE.
+  - id: air_quality
+    support: configured
+    notes: Active UBA monitoring stations inside the city area are discovered from the national station list; the hourly index is taken as UBA publishes it.
 sources:
   - id: dwd_open_data
     provider: Deutscher Wetterdienst
@@ -46,3 +49,18 @@ sources:
       terms_url: https://www.pegelonline.wsv.de/gast/nutzungsbedingungen
       redistribution: permitted
       notes: Raw, unchecked gauge values; WSV excludes liability for accuracy and timeliness.
+  - id: uba_air_data
+    provider: Umweltbundesamt (Messnetze der Länder und des Bundes)
+    domain: environment
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [air_quality]
+    endpoint: https://luftdaten.umweltbundesamt.de/api/air-data/v3/
+    update_frequency: hourly
+    license:
+      terms_url: https://luftdaten.umweltbundesamt.de/en/node/3
+      redistribution: unknown
+      notes: >-
+        UBA asks for the attribution "Umweltbundesamt mit Daten der Messnetze der Länder und des
+        Bundes". Current-year values are preliminary and are replaced by quality-assured values later.

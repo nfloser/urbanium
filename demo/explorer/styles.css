@@ -101,6 +101,7 @@ a { color: var(--water); }
 .swatch.gauge { border-radius: 1px; transform: rotate(45deg) scale(0.85); background: var(--water); }
 .swatch.temp { background: linear-gradient(90deg, #4f8fc0, #e9e4cf, #d77a3e); }
 .swatch.transit { border-radius: 2px; background: #7a3e9d; }
+.swatch.air { border-radius: 50% 50% 50% 0; background: linear-gradient(90deg, #2b9c6e, #e3b53b, #9c2b45); }
 .swatch.rel { border-radius: 0; height: 0; border-top: 2px dashed var(--derived); width: 0.9rem; }
 
 .insight { border-left: 3px solid var(--derived); padding: var(--s1) 0 var(--s1) var(--s3); margin-bottom: var(--s4); }
@@ -149,6 +150,8 @@ a { color: var(--water); }
 .mk-gauge .sym { border-radius: 1px; transform: rotate(45deg) scale(0.86); background: var(--water); border-color: #0b3a63; }
 .mk-transit .sym { border-radius: 2px; background: #7a3e9d; border-color: #47215e; width: 0.7rem; height: 0.7rem; }
 .mk-transit { font-weight: 500; font-size: 0.85rem; }
+.mk-air .sym { border-radius: 50% 50% 50% 0; border-color: #1d2b36; }
+.mk-air { font-weight: 500; font-size: 0.85rem; }
 .tip .quote { color: var(--ink); font-style: italic; }
 .mk.selected .sym { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
 .mk .arrow { font-size: 0.75rem; }
@@ -271,3 +274,6 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+.air-scale { gap: 2px; }
+.air-step { display: inline-block; width: 0.9rem; height: 0.55rem; }
+.air-scale .air-step:first-of-type { margin-left: 0.3rem; }

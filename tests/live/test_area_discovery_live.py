@@ -62,3 +62,26 @@ def test_pegelonline_yields_gauges_with_plausible_levels(city_id: str) -> None:
     result = PegelonlineWaterLevelProvider(config, discovery.entities).read()
     assert result.availability is not Availability.UNAVAILABLE, result.error
     assert all(-500 <= float(item.value) <= 3000 for item in result.observations)
+
+
+@pytest.mark.parametrize("city_id", ["berlin", "koeln"])
+def test_uba_stations_report_a_published_index(city_id: str) -> None:
+    from urbanium.providers.uba.air_quality import (
+        UbaAirQualityProvider,
+        UbaStationDiscovery,
+        load_uba_air_quality_config,
+    )
+
+    city = load_city_definition(CITIES / city_id / "city.yaml")
+    config = load_uba_air_quality_config(CITIES / city_id / "providers" / "uba_air_quality.yaml")
+
+    discovery = UbaStationDiscovery(config).discover(city)
+
+    validate_discovery_result(city, discovery)
+    assert discovery.status is DiscoveryStatus.AVAILABLE, discovery.error
+    assert discovery.entities, "no active UBA station found in the area"
+    result = UbaAirQualityProvider(config, discovery.entities).read()
+    assert result.availability is not Availability.UNAVAILABLE, result.error
+    indices = [item for item in result.observations if item.quantity_id == "air_quality_index"]
+    assert indices, "no station reported an index"
+    assert all(0 <= int(item.value) <= 4 for item in indices)

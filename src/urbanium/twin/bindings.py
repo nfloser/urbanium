@@ -23,6 +23,13 @@ from urbanium.providers.pegelonline.water_level import (
     PegelonlineWaterLevelProvider,
     load_pegelonline_config,
 )
+from urbanium.providers.uba.air_quality import (
+    INDEX_QUANTITY,
+    UbaAirQualityConfig,
+    UbaAirQualityProvider,
+    UbaStationDiscovery,
+    load_uba_air_quality_config,
+)
 from urbanium.providers.vbb.alert_stops import (
     VbbAlertStopDiscovery,
     VbbAlertStopProvider,
@@ -88,6 +95,19 @@ def area_bindings(
                 provider_for=_pegel_provider(pegel, fetcher, clock),
             )
         )
+    uba_path = providers / "uba_air_quality.yaml"
+    if uba_path.is_file():
+        uba = load_uba_air_quality_config(uba_path)
+        bindings.append(
+            AreaBinding(
+                capability_id="air_quality",
+                source_id=uba.source_id,
+                quantity_id=INDEX_QUANTITY,
+                freshness_minutes=uba.freshness_minutes,
+                discovery=UbaStationDiscovery(uba, fetcher=fetcher, clock=clock),
+                provider_for=_uba_provider(uba, fetcher, clock),
+            )
+        )
     alerts_path = providers / "vbb_alert_stops.yaml"
     if alerts_path.is_file():
         alerts = load_vbb_alert_stops_config(alerts_path)
@@ -125,6 +145,15 @@ def _pegel_provider(
 ) -> ProviderFactory:
     def make(gauges: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return PegelonlineWaterLevelProvider(config, gauges, fetcher=fetcher, clock=clock)
+
+    return make
+
+
+def _uba_provider(
+    config: UbaAirQualityConfig, fetcher: FetchBytes, clock: Clock
+) -> ProviderFactory:
+    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return UbaAirQualityProvider(config, stations, fetcher=fetcher, clock=clock)
 
     return make
 

@@ -165,11 +165,17 @@ def test_versioned_city_capability_and_source_discovery() -> None:
     support = {item["id"]: item["support"] for item in capabilities.json()["capabilities"]}
     assert support["weather"] == "configured"
     assert support["realtime_transport"] == "candidate"
+    assert support["air_quality"] == "configured"
 
     sources = api.get("/api/v1/cities/mainz/sources")
     assert sources.status_code == 200
     source_ids = [item["id"] for item in sources.json()["sources"]]
-    assert source_ids == ["dwd_open_data", "mainz_webgis_2026", "pegelonline"]
+    assert source_ids == [
+        "dwd_open_data",
+        "mainz_webgis_2026",
+        "pegelonline",
+        "uba_air_data",
+    ]
 
 
 def test_unknown_city_is_a_stable_machine_readable_problem() -> None:

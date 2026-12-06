@@ -6,11 +6,11 @@
 
 **Live city data from official sources in one API – with the source of every value attached.**
 
-Urbanium reads live data such as air temperatures from the German Weather Service (DWD), water levels from PEGELONLINE and public-transport alerts from the Berlin-Brandenburg transport association (VBB), translates it into one common format and serves it through a versioned REST API and a map-based explorer. Every value keeps where it came from and when it was read. If a source is down, Urbanium says so instead of filling the gap.
+Urbanium reads live data such as air temperatures from the German Weather Service (DWD), water levels from PEGELONLINE, the air-quality index of the German Environment Agency (UBA) and public-transport alerts from the Berlin-Brandenburg transport association (VBB), translates it into one common format and serves it through a versioned REST API and a map-based explorer. Every value keeps where it came from and when it was read. If a source is down, Urbanium says so instead of filling the gap.
 
 The core knows no city. Berlin and Mainz were the first deployments; Hamburg and Köln were added through configuration alone.
 
-*Auf Deutsch:* Urbanium liest Live-Daten wie Lufttemperaturen des Deutschen Wetterdienstes, Pegelstände und Störungsmeldungen des VBB, bringt sie in ein gemeinsames Format und zeigt sie über eine REST-API und eine Karte. Zu jedem Wert bleibt erhalten, woher er stammt und wann er gelesen wurde.
+*Auf Deutsch:* Urbanium liest Live-Daten wie Lufttemperaturen des Deutschen Wetterdienstes, Pegelstände, den Luftqualitätsindex des Umweltbundesamts und Störungsmeldungen des VBB, bringt sie in ein gemeinsames Format und zeigt sie über eine REST-API und eine Karte. Zu jedem Wert bleibt erhalten, woher er stammt und wann er gelesen wurde.
 
 **Python 3.12 · FastAPI · Pydantic · RDF/SHACL · GeoSPARQL · Leaflet · REST/OpenAPI**
 
@@ -20,7 +20,7 @@ The core knows no city. Berlin and Mainz were the first deployments; Hamburg and
 
 [Open the Twin Explorer](https://nfloser.github.io/urbanium/) – a map-first view of Berlin, Hamburg, Köln and Mainz, rebuilt from live sources twice an hour:
 
-- **Map**: every discovered weather station and gauge with its latest value; hover for time, freshness and source
+- **Map**: every discovered weather station, gauge and air-quality station with its latest value; hover for time, freshness and source
 - **Findings**: agent results in plain language, each with how it was calculated
 - **Knowledge graph**: stations, gauges, water bodies and their relationships, measured and derived kept apart, with a Turtle export
 - **Cities**: capabilities, sources and coverage per city, with a comparison export
@@ -29,9 +29,9 @@ The previous catalogue view remains under `/catalog/`. See [demo/README.md](demo
 
 ## Current status
 
-- **Sources**: DWD air temperature (10-minute stations), PEGELONLINE water levels, VBB GTFS-Realtime alerts, each behind its own adapter with provenance
+- **Sources**: DWD air temperature (10-minute stations), PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts, each behind its own adapter with provenance
 - **Cities**: Berlin, Mainz, Hamburg and Köln; nationwide sources discover their stations and gauges inside each city's search area
-- **Agents**: temperature spread across stations at one shared time, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
+- **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
 - **Outputs**: REST API (`/api/v1`) with OpenAPI, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories
 - **Not yet**: a persistent last-known-good state store, scheduling and orchestration beyond the snapshot workflow
 
@@ -48,7 +48,7 @@ The [v1 machine API](docs/api/v1.md) exposes city/capability/source discovery an
 
 The first [weather/transport source-readiness component](docs/concepts/weather-transport-readiness.md) consumes canonical provider evidence and reports whether the two independent sources are usable for further analysis. It deliberately does not infer weather-related transport disruptions or claim spatial/temporal alignment.
 
-Cities can declare a search area. Nationwide sources then [discover their entities inside it](docs/concepts/area-discovery.md): every DWD 10-minute temperature station and every [PEGELONLINE](docs/providers/pegelonline-water-level.md) gauge on federal waterways. [Agents](docs/concepts/agents.md) derive evidence-backed knowledge from these reads (temperature difference across stations at one shared time, six-hour water-level trends) and link entities in the knowledge graph (gauge to water body, gauge to nearest weather station). The [twin snapshot](docs/concepts/twin-snapshot.md) bundles all of it per city as versioned JSON and an RDF/Turtle projection with GeoSPARQL points and SOSA observations (see [ADR 0004](docs/adr/0004-area-discovery-and-twin-read-model.md)).
+Cities can declare a search area. Nationwide sources then [discover their entities inside it](docs/concepts/area-discovery.md): every DWD 10-minute temperature station, every [PEGELONLINE](docs/providers/pegelonline-water-level.md) gauge on federal waterways and every active [UBA air-quality station](docs/providers/uba-air-quality.md). [Agents](docs/concepts/agents.md) derive evidence-backed knowledge from these reads (temperature difference across stations at one shared time, six-hour water-level trends) and link entities in the knowledge graph (gauge to water body, gauge to nearest weather station). The [twin snapshot](docs/concepts/twin-snapshot.md) bundles all of it per city as versioned JSON and an RDF/Turtle projection with GeoSPARQL points and SOSA observations (see [ADR 0004](docs/adr/0004-area-discovery-and-twin-read-model.md)).
 
 A persistent last-known-good state store is not implemented yet. Scheduling, plugin discovery, persistence and higher-level orchestration remain intentionally separate concerns.
 

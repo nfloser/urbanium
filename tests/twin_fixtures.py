@@ -8,11 +8,15 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
+from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
+from urbanium.providers.uba.air_quality import UBA_BASE_URL
+
+UBA_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "uba"
 
 VBB_RT_URL = "https://production.gtfsrt.vbb.de/data"
 VBB_STATIC_PREFIX = "https://unternehmen.vbb.de/"
@@ -168,6 +172,10 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith(f"{UBA_BASE_URL}/stations/"):
+            return (UBA_FIXTURES / "stations.json").read_bytes()
+        if url.startswith(f"{UBA_BASE_URL}/airquality/"):
+            return (UBA_FIXTURES / "airquality.json").read_bytes()
         if url.startswith(f"{PEGELONLINE_BASE_URL}/stations.json"):
             return stations if "latitude=52" in url else b"[]"
         if url.startswith(f"{PEGELONLINE_BASE_URL}/stations/"):

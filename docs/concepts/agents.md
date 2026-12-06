@@ -14,11 +14,10 @@ An architecture test enforces that `urbanium.agents` imports no provider, API or
 | Agent | Input | Output | Rule |
 |---|---|---|---|
 | `temperature_spread@1` | `weather@1` | `temperature_spread@1` | Lowest, highest, spread and mean air temperature across stations that report **the same measurement time**. The newest time with at least 3 stations is used. Stations without a value at that time are listed in `not_aligned` and never interpolated. |
+| `water_level_trend@1` | `river_level@1` | `water_level_trend@1` | Per gauge: latest value minus the measured value closest to 6 h earlier (accepted within ±45 min). `rising` ≥ +5 cm, `falling` ≤ −5 cm, otherwise `steady`. Without a reference value the trend is `unknown`. |
 | `water_level_class@1` | `river_level@1` with reference context | `water_level_class@1` | Latest level per gauge against the gauge's own published long-term values: `below_mnw`, `mnw_to_mw`, `mw_to_mhw`, `above_mhw`. Gauges without all of MNW, MW and MHW are `no_reference`; with none at all the run is unavailable (`no_characteristic_values`). |
 | `transit_near_high_water@1` | `realtime_transport@1` and `river_level@1`, both with reference context | `transit_near_high_water@1` | First cross-domain agent: for gauges whose latest level is above their own MHW, the stops named in current alerts within 1 km (great circle). The result flags spatial co-occurrence for a person to check; it does not claim that high water caused an alert or that a stop is affected. It resolves only where a city configures both capabilities (Berlin today); elsewhere the resolution says which capability is missing. |
-| `water_level_trend@1` | `river_level@1` | `water_level_class@1` | `river_level@1` with reference context | `water_level_class@1` | Latest level per gauge against the gauge's own published long-term values: `below_mnw`, `mnw_to_mw`, `mw_to_mhw`, `above_mhw`. Gauges without all of MNW, MW and MHW are `no_reference`; with none at all the run is unavailable (`no_characteristic_values`). |
-| `transit_near_high_water@1` | `realtime_transport@1` and `river_level@1`, both with reference context | `transit_near_high_water@1` | First cross-domain agent: for gauges whose latest level is above their own MHW, the stops named in current alerts within 1 km (great circle). The result flags spatial co-occurrence for a person to check; it does not claim that high water caused an alert or that a stop is affected. It resolves only where a city configures both capabilities (Berlin today); elsewhere the resolution says which capability is missing. |
-| `water_level_trend@1` | Per gauge: latest value minus the measured value closest to 6 h earlier (accepted within ±45 min). `rising` ≥ +5 cm, `falling` ≤ −5 cm, otherwise `steady`. Without a reference value the trend is `unknown`. |
+| `air_quality_overview@1` | `air_quality@1` with reference context | `air_quality_overview@1` | Counts stations per published UBA index class (`very_good` … `very_poor`) at **one shared hour**: the latest hour at which the most stations reported an index. Stations with an index only at other hours are listed in `not_aligned`. Names the station(s) in the worst class and averages NO₂ per station type as the source classifies its stations (traffic, background, industrial). Without any index the run is unavailable (`no_index`). |
 
 ### Reference context
 
@@ -30,6 +29,7 @@ A degraded source makes the derived run degraded with a `source_degraded` proble
 
 - A temperature spread between stations also reflects elevation, surface and exposure. It is not on its own evidence of an urban heat island.
 - Water levels are relative to the gauge zero and are raw, unchecked source values. Gauges on different waters are not comparable by absolute level.
+- The air-quality classes are UBA's, unchanged. Higher NO₂ at traffic stations than at background stations is expected from where the stations stand; the comparison describes the network at one hour and attributes nothing to a cause. Current-year values are preliminary.
 
 ## Relationships
 
