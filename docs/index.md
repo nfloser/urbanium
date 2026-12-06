@@ -22,6 +22,7 @@ The documentation distinguishes implemented platform features from planned work.
 - [DWD station discovery and network](providers/dwd-station-discovery.md)
 - [PEGELONLINE water level](providers/pegelonline-water-level.md)
 - [UBA air quality](providers/uba-air-quality.md)
+- [VBB departure delays at stations](providers/vbb-stop-delays.md)
 - [VBB stops named in alerts](providers/vbb-alert-stops.md)
 - [VBB GTFS-Realtime operational alert adapter](providers/vbb-gtfs-realtime.md)
 - [Source-backed GTFS static stop point lookup](providers/vbb-static-stop-points.md)
