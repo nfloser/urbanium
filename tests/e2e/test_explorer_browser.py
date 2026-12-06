@@ -112,6 +112,8 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert page.locator(".mk-gauge").count() < 19  # lock pairs are grouped
         assert page.locator(".mk-transit [data-entity]").count() == 3
         assert page.locator(".mk-air [data-entity]").count() == 6
+        assert page.locator(".mk-delay [data-entity]").count() == 6
+        assert "Die 6 Stationen mit der größten mittleren Verspätung" in page.inner_text("#layers")
         assert "Luftqualität" in page.inner_text("#layers")
         assert "(3 Meldungen im Feed)" in page.inner_text("#layers")
         insights = page.inner_text("#insights")
@@ -125,6 +127,10 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert "Luftmessstation" in detail
         assert "Stickstoffdioxid (NO₂)" in detail
         assert "Umweltbundesamt" in detail
+        page.locator(".mk-delay .sym").first.click()
+        detail = page.inner_text("#detail")
+        assert "Station mit aktuellen Abfahrten" in detail
+        assert "Anteil mindestens 5 Minuten verspätet" in detail
 
         page.locator(".leaflet-marker-icon").first.focus()
         page.keyboard.press("Enter")

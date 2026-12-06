@@ -374,12 +374,38 @@ def _vbb_examples() -> tuple[bytes, bytes]:
         translation = entity.alert.header_text.translation.add()
         translation.text = text
         translation.language = "de"
+    # Invented departures with published delays (seconds) at example stations.
+    stations = [
+        ("ex:2001", "Beispielbahnhof Alexanderplatz", 52.5219, 13.4132, [60, 180, 420, 240, 90]),
+        ("ex:2002", "Beispielbahnhof Zoo", 52.5069, 13.3326, [0, 30, 60, 120]),
+        ("ex:2003", "Beispielbahnhof Ostkreuz", 52.5030, 13.4690, [300, 540, 360, 120]),
+        ("ex:2004", "Beispielbahnhof Südkreuz", 52.4752, 13.3655, [0, 0, 60]),
+        ("ex:2005", "Beispielbahnhof Gesundbrunnen", 52.5487, 13.3880, [120, 60, 180, 30]),
+        ("ex:2006", "Beispielbahnhof Spandau", 52.5345, 13.1975, [720, 600, 480]),
+    ]
+    reference = int((RECORDED_AT - timedelta(minutes=1)).timestamp())
+    for station_id, _, _, _, delays in stations:
+        for index, delay in enumerate(delays):
+            entity = message.entity.add()
+            entity.id = f"{station_id}-trip-{index}"
+            entity.trip_update.trip.trip_id = f"{station_id}-{index}"
+            update = entity.trip_update.stop_time_update.add()
+            update.stop_id = f"{station_id}:1"
+            update.departure.time = reference + (3 + 5 * index) * 60
+            update.departure.delay = delay
+    canceled = message.entity.add()
+    canceled.id = "ex-canceled"
+    canceled.trip_update.trip.trip_id = "ex-canceled"
+    canceled.trip_update.trip.schedule_relationship = gtfs_realtime_pb2.TripDescriptor.CANCELED
+    rows = [f"{sid},{name},{lat},{lon},0,\n" for sid, name, lat, lon in stops]
+    for sid, name, lat, lon, _ in stations:
+        rows.append(f"{sid},{name},{lat},{lon},1,\n")
+        rows.append(f"{sid}:1,{name} Gleis 1,{lat + 0.0002},{lon + 0.0002},0,{sid}\n")
     buffer = BytesIO()
     with ZipFile(buffer, "w", ZIP_DEFLATED) as target:
         target.writestr(
             "stops.txt",
-            "stop_id,stop_name,stop_lat,stop_lon\n"
-            + "".join(f"{sid},{name},{lat},{lon}\n" for sid, name, lat, lon in stops),
+            "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\n" + "".join(rows),
         )
     return message.SerializeToString(), buffer.getvalue()
 
@@ -424,10 +450,14 @@ def _write_archive(root: Path, twin) -> None:  # type: ignore[no-untyped-def]
         base = float(entity.latest.value)
         temperature = entity.latest.quantity_id == "air_temperature"
         air_index = entity.latest.quantity_id == "air_quality_index"
+        delay = entity.latest.quantity_id == "median_departure_delay"
         for hour in range(24 * 29, 24, -1):
             moment = RECORDED_AT - timedelta(hours=hour)
             day = hour / 24
-            if air_index:
+            if delay:
+                rush = 1.5 if moment.hour in (7, 8, 16, 17) else 0
+                text = f"{max(0.0, base / 2 + rush + 0.5 * math.sin(day)):.1f}"
+            elif air_index:
                 peak = 1 if moment.hour in (8, 17) else 0
                 text = str(max(0, min(4, round(base + math.sin(day / 3) + peak))))
             elif temperature:
