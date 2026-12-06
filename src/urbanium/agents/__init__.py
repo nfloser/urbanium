@@ -4,6 +4,7 @@ Agents depend on capabilities and canonical contracts only. They never call
 provider APIs and never name a city.
 """
 
+from urbanium.agents.air_quality_overview import AirQualityOverviewAgent
 from urbanium.agents.relations import DerivedRelation, derive_relations
 from urbanium.agents.temperature_spread import TemperatureSpreadAgent
 from urbanium.agents.transit_near_high_water import TransitNearHighWaterAgent
@@ -20,10 +21,12 @@ def default_agents() -> tuple[DeterministicComponent, ...]:
         WaterLevelTrendAgent(),
         WaterLevelClassAgent(),
         TransitNearHighWaterAgent(),
+        AirQualityOverviewAgent(),
     )
 
 
 __all__ = [
+    "AirQualityOverviewAgent",
     "DerivedRelation",
     "TemperatureSpreadAgent",
     "TransitNearHighWaterAgent",
