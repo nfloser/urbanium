@@ -498,8 +498,11 @@ function sourceNote(message) {
   if (incomplete) return `${incomplete[1]} Warnung(en) ohne verwertbare Warnstufe übersprungen`;
   const unknownStops = /(\d+) of (\d+) stop ids with departures are not in the static GTFS/.exec(message);
   if (unknownStops) return `${unknownStops[1]} von ${unknownStops[2]} Haltestellen-IDs mit Abfahrten fehlen im Fahrplandatensatz und zählen nicht mit`;
-  const noDelay = /no published departure delay in the window \((\d+) departures without delay\)/.exec(message);
-  if (noDelay) return `Der Feed nennt für die nächsten 30 Minuten keine Verspätung (${noDelay[1]} Abfahrten ohne Angabe); daraus folgt nicht, dass alles pünktlich ist`;
+  const noDelay = /no published departure delay in the window \((\d+) departures without delay(?:; (\d+) trip updates with (\d+) timed stop events; feed (\d+) min old)?\)/.exec(message);
+  if (noDelay) {
+    const detail = noDelay[2] !== undefined ? ` Der Feed enthält ${noDelay[2]} Fahrtaktualisierungen und ist ${noDelay[4]} Minuten alt.` : "";
+    return `Der Feed nennt für die nächsten 30 Minuten keine Verspätung (${noDelay[1]} Abfahrten ohne Angabe); daraus folgt nicht, dass alles pünktlich ist.${detail}`;
+  }
   const silent = /(\d+) of (\d+) stations reported nothing/.exec(message);
   if (silent) return `${silent[1]} von ${silent[2]} Luftmessstationen haben im Zeitfenster nichts gemeldet`;
   const rainGauges = /(\d+) of (\d+) rain gauges returned no values/.exec(message);

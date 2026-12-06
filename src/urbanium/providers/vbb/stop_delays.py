@@ -118,6 +118,8 @@ class DelayRead:
     stations: dict[str, StationDelays]  # every station in the area with departures
     canceled_trips: int = 0
     without_delay: int = 0
+    timed_events: int = 0  # stop-time events with a time, inside the window or not
+    trip_updates: int = 0
     invalid: int = 0
     unresolved_stops: int = 0
     stop_ids: int = 0
@@ -265,6 +267,7 @@ class VbbDelayStationDiscovery:
             if not entity.HasField("trip_update"):
                 continue
             update = entity.trip_update
+            read.trip_updates += 1
             if update.trip.schedule_relationship == _TripDescriptor.CANCELED:
                 read.canceled_trips += 1
                 continue
@@ -286,6 +289,7 @@ class VbbDelayStationDiscovery:
                 if event is None or not event.HasField("time"):
                     continue
                 moment = datetime.fromtimestamp(event.time, UTC)
+                read.timed_events += 1
                 if not start <= moment <= end:
                     continue
                 if not event.HasField("delay"):
@@ -421,9 +425,11 @@ class VbbStopDelayProvider:
             problems.append(f"ignored {read.invalid} implausible delay(s)")
         if not everything:
             # Not an outage: the feed answered, it just published no delay in the window.
+            age = int((read.received_at - read.observed_at).total_seconds() // 60)
             problems.append(
                 f"no published departure delay in the window ({read.without_delay} departures "
-                "without delay)"
+                f"without delay; {read.trip_updates} trip updates with {read.timed_events} timed "
+                f"stop events; feed {age} min old)"
             )
         if problems:
             return ProviderResult(
