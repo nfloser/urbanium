@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from urbanium.core.areas import ReferenceAreaSource
 from urbanium.core.discovery import DiscoveredEntity, SourceDiscovery
 from urbanium.core.provider import ObservationProvider
 from urbanium.providers.dwd.discovery import (
@@ -60,6 +61,7 @@ from urbanium.providers.vbb.stop_delays import (
     VbbStopDelayProvider,
     load_vbb_stop_delays_config,
 )
+from urbanium.providers.wfs.areas import WfsAreaSource, load_wfs_area_config
 
 FetchBytes = Callable[[str, float], bytes]
 Clock = Callable[[], datetime]
@@ -218,6 +220,29 @@ def area_bindings(
             )
         )
     return tuple(bindings)
+
+
+def reference_area_sources(
+    city_dir: Path,
+    *,
+    fetcher: FetchBytes,
+    clock: Clock,
+    cache_dir: Path | None = None,
+) -> tuple[ReferenceAreaSource, ...]:
+    """Sources of sourced outlines (e.g. designated flood areas), in a stable order."""
+
+    sources: list[ReferenceAreaSource] = []
+    for path in sorted((city_dir / "providers").glob("wfs_areas_*.yaml")):
+        config = load_wfs_area_config(path)
+        sources.append(
+            WfsAreaSource(
+                config,
+                fetcher=fetcher,
+                clock=clock,
+                cache_dir=cache_dir / config.city_id if cache_dir else None,
+            )
+        )
+    return tuple(sources)
 
 
 ProviderFactory = Callable[[tuple[DiscoveredEntity, ...]], ObservationProvider]

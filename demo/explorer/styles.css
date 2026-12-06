@@ -295,3 +295,6 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 .swatch.bike { border-radius: 50%; background: #2b9c6e; box-shadow: inset 0 0 0 2px #fff; }
 .mk-bike .sym { width: 0.55rem; height: 0.55rem; border-width: 1px; }
 .mk-bike { font-weight: 500; font-size: 0.75rem; }
+
+.swatch.area { border-radius: 2px; background: rgba(47, 127, 200, 0.25); box-shadow: inset 0 0 0 1.5px #1f5f9e; }
+.swatch.hazard { border-radius: 2px; background: repeating-linear-gradient(135deg, #2f7fc8 0 2px, #cfe2f3 2px 4px); }

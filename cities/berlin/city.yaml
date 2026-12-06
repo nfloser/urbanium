@@ -37,6 +37,9 @@ capabilities:
   - id: bike_sharing
     support: configured
     notes: nextbike Berlin publishes stations and available bikes as GBFS 2.3.
+  - id: flood_areas
+    support: configured
+    notes: Flood areas designated under section 76 WHG (statistically flooded once in 100 years), read from the Umweltatlas WFS as reference outlines.
 sources:
   - id: dwd_open_data
     provider: Deutscher Wetterdienst
@@ -150,3 +153,17 @@ sources:
       terms_url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bn/de/system_information.json
       redistribution: permitted
       notes: License as declared in the feed's system_information (license_id CC0-1.0).
+  - id: berlin_flood_areas
+    provider: Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt Berlin (Umweltatlas)
+    domain: water
+    protocol: wfs
+    status: verified
+    authority: authoritative
+    capabilities: [flood_areas]
+    endpoint: https://gdi.berlin.de/services/wfs/ua_uesg
+    update_frequency: on ordinance change
+    license:
+      identifier: DL-DE->Zero-2.0
+      terms_url: https://www.govdata.de/dl-de/zero-2-0
+      redistribution: permitted
+      notes: Designated flood areas (ordinances of 23 October 2018). Legal boundaries are the ordinance maps at 1:2,500; Urbanium draws a simplified outline.

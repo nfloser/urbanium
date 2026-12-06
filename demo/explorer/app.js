@@ -54,6 +54,7 @@ const CAPABILITY = {
   weather_warnings: "Wetterwarnungen",
   precipitation: "Niederschlag",
   bike_sharing: "Leihräder",
+  flood_areas: "Überschwemmungsgebiete",
   open_data_catalog: "Open-Data-Katalog",
 };
 const ENTITY_KIND = {
@@ -66,6 +67,7 @@ const ENTITY_KIND = {
   rain_gauge: "Niederschlagsmesser",
   bike_station: "Leihradstation",
   water_body: "Gewässer",
+  flood_area: "Festgesetztes Überschwemmungsgebiet",
   discovery_area: "Suchgebiet",
 };
 const SUPPORT = {
@@ -81,12 +83,16 @@ const PREDICATE = {
   located_near: "liegt im Umland von",
   on_water_body: "misst am Gewässer",
   nearest_weather_station: "nächste Wetterstation",
+  in_reference_area: "liegt im Gebiet",
+  near_reference_area: "liegt am Rand von",
 };
 const INVERSE = {
   located_in: "enthält",
   located_near: "hat im Umland",
   on_water_body: "gemessen von Pegel",
   nearest_weather_station: "nächster Pegel dazu",
+  in_reference_area: "enthält",
+  near_reference_area: "hat am Rand",
 };
 const ATTRIBUTE = {
   station_id: "Stationskennung",
@@ -133,6 +139,8 @@ const PROBLEM = {
   no_complete_hour: "Kein Niederschlagsmesser hat alle sechs Zehn-Minuten-Werte der Stunde geliefert.",
   air_quality_unavailable: "Die Luftdaten des Umweltbundesamts kamen in diesem Lauf nicht an.",
   no_index: "Keine Station hat in diesem Lauf einen Index geliefert.",
+  flood_areas_unavailable: "Die Umrisse der Überschwemmungsgebiete kamen in diesem Lauf nicht an.",
+  weather_warnings_unavailable: "Die Warnungen des DWD kamen in diesem Lauf nicht an; nur gemessener Regen zählt.",
   no_characteristic_values: "Für keinen Pegel dieser Stadt sind die langjährigen Kennwerte MNW, MW und MHW veröffentlicht.",
 };
 const LEVEL_CLASS = {
@@ -157,6 +165,9 @@ const state = {
   basemap: null,
   markers: new Map(),
   overlays: null,
+  wms: new Map(),
+  // Published map overlays are off until asked for.
+  shown: new Set(),
 };
 
 /* Helpers ---------------------------------------------------------- */
@@ -454,6 +465,45 @@ function renderLayers() {
       ),
     );
   });
+  for (const layer of state.twin.area_layers || []) {
+    const source = sourceOf(layer.source_id);
+    const meta = layer.availability === "available"
+      ? `${layer.area_count} ${layer.area_count === 1 ? "Gebiet" : "Gebiete"}, vereinfachter Umriss; rechtlich gilt die Karte der Verordnung`
+      : layer.carried_over
+        ? `Quelle diesmal nicht erreichbar; ${layer.carried_over} Umrisse aus einem früheren Stand`
+        : "Quelle diesmal nicht erreichbar";
+    items.push(
+      h(
+        "li",
+        { class: "layer" },
+        h(
+          "label",
+          {},
+          h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
+          h("span", { class: "layer-name" }, h("span", { class: "swatch area" }), CAPABILITY[layer.capability_id] || layer.capability_id),
+          h("span", { class: "layer-meta" }, source ? source.provider : layer.source_id),
+          h("span", { class: "layer-meta" + (layer.availability === "available" ? "" : " problem") }, meta),
+        ),
+      ),
+    );
+  }
+  for (const overlay of state.twin.overlays || []) {
+    const key = "overlay:" + overlay.id;
+    items.push(
+      h(
+        "li",
+        { class: "layer" },
+        h(
+          "label",
+          {},
+          h("input", { type: "checkbox", checked: state.shown.has(key), onchange: (e) => toggleOverlay(key, e.target.checked) }),
+          h("span", { class: "layer-name" }, h("span", { class: "swatch hazard" }), overlay.title),
+          h("span", { class: "layer-meta" }, overlay.attribution),
+          overlay.description ? h("span", { class: "layer-meta" }, `Karte der Quelle, nur zur Einordnung: ${overlay.description}`) : null,
+        ),
+      ),
+    );
+  }
   items.push(
     h(
       "li",
@@ -544,6 +594,12 @@ function sourceNote(message) {
   const stations = /(\d+) of (\d+) stations returned no air temperature/.exec(message);
   if (stations) return `${stations[1]} von ${stations[2]} Stationen haben diesmal keine Werte geliefert`;
   return `Hinweis der Quelle: ${message}`;
+}
+
+function toggleOverlay(key, visible) {
+  if (visible) state.shown.add(key);
+  else state.shown.delete(key);
+  if (state.view === "map") renderMap();
 }
 
 function toggleLayer(id, visible) {
@@ -753,6 +809,56 @@ function renderInsights() {
       blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(wetRun))));
     }
   }
+  const floodRun = agent("flood_area_exposure");
+  if (floodRun) {
+    const title = "Überschwemmungsgebiete bei Regen";
+    const out = payload(floodRun);
+    if (out) {
+      const c = out.counts;
+      const status = { attention: "Aufmerksamkeit", quiet: "ruhig", unknown: "Regen unbekannt" };
+      const order = { attention: 0, unknown: 1, quiet: 2 };
+      const areas = [...out.areas].sort((a, b) => order[a.status] - order[b.status] || b.exposed_count - a.exposed_count);
+      const why = (a) => a.triggers.map((t) => (t === "rain_warning" ? "Regenwarnung des DWD" : `${num(a.rain_mm_last_hour, 1)} mm in einer Stunde gemessen`)).join(" und ");
+      blocks.push(
+        h(
+          "article",
+          { class: "insight" },
+          h("h3", {}, title),
+          h(
+            "p",
+            {},
+            c.attention
+              ? `${c.attention} von ${areas.length} Gebieten verdienen gerade Aufmerksamkeit${out.rain_warning_events.length ? ` (aktive Warnung: ${out.rain_warning_events.join(", ")})` : ""}.`
+              : `Keines der ${areas.length} Gebiete hat gerade eine Regenwarnung oder Starkregen in der Nähe${c.unknown ? `; bei ${c.unknown} fehlt ein vollständiger Regenwert in ${num(out.rain_radius_km)} km` : ""}.`,
+          ),
+          h(
+            "ul",
+            {},
+            areas.map((a) =>
+              h(
+                "li",
+                {},
+                h("strong", {}, a.label),
+                `: ${status[a.status]}${a.triggers.length ? `, ${why(a)}` : a.rain_mm_last_hour !== null ? `, ${num(a.rain_mm_last_hour, 1)} mm in der letzten Stunde an ` : ""}`,
+                !a.triggers.length && a.rain_gauge ? entityButton(a.rain_gauge) : "",
+                a.exposed_count
+                  ? h("div", { class: "hint" }, `Darin oder höchstens ${out.near_m} m daneben: `, a.exposed.slice(0, 6).flatMap((e, i) => [i ? ", " : "", entityButton(e.entity)]), a.exposed_count > 6 ? ` und ${a.exposed_count - 6} weitere` : "")
+                  : null,
+              ),
+            ),
+          ),
+          floodRun.run.problems.length ? h("p", { class: "hint" }, problemText(floodRun)) : null,
+          howBlock(floodRun, [
+            ["Regel", `Aufmerksamkeit, wenn eine aktive DWD-Warnung Regen oder Gewitter nennt oder ein Niederschlagsmesser bis ${num(out.rain_radius_km)} km vom Gebiet in der letzten vollständigen Stunde mindestens ${num(out.heavy_rain_mm)} mm gemessen hat (die Schwelle des DWD für Starkregen). Fehlt ein vollständiger Wert, heißt es „unbekannt“, nicht „trocken“.`],
+            ["Gebiete", "Nach § 76 WHG festgesetzte Überschwemmungsgebiete (statistisch einmal in 100 Jahren überflutet). Gezeigt wird ein vereinfachter Umriss."],
+            ["Grenze", "Ein Hinweis zum Hinschauen, keine Vorhersage einer Überflutung. Ob Wasser tatsächlich steigt, zeigen Pegel an genau diesen Gewässern."],
+          ]),
+        ),
+      );
+    } else {
+      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(floodRun))));
+    }
+  }
   const airRun = agent("air_quality_overview");
   if (airRun) {
     const title = "Luftqualität im Stadtgebiet";
@@ -915,6 +1021,33 @@ function renderMap() {
       const ring = envelope(area);
       L.rectangle([[ring.south, ring.west], [ring.north, ring.east]], { color: "#5e6b78", weight: 1, dashArray: "1 7", fill: false, interactive: false }).addTo(state.overlays);
     }
+  }
+
+  for (const [key, layer] of state.wms) {
+    if (cityChanged || !state.shown.has(key)) {
+      map.removeLayer(layer);
+      state.wms.delete(key);
+    }
+  }
+  for (const overlay of twin.overlays || []) {
+    const key = "overlay:" + overlay.id;
+    if (!state.shown.has(key) || state.wms.has(key)) continue;
+    const layer = L.tileLayer.wms(overlay.url, { layers: overlay.layers, format: "image/png", transparent: true, opacity: overlay.opacity, attribution: overlay.attribution, maxZoom: 19 });
+    layer.addTo(map);
+    state.wms.set(key, layer);
+  }
+
+  for (const area of twin.areas || []) {
+    if (state.hidden.has(area.capability_id)) continue;
+    const exposed = twin.relations.filter((r) => canonical(r.assertion.object) === area.id);
+    const shape = L.geoJSON(area.geometry, {
+      style: { color: "#1f5f9e", weight: 1.5, fillColor: "#2f7fc8", fillOpacity: 0.18, dashArray: area.carried_over_from ? "4 4" : null },
+    });
+    shape.bindTooltip(
+      () => h("div", {}, h("strong", {}, area.label), h("div", {}, ENTITY_KIND[area.entity_type] || area.entity_type), h("div", {}, exposed.length ? `${exposed.length} Messstellen oder Stationen darin oder am Rand` : "Keine gefundene Messstelle darin")),
+      { className: "tip", sticky: true, opacity: 1 },
+    );
+    shape.addTo(state.overlays);
   }
 
   if (!state.hidden.has("relations")) {

@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "c_example.1",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [[[[13.395, 52.505], [13.42, 52.505], [13.42, 52.525], [13.395, 52.525], [13.395, 52.505]]]]
+      },
+      "properties": {"sen_id": "EXAMPLE_1", "uesg": "Beispielgebiet Spree", "link": "https://example.invalid/1"}
+    },
+    {
+      "type": "Feature",
+      "id": "c_example.2",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[13.60, 52.40], [13.62, 52.40], [13.62, 52.41], [13.60, 52.41], [13.60, 52.40]]]
+      },
+      "properties": {"sen_id": "EXAMPLE_2", "uesg": "Beispielgebiet Ost", "link": ""}
+    },
+    {
+      "type": "Feature",
+      "id": "c_example.3",
+      "geometry": {"type": "Polygon", "coordinates": [[[13.5, 52.4], [13.51, 52.4], [13.51, 52.41], [13.5, 52.4]]]},
+      "properties": {"sen_id": "EXAMPLE_3"}
+    }
+  ]
+}

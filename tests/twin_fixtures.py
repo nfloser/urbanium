@@ -21,6 +21,7 @@ from urbanium.providers.uba.air_quality import UBA_BASE_URL
 UBA_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "uba"
 WARNING_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "dwd_warnings"
 GBFS_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "gbfs"
+WFS_AREA_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "wfs_areas"
 
 VBB_RT_URL = "https://production.gtfsrt.vbb.de/data"
 VBB_STATIC_PREFIX = "https://unternehmen.vbb.de/"
@@ -235,6 +236,8 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith("https://gdi.berlin.de/services/wfs/"):
+            return (WFS_AREA_FIXTURES / "flood_areas.json").read_bytes()
         if url.startswith("https://gbfs.nextbike.net/"):
             return (GBFS_FIXTURES / url.rsplit("/", 1)[1]).read_bytes()
         if url.startswith(f"{DWD_GEOSERVER_URL}?"):
