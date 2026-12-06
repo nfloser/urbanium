@@ -358,3 +358,36 @@ def test_air_quality_outage_leaves_the_overview_unanswered() -> None:
     assert run is not None and run.status.value == "unavailable"
     assert [problem.code for problem in run.problems] == ["air_quality_unavailable"]
     assert all(e.latest is None for e in twin.entities if e.capability_id == "air_quality")
+
+
+def test_berlin_delay_layer_ranks_stations_and_keeps_network_figures() -> None:
+    twin = snapshot("berlin")
+
+    layer = next(item for item in twin.layers if item.capability_id == "transit_delays")
+    assert (layer.source_id, layer.quantity_id) == ("vbb_gtfs_rt", "median_departure_delay")
+    assert layer.availability == "degraded"  # one stop id is not in the static inventory
+    assert layer.summary == {
+        "canceled_trips": "1",
+        "departures_with_delay": "6",
+        "network_late_share": "17",
+        "network_median_delay": "1.0",
+        "stations_with_departures": "2",
+    }
+    stations = [e for e in twin.entities if e.capability_id == "transit_delays"]
+    assert {e.entity_type for e in stations} == {"transit_station"}
+    spree = next(e for e in stations if e.label == "Beispielhaltestelle Spree")
+    assert spree.latest is not None and spree.latest.value == "3.0"
+    assert {c.quantity_id: c.value for c in spree.companions} == {
+        "departures": "3",
+        "late_departure_share": "33",
+        "max_departure_delay": "7.0",
+    }
+    # the same physical stop named in an alert stays a separate entity type
+    assert any(e.entity_type == "transport_stop" for e in twin.entities)
+    assert len({e.id for e in twin.entities}) == len(twin.entities)
+
+
+def test_cities_without_the_binding_have_no_delay_layer() -> None:
+    twin = snapshot("mainz")
+
+    assert all(layer.capability_id != "transit_delays" for layer in twin.layers)

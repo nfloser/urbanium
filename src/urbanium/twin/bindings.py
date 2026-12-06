@@ -35,6 +35,14 @@ from urbanium.providers.vbb.alert_stops import (
     VbbAlertStopProvider,
     load_vbb_alert_stops_config,
 )
+from urbanium.providers.vbb.stop_delays import (
+    QUANTITY as DELAY_QUANTITY,
+)
+from urbanium.providers.vbb.stop_delays import (
+    VbbDelayStationDiscovery,
+    VbbStopDelayProvider,
+    load_vbb_stop_delays_config,
+)
 
 FetchBytes = Callable[[str, float], bytes]
 Clock = Callable[[], datetime]
@@ -127,6 +135,25 @@ def area_bindings(
                 provider_for=_alert_stops(discovery),
             )
         )
+    delays_path = providers / "vbb_stop_delays.yaml"
+    if delays_path.is_file():
+        delays = load_vbb_stop_delays_config(delays_path)
+        delay_discovery = VbbDelayStationDiscovery(
+            delays,
+            fetcher=fetcher,
+            clock=clock,
+            cache_dir=cache_dir / delays.city_id if cache_dir else None,
+        )
+        bindings.append(
+            AreaBinding(
+                capability_id="transit_delays",
+                source_id=delays.source_id,
+                quantity_id=DELAY_QUANTITY,
+                freshness_minutes=max(1, delays.freshness_seconds // 60),
+                discovery=delay_discovery,
+                provider_for=_stop_delays(delay_discovery),
+            )
+        )
     return tuple(bindings)
 
 
@@ -154,6 +181,13 @@ def _uba_provider(
 ) -> ProviderFactory:
     def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return UbaAirQualityProvider(config, stations, fetcher=fetcher, clock=clock)
+
+    return make
+
+
+def _stop_delays(discovery: VbbDelayStationDiscovery) -> ProviderFactory:
+    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return VbbStopDelayProvider(discovery, stations)
 
     return make
 

@@ -16,6 +16,9 @@ capabilities:
   - id: realtime_transport
     support: configured
     notes: VBB publishes GTFS-Realtime for Berlin/Brandenburg.
+  - id: transit_delays
+    support: configured
+    notes: Departure delays published in VBB GTFS-Realtime trip updates, grouped by station.
   - id: river_level
     support: configured
     notes: Federal waterway gauges inside the city area are discovered through PEGELONLINE.
@@ -46,7 +49,7 @@ sources:
     protocol: gtfs_rt
     status: verified
     authority: authoritative
-    capabilities: [realtime_transport]
+    capabilities: [realtime_transport, transit_delays]
     endpoint: https://production.gtfsrt.vbb.de/data
     update_frequency: realtime
     license:
@@ -74,14 +77,14 @@ sources:
     protocol: gtfs
     status: verified
     authority: authoritative
-    capabilities: [realtime_transport]
+    capabilities: [realtime_transport, transit_delays]
     endpoint: https://unternehmen.vbb.de/fileadmin/user_upload/VBB/Dokumente/API-Datensaetze/gtfs-mastscharf/GTFS.zip
     update_frequency: weekly
     license:
       identifier: CC BY 4.0
       terms_url: https://unternehmen.vbb.de/digitale-services/datensaetze/
       redistribution: permitted
-      notes: Stop-level GTFS; used only to locate stop ids named in GTFS-Realtime alerts. Each run reports how many alert stop ids the inventory does not contain.
+      notes: Stop-level GTFS; used only to locate stop ids named in GTFS-Realtime alerts and trip updates and their parent stations. Each run reports how many alert stop ids the inventory does not contain.
   - id: berlin_open_data
     provider: Land Berlin
     domain: open_data

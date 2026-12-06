@@ -31,6 +31,20 @@ ALERTS = [
 ]
 
 
+# (trip, stop, minutes after the feed time, published delay in s; None = canceled)
+TRIP_UPDATES = [
+    ("t1", "900100003", 2, 60),
+    ("t2", "900100003", 8, 420),
+    ("t3", "900100003", 15, 180),
+    ("t4", "900200005", 3, 0),
+    ("t5", "900200005", 9, 30),
+    ("t6", "900200005", 20, 60),
+    ("t7", "900200005", 90, 900),  # outside the window
+    ("t8", "unknown:2", 4, 120),
+    ("t9", "", 0, None),
+]
+
+
 def vbb_feed(*, at: datetime | None = None) -> bytes:
     from google.transit import gtfs_realtime_pb2
 
@@ -45,6 +59,20 @@ def vbb_feed(*, at: datetime | None = None) -> bytes:
         translation = entity.alert.header_text.translation.add()
         translation.text = text
         translation.language = "de"
+    reference = int((at or NOW).timestamp())
+    for trip, stop, minutes_ahead, delay in TRIP_UPDATES:
+        entity = message.entity.add()
+        entity.id = f"trip-{trip}-{stop}-{minutes_ahead}"
+        entity.trip_update.trip.trip_id = trip
+        if delay is None:
+            entity.trip_update.trip.schedule_relationship = (
+                gtfs_realtime_pb2.TripDescriptor.CANCELED
+            )
+            continue
+        update = entity.trip_update.stop_time_update.add()
+        update.stop_id = stop
+        update.departure.time = reference + minutes_ahead * 60
+        update.departure.delay = delay
     return message.SerializeToString()
 
 
