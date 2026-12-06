@@ -99,6 +99,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         carried = sum(layer.carried_over for layer in twin.layers)
         note = f"; {carried} carried over" if carried else ""
         print(f"{city.id}: {len(twin.entities)} entities; {summary}{note}", file=sys.stderr)
+        for layer in twin.layers:
+            if layer.error:
+                print(f"  {layer.capability_id}: {layer.error}", file=sys.stderr)
 
     index = build_index(snapshots, generated_at=clock(), data_mode=mode)
     (args.out / "index.json").write_text(index.model_dump_json(indent=2), encoding="utf-8")
