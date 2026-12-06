@@ -13,10 +13,12 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
+from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
 from urbanium.providers.uba.air_quality import UBA_BASE_URL
 
 UBA_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "uba"
+WARNING_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "dwd_warnings"
 
 VBB_RT_URL = "https://production.gtfsrt.vbb.de/data"
 VBB_STATIC_PREFIX = "https://unternehmen.vbb.de/"
@@ -200,6 +202,16 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith(f"{DWD_GEOSERVER_URL}?"):
+            if "Warngebiete_Kreise" in url:
+                # Only Berlin's sample points fall into the invented cells.
+                inside = "Point%2852." in url and "%2013." in url
+                return (
+                    (WARNING_FIXTURES / "cells.json").read_bytes()
+                    if inside
+                    else (b'{"type":"FeatureCollection","features":[]}')
+                )
+            return (WARNING_FIXTURES / "warnings.json").read_bytes()
         if url.startswith(f"{UBA_BASE_URL}/stations/"):
             return (UBA_FIXTURES / "stations.json").read_bytes()
         if url.startswith(f"{UBA_BASE_URL}/airquality/"):

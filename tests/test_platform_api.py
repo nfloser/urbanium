@@ -172,6 +172,7 @@ def test_versioned_city_capability_and_source_discovery() -> None:
     source_ids = [item["id"] for item in sources.json()["sources"]]
     assert source_ids == [
         "dwd_open_data",
+        "dwd_warnings",
         "mainz_webgis_2026",
         "pegelonline",
         "uba_air_data",

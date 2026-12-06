@@ -391,3 +391,22 @@ def test_cities_without_the_binding_have_no_delay_layer() -> None:
     twin = snapshot("mainz")
 
     assert all(layer.capability_id != "transit_delays" for layer in twin.layers)
+
+
+def test_warn_cells_join_the_snapshot_with_level_and_service_figures() -> None:
+    twin = snapshot("berlin")
+
+    layer = next(item for item in twin.layers if item.capability_id == "weather_warnings")
+    assert (layer.source_id, layer.quantity_id, layer.entity_count) == (
+        "dwd_warnings",
+        "warning_level",
+        1,
+    )
+    assert layer.summary == {"cells_in_area": "1", "cells_with_active_warning": "1"}
+    cell = next(e for e in twin.entities if e.entity_type == "warn_cell")
+    assert cell.latest is not None and cell.latest.value == "1"
+    assert cell.attributes["warning_events"] == "Glätte"
+    assert {c.quantity_id: c.value for c in cell.companions} == {
+        "active_warnings": "1",
+        "expected_warnings": "1",
+    }
