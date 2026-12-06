@@ -111,7 +111,7 @@ class UbaStationDiscovery:
         *,
         fetcher: FetchBytes | None = None,
         clock: Clock | None = None,
-        timeout: float = 20.0,
+        timeout: float = 45.0,
     ) -> None:
         self.config = config
         self._fetcher = fetcher or fetch_uba_json
