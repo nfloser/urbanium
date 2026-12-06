@@ -173,3 +173,8 @@ dresden:rain_gauge:dwd_rr_01050,precipitation,2026-12-06T21:00:00Z,0.00,mm
 dresden:rain_gauge:dwd_rr_16009,precipitation,2026-12-06T21:00:00Z,0.00,mm
 dresden:weather_station:dwd_station_01048,air_temperature,2026-12-06T21:00:00Z,-2.8,Cel
 dresden:weather_station:dwd_station_01050,air_temperature,2026-12-06T21:00:00Z,-1.6,Cel
+dresden:air_quality_station:uba_desn051,air_quality_index,2026-12-06T21:00:00Z,1,class
+dresden:air_quality_station:uba_desn061,air_quality_index,2026-12-06T21:00:00Z,2,class
+dresden:air_quality_station:uba_desn084,air_quality_index,2026-12-06T21:00:00Z,1,class
+dresden:air_quality_station:uba_desn092,air_quality_index,2026-12-06T21:00:00Z,2,class
+dresden:river_gauge:pegelonline_501060,water_level,2026-12-06T22:00:00Z,71.0,cm

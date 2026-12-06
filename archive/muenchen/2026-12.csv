@@ -413,3 +413,9 @@ muenchen:weather_station:dwd_station_01262,air_temperature,2026-12-06T21:00:00Z,
 muenchen:weather_station:dwd_station_03379,air_temperature,2026-12-06T21:00:00Z,-2.9,Cel
 muenchen:weather_station:dwd_station_06346,air_temperature,2026-12-06T21:00:00Z,-3.5,Cel
 muenchen:weather_station:dwd_station_07431,air_temperature,2026-12-06T21:00:00Z,-4.3,Cel
+muenchen:air_quality_station:uba_deby037,air_quality_index,2026-12-06T21:00:00Z,2,class
+muenchen:air_quality_station:uba_deby039,air_quality_index,2026-12-06T21:00:00Z,2,class
+muenchen:air_quality_station:uba_deby089,air_quality_index,2026-12-06T21:00:00Z,2,class
+muenchen:air_quality_station:uba_deby109,air_quality_index,2026-12-06T21:00:00Z,1,class
+muenchen:air_quality_station:uba_deby115,air_quality_index,2026-12-06T21:00:00Z,3,class
+muenchen:air_quality_station:uba_deby189,air_quality_index,2026-12-06T21:00:00Z,1,class
