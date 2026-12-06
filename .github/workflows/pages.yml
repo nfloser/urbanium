@@ -100,9 +100,6 @@ jobs:
           python -m pip install "playwright>=1.48,<2"
           python demo/check_map.py _site --screenshots map-check
           cp map-check/berlin.png _site/preview.png
-      - name: TEMP show the Berlin check image in the log
-        if: github.event_name == 'pull_request'
-        run: base64 -w0 map-check/berlin.png | fold -w 20000
       - name: Keep the built site for pull request review
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
