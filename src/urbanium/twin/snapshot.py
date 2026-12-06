@@ -95,6 +95,8 @@ class TwinEntity(BaseModel):
     series: list[tuple[datetime, str]] = Field(default_factory=list)
     # Set when the values come from an earlier snapshot because this run got none.
     carried_over_from: datetime | None = None
+    # Where a carried value came from: an earlier snapshot or the hourly archive.
+    carried_over_source: Literal["snapshot", "archive"] | None = None
     # In the optional ring around the city area rather than in the area itself.
     in_surroundings: bool = False
     # Daily summaries from the observation archive, oldest first (may be empty).
@@ -291,6 +293,7 @@ class _Carry:
             update={
                 "freshness": "last_known",
                 "carried_over_from": entity.carried_over_from or self._previous.generated_at,
+                "carried_over_source": entity.carried_over_source or "snapshot",
             }
         )
 
@@ -320,6 +323,7 @@ class _Carry:
                     "series": earlier.series,
                     "companions": earlier.companions,
                     "carried_over_from": earlier.carried_over_from,
+                    "carried_over_source": earlier.carried_over_source,
                 }
             )
         )

@@ -121,3 +121,67 @@ def test_cli_archives_and_attaches_history(tmp_path: Path) -> None:
     assert (archive / "berlin" / "2026-11.csv").is_file()
     twin = TwinSnapshot.model_validate_json((tmp_path / "out" / "berlin.json").read_text("utf-8"))
     assert any(e.daily for e in twin.entities)
+
+
+def test_entities_without_values_take_their_last_archived_value(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    from urbanium.twin.history import fill_from_archive
+
+    directory = tmp_path / "berlin"
+    directory.mkdir()
+    gauge = "berlin:river_gauge:pegelonline_580002"
+    (directory / "2026-11.csv").write_text(
+        "entity,quantity,observed_at,value,unit\n"
+        f"{gauge},water_level,2026-11-22T20:00:00Z,218,cm\n"
+        f"{gauge},water_level,2026-11-23T05:00:00Z,221,cm\n"
+        f"{gauge},water_level,2026-11-20T05:00:00Z,999,cm\n",  # older than 48 h
+        encoding="utf-8",
+    )
+
+    def silent(url: str, timeout: float) -> bytes:
+        if "22222222-2222-4222-8222-222222222222/W" in url:
+            raise OSError("down")
+        return upstream()(url, timeout)  # type: ignore[no-any-return]
+
+    twin = fill_from_archive(tmp_path, snapshot(fetch=silent))
+
+    entity = next(e for e in twin.entities if e.id == gauge)
+    assert entity.latest is not None
+    assert (entity.latest.value, entity.freshness) == ("221", "last_known")
+    assert entity.carried_over_source == "archive"
+    assert entity.carried_over_from == datetime.fromisoformat("2026-11-23T05:00:00+00:00")
+    layer = next(item for item in twin.layers if item.capability_id == "river_level")
+    assert layer.carried_over == 1
+    # entities with a value of their own are untouched
+    fresh = next(e for e in twin.entities if e.entity_id == "pegelonline_580001")
+    assert fresh.carried_over_source is None
+    # carried values are not archived a second time
+    assert append_history(tmp_path, twin) >= 0
+    assert not any(
+        row["entity"] == gauge and row["observed_at"] == "2026-11-23T05:00:00Z"
+        for row in rows(directory / "2026-11.csv")[3:]
+    )
+
+
+def test_archive_values_of_another_quantity_or_too_old_are_ignored(tmp_path: Path) -> None:
+    from urbanium.twin.history import fill_from_archive
+
+    directory = tmp_path / "berlin"
+    directory.mkdir()
+    gauge = "berlin:river_gauge:pegelonline_580002"
+    (directory / "2026-11.csv").write_text(
+        "entity,quantity,observed_at,value,unit\n"
+        f"{gauge},air_temperature,2026-11-23T05:00:00Z,3.1,Cel\n"
+        f"{gauge},water_level,2026-11-19T05:00:00Z,200,cm\n",
+        encoding="utf-8",
+    )
+
+    def silent(url: str, timeout: float) -> bytes:
+        if "22222222-2222-4222-8222-222222222222/W" in url:
+            raise OSError("down")
+        return upstream()(url, timeout)  # type: ignore[no-any-return]
+
+    twin = fill_from_archive(tmp_path, snapshot(fetch=silent))
+    entity = next(e for e in twin.entities if e.id == gauge)
+    assert entity.latest is None and entity.freshness == "no_data"
