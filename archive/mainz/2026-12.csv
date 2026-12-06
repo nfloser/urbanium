@@ -1647,3 +1647,7 @@ mainz:weather_station:dwd_station_01420,air_temperature,2026-12-06T21:00:00Z,-0.
 mainz:weather_station:dwd_station_01580,air_temperature,2026-12-06T21:00:00Z,-3.0,Cel
 mainz:weather_station:dwd_station_03137,air_temperature,2026-12-06T21:00:00Z,-1.8,Cel
 mainz:weather_station:dwd_station_05541,air_temperature,2026-12-06T21:00:00Z,-2.6,Cel
+mainz:river_gauge:pegelonline_23900600,water_level,2026-12-06T22:00:00Z,141.0,cm
+mainz:river_gauge:pegelonline_24900108,water_level,2026-12-06T22:00:00Z,96.0,cm
+mainz:river_gauge:pegelonline_25100100,water_level,2026-12-06T22:00:00Z,185.0,cm
+mainz:river_gauge:pegelonline_25100300,water_level,2026-12-06T22:00:00Z,97.0,cm

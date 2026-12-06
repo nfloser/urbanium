@@ -3958,3 +3958,7 @@ berlin:rain_gauge:dwd_rr_17489,precipitation,2026-12-06T21:00:00Z,0.00,mm
 berlin:rain_gauge:dwd_rr_17490,precipitation,2026-12-06T21:00:00Z,0.00,mm
 berlin:rain_gauge:dwd_rr_19897,precipitation,2026-12-06T21:00:00Z,0.00,mm
 berlin:rain_gauge:dwd_rr_19898,precipitation,2026-12-06T21:00:00Z,0.00,mm
+berlin:weather_station:dwd_station_00400,air_temperature,2026-12-06T21:00:00Z,-1.6,Cel
+berlin:weather_station:dwd_station_00420,air_temperature,2026-12-06T21:00:00Z,-1.1,Cel
+berlin:weather_station:dwd_station_00427,air_temperature,2026-12-06T21:00:00Z,-1.6,Cel
+berlin:weather_station:dwd_station_00433,air_temperature,2026-12-06T21:00:00Z,-1.4,Cel
