@@ -153,7 +153,8 @@ def test_departures_without_published_delay_are_counted_not_estimated() -> None:
     assert read.availability is Availability.DEGRADED
     assert read.error is not None
     assert read.error.message == (
-        "no published departure delay in the window (3 departures without delay)"
+        "no published departure delay in the window (3 departures without delay; "
+        "3 trip updates with 3 timed stop events; feed 1 min old)"
     )
 
 
