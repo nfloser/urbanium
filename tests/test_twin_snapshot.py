@@ -441,3 +441,27 @@ def test_serve_refuses_to_start_without_the_explorer(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as stopped:
         main(["serve", "--cities", str(ROOT / "cities"), "--explorer", str(tmp_path)])
     assert stopped.value.code == 2
+
+
+def test_shared_fetcher_asks_once_per_url_and_keeps_no_failures_or_huge_documents() -> None:
+    from urbanium.twin.fetching import SharedFetcher
+
+    calls: list[str] = []
+
+    def inner(url: str, timeout: float) -> bytes:
+        calls.append(url)
+        if url == "fail":
+            raise OSError("down")
+        return b"x" * (50 if url == "big" else 5)
+
+    shared = SharedFetcher(inner, max_bytes=10)
+    assert shared("a", 1.0) == shared("a", 1.0) == b"xxxxx"
+    shared("big", 1.0)
+    shared("big", 1.0)
+    for _ in range(2):
+        try:
+            shared("fail", 1.0)
+        except OSError:
+            pass
+    assert calls == ["a", "big", "big", "fail", "fail"]
+    assert (shared.requests, shared.shared) == (5, 1)

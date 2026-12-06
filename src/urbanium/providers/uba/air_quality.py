@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from pathlib import Path
 from re import fullmatch
-from time import monotonic, sleep
+from time import sleep
 from typing import Literal, cast
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -551,26 +551,17 @@ def _unavailable(code: ProviderErrorCode, message: str) -> ProviderResult:
 # Statuses the API has been seen to answer briefly under load; worth one more try.
 TRANSIENT_STATUS = frozenset({410, 429, 500, 502, 503, 504})
 RETRY_DELAYS = (3.0, 10.0, 30.0)
-# Station list and window are the same for every city of one build.
-SHARED_RESPONSE_SECONDS = 600.0
-_shared: dict[str, tuple[float, bytes]] = {}
 
 
 def fetch_uba_json(url: str, timeout: float) -> bytes:
     """Fetch a bounded JSON document from the fixed UBA air-data API base.
 
-    Identical URLs within a few minutes are answered from memory, so a build
-    of several cities asks UBA once, and transient statuses are retried three times.
+    Transient statuses are retried three times. Sharing one answer between
+    the cities of a build is the twin build's job (`SharedFetcher`).
     """
 
     if not url.startswith(f"{UBA_BASE_URL}/"):
         raise ValueError("refusing to fetch outside the UBA air-data API")
-    now = monotonic()
-    for key in [key for key, (at, _) in _shared.items() if now - at >= SHARED_RESPONSE_SECONDS]:
-        del _shared[key]
-    cached = _shared.get(url)
-    if cached is not None and now - cached[0] < SHARED_RESPONSE_SECONDS:
-        return cached[1]
     for delay in RETRY_DELAYS:
         try:
             payload = _get(url, timeout)
@@ -581,7 +572,6 @@ def fetch_uba_json(url: str, timeout: float) -> bytes:
             sleep(delay)
     else:
         payload = _get(url, timeout)
-    _shared[url] = (monotonic(), payload)
     return payload
 
 

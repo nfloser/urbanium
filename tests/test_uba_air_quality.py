@@ -240,7 +240,7 @@ def test_fetcher_refuses_other_hosts() -> None:
         fetch_uba_json("https://example.org/airquality/json", 1.0)
 
 
-def test_fetcher_shares_identical_requests_and_retries_transient_statuses(
+def test_fetcher_retries_transient_statuses(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from urllib.error import HTTPError
@@ -260,10 +260,8 @@ def test_fetcher_shares_identical_requests_and_retries_transient_statuses(
 
     monkeypatch.setattr(air_quality, "_get", get)
     monkeypatch.setattr(air_quality, "sleep", waits.append)
-    monkeypatch.setattr(air_quality, "_shared", {})
 
     assert fetch_uba_json(STATIONS_URL, 1.0) == b"[]"
-    assert fetch_uba_json(STATIONS_URL, 1.0) == b"[]"  # second city: from memory
     assert len(calls) == 4 and waits == list(air_quality.RETRY_DELAYS)
 
     answers.extend([404])

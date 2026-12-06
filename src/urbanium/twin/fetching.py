@@ -112,3 +112,32 @@ class ReplayFetcher:
         if path.parent != self._directory.resolve():
             raise OSError("recorded response escapes the recording directory")
         return path.read_bytes()
+
+
+class SharedFetcher:
+    """Answer repeated requests for the same URL within one build from memory.
+
+    Several bindings read the same upstream document in one build (the VBB
+    realtime feed for alerts and for delays, the UBA station list for every
+    city). Sharing it saves requests and gives every binding the same state of
+    the source. Failures are not remembered, and documents above `max_bytes`
+    (the 80 MB static GTFS archive) are passed through without keeping them.
+    """
+
+    def __init__(self, inner: FetchBytes, *, max_bytes: int = 20_000_000) -> None:
+        self._inner = inner
+        self._max_bytes = max_bytes
+        self._kept: dict[str, bytes] = {}
+        self.requests = 0
+        self.shared = 0
+
+    def __call__(self, url: str, timeout: float) -> bytes:
+        kept = self._kept.get(url)
+        if kept is not None:
+            self.shared += 1
+            return kept
+        self.requests += 1
+        payload = self._inner(url, timeout)
+        if len(payload) <= self._max_bytes:
+            self._kept[url] = payload
+        return payload
