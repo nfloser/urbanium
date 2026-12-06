@@ -2232,3 +2232,10 @@ hamburg:river_gauge:pegelonline_5952030,water_level,2026-12-06T22:00:00Z,429.0,c
 hamburg:river_gauge:pegelonline_5952050,water_level,2026-12-06T22:00:00Z,455.0,cm
 hamburg:river_gauge:pegelonline_5952060,water_level,2026-12-06T22:00:00Z,464.0,cm
 hamburg:river_gauge:pegelonline_5952065,water_level,2026-12-06T22:00:00Z,473.0,cm
+hamburg:rain_gauge:dwd_rr_01975,precipitation,2026-12-06T22:00:00Z,0.00,mm
+hamburg:rain_gauge:dwd_rr_01981,precipitation,2026-12-06T22:00:00Z,0.00,mm
+hamburg:rain_gauge:dwd_rr_02465,precipitation,2026-12-06T22:00:00Z,0.00,mm
+hamburg:rain_gauge:dwd_rr_04039,precipitation,2026-12-06T22:00:00Z,0.00,mm
+hamburg:weather_station:dwd_station_01975,air_temperature,2026-12-06T22:00:00Z,1.8,Cel
+hamburg:weather_station:dwd_station_01981,air_temperature,2026-12-06T22:00:00Z,1.9,Cel
+hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-06T22:00:00Z,2.1,Cel
