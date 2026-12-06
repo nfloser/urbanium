@@ -224,3 +224,6 @@ frankfurt:rain_gauge:dwd_rr_01420,precipitation,2026-12-06T21:00:00Z,0.00,mm
 frankfurt:rain_gauge:dwd_rr_01424,precipitation,2026-12-06T21:00:00Z,0.00,mm
 frankfurt:rain_gauge:dwd_rr_05225,precipitation,2026-12-06T21:00:00Z,0.00,mm
 frankfurt:rain_gauge:dwd_rr_07341,precipitation,2026-12-06T21:00:00Z,0.00,mm
+frankfurt:weather_station:dwd_station_01420,air_temperature,2026-12-06T21:00:00Z,-0.8,Cel
+frankfurt:weather_station:dwd_station_01424,air_temperature,2026-12-06T21:00:00Z,-1.1,Cel
+frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-06T21:00:00Z,-1.4,Cel

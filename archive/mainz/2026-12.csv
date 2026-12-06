@@ -1643,3 +1643,7 @@ mainz:rain_gauge:dwd_rr_14045,precipitation,2026-12-06T21:00:00Z,0.00,mm
 mainz:rain_gauge:dwd_rr_14063,precipitation,2026-12-06T21:00:00Z,0.00,mm
 mainz:rain_gauge:dwd_rr_15569,precipitation,2026-12-06T21:00:00Z,0.00,mm
 mainz:rain_gauge:dwd_rr_19852,precipitation,2026-12-06T20:00:00Z,0.00,mm
+mainz:weather_station:dwd_station_01420,air_temperature,2026-12-06T21:00:00Z,-0.8,Cel
+mainz:weather_station:dwd_station_01580,air_temperature,2026-12-06T21:00:00Z,-3.0,Cel
+mainz:weather_station:dwd_station_03137,air_temperature,2026-12-06T21:00:00Z,-1.8,Cel
+mainz:weather_station:dwd_station_05541,air_temperature,2026-12-06T21:00:00Z,-2.6,Cel

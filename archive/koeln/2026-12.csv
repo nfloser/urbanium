@@ -1151,3 +1151,7 @@ koeln:rain_gauge:dwd_rr_19835,precipitation,2026-12-06T21:00:00Z,0.00,mm
 koeln:rain_gauge:dwd_rr_19837,precipitation,2026-12-06T21:00:00Z,0.00,mm
 koeln:rain_gauge:dwd_rr_19838,precipitation,2026-12-06T21:00:00Z,0.00,mm
 koeln:rain_gauge:dwd_rr_19839,precipitation,2026-12-06T21:00:00Z,0.00,mm
+koeln:weather_station:dwd_station_00603,air_temperature,2026-12-06T21:00:00Z,-0.4,Cel
+koeln:weather_station:dwd_station_01327,air_temperature,2026-12-06T21:00:00Z,0.6,Cel
+koeln:weather_station:dwd_station_02667,air_temperature,2026-12-06T21:00:00Z,0.0,Cel
+koeln:weather_station:dwd_station_03540,air_temperature,2026-12-06T21:00:00Z,-1.4,Cel
