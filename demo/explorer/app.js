@@ -424,7 +424,9 @@ function renderLayers() {
     if (layer.carried_over) {
       meta += `. ${layer.carried_over} Werte sind zuletzt bekannte Werte (ältester von ${dateTime(layer.carried_over_from)}), weil die Quelle diesmal nichts geliefert hat`;
     }
-    const problem = layer.availability !== "available";
+    const age = sourceAge(layer);
+    if (age) meta += `. ${age}`;
+    const problem = layer.availability !== "available" || Boolean(age);
     return h(
       "li",
       { class: "layer" },
@@ -452,6 +454,14 @@ function renderLayers() {
     ),
   );
   list.replaceChildren(...items);
+}
+
+/* Says how old the source's newest value is when the layer is stale, e.g. a feed frozen for days. */
+function sourceAge(layer) {
+  if (layer.freshness !== "stale" || !layer.newest_observation_at) return "";
+  const minutes = Math.round((new Date(state.twin.generated_at) - new Date(layer.newest_observation_at)) / 60000);
+  const span = minutes >= 2880 ? `${Math.round(minutes / 1440)} Tagen` : minutes >= 120 ? `${Math.round(minutes / 60)} Stunden` : `${minutes} Minuten`;
+  return `Veraltet: Der neueste Wert der Quelle ist von ${dateTime(layer.newest_observation_at)}, also vor ${span}`;
 }
 
 function warnMeta(layer) {
@@ -1235,6 +1245,8 @@ function situation() {
   if (delays && delays.summary && delays.summary.network_median_delay !== undefined) {
     add("Nahverkehr", `Abfahrten im Median ${num(delays.summary.network_median_delay, 1)} min verspätet, ${num(delays.summary.network_late_share)} % ab 5 min`, null);
   }
+  const stale = twin.layers.filter((l) => sourceAge(l));
+  if (stale.length) add("Quellen", `${stale.map((l) => LAYER_LABEL[l.quantity_id] || l.capability_id).join(", ")} veraltet`, null);
   if (!items.length) return null;
   return h("section", { class: "situation", "aria-label": "Lage" }, h("h3", {}, "Gerade jetzt"), h("ul", {}, items));
 }

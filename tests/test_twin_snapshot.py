@@ -473,3 +473,16 @@ def test_shared_fetcher_asks_once_per_url_and_keeps_no_failures_or_huge_document
             pass
     assert calls == ["a", "big", "big", "fail", "fail"]
     assert (shared.requests, shared.shared) == (5, 1)
+
+
+def test_layers_record_the_newest_value_the_source_returned() -> None:
+    twin = snapshot("berlin")
+
+    weather = next(layer for layer in twin.layers if layer.capability_id == "weather")
+    newest = max(
+        e.latest.observed_at for e in twin.entities if e.capability_id == "weather" and e.latest
+    )
+    assert weather.newest_observation_at == newest
+    down = snapshot("berlin", upstream(broken={"/airquality/"}))
+    air = next(layer for layer in down.layers if layer.capability_id == "air_quality")
+    assert air.newest_observation_at is None
