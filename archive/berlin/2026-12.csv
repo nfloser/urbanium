@@ -4033,3 +4033,11 @@ berlin:weather_station:dwd_station_00400,air_temperature,2026-12-06T22:00:00Z,-1
 berlin:weather_station:dwd_station_00420,air_temperature,2026-12-06T22:00:00Z,-1.0,Cel
 berlin:weather_station:dwd_station_00427,air_temperature,2026-12-06T22:00:00Z,-1.5,Cel
 berlin:weather_station:dwd_station_00433,air_temperature,2026-12-06T22:00:00Z,-1.2,Cel
+berlin:river_gauge:pegelonline_585920,water_level,2026-12-06T23:00:00Z,661.0,cm
+berlin:river_gauge:pegelonline_585930,water_level,2026-12-06T23:00:00Z,209.0,cm
+berlin:river_gauge:pegelonline_586290,water_level,2026-12-06T23:00:00Z,88.0,cm
+berlin:river_gauge:pegelonline_586650,water_level,2026-12-06T23:00:00Z,272.0,cm
+berlin:river_gauge:pegelonline_586810,water_level,2026-12-06T23:00:00Z,41.0,cm
+berlin:river_gauge:pegelonline_587020,water_level,2026-12-06T23:00:00Z,211.0,cm
+berlin:river_gauge:pegelonline_587030,water_level,2026-12-06T23:00:00Z,240.0,cm
+berlin:river_gauge:pegelonline_587050,water_level,2026-12-06T23:00:00Z,348.0,cm

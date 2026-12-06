@@ -1185,3 +1185,5 @@ koeln:weather_station:dwd_station_00603,air_temperature,2026-12-06T22:00:00Z,-0.
 koeln:weather_station:dwd_station_01327,air_temperature,2026-12-06T22:00:00Z,0.3,Cel
 koeln:weather_station:dwd_station_02667,air_temperature,2026-12-06T22:00:00Z,-0.2,Cel
 koeln:weather_station:dwd_station_03540,air_temperature,2026-12-06T22:00:00Z,-1.6,Cel
+koeln:river_gauge:pegelonline_2710080,water_level,2026-12-06T23:00:00Z,157.0,cm
+koeln:river_gauge:pegelonline_2730010,water_level,2026-12-06T23:00:00Z,155.0,cm

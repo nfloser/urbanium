@@ -240,3 +240,4 @@ frankfurt:rain_gauge:dwd_rr_07341,precipitation,2026-12-06T22:00:00Z,0.00,mm
 frankfurt:weather_station:dwd_station_01420,air_temperature,2026-12-06T22:00:00Z,-0.9,Cel
 frankfurt:weather_station:dwd_station_01424,air_temperature,2026-12-06T22:00:00Z,-1.3,Cel
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-06T22:00:00Z,-1.6,Cel
+frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-06T23:00:00Z,152.0,cm
