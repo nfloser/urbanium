@@ -14,6 +14,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
+from urbanium.providers.datagovsg.readings import DATAGOVSG_BASE_URL, fetch_datagovsg_json
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL, fetch_archive
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
 from urbanium.providers.dwd.precipitation import (
@@ -59,6 +60,8 @@ def live_fetch(url: str, timeout: float) -> bytes:
         return fetch_uba_json(url, timeout)
     if url.startswith(GBFS_PREFIXES):
         return fetch_gbfs_json(url, timeout)
+    if url.startswith(f"{DATAGOVSG_BASE_URL}/"):
+        return fetch_datagovsg_json(url, timeout)
     if url.startswith(WFS_AREA_PREFIXES):
         return fetch_wfs_json(url, timeout)
     if url.startswith(VBB_RT_PREFIX):

@@ -12,6 +12,11 @@ from pathlib import Path
 from urbanium.core.areas import ReferenceAreaSource
 from urbanium.core.discovery import DiscoveredEntity, SourceDiscovery
 from urbanium.core.provider import ObservationProvider
+from urbanium.providers.datagovsg.readings import (
+    DataGovSgReadingsProvider,
+    DataGovSgStationDiscovery,
+    load_datagovsg_config,
+)
 from urbanium.providers.dwd.discovery import (
     DwdAreaConfig,
     DwdStationDiscovery,
@@ -200,6 +205,19 @@ def area_bindings(
                 provider_for=_gbfs(gbfs_discovery),
             )
         )
+    for sg_path in sorted(providers.glob("datagovsg_*.yaml")):
+        sg = load_datagovsg_config(sg_path)
+        sg_discovery = DataGovSgStationDiscovery(sg, fetcher=fetcher, clock=clock)
+        bindings.append(
+            AreaBinding(
+                capability_id=sg.capability_id,
+                source_id=sg.source_id,
+                quantity_id=sg.quantity_id,
+                freshness_minutes=sg.freshness_minutes,
+                discovery=sg_discovery,
+                provider_for=_datagovsg(sg_discovery),
+            )
+        )
     delays_path = providers / "vbb_stop_delays.yaml"
     if delays_path.is_file():
         delays = load_vbb_stop_delays_config(delays_path)
@@ -283,6 +301,13 @@ def _uba_provider(
 def _gbfs(discovery: GbfsStationDiscovery) -> ProviderFactory:
     def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return GbfsStationProvider(discovery, stations)
+
+    return make
+
+
+def _datagovsg(discovery: DataGovSgStationDiscovery) -> ProviderFactory:
+    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return DataGovSgReadingsProvider(discovery, stations)
 
     return make
 

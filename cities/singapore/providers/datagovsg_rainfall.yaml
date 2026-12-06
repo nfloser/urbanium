@@ -1,0 +1,12 @@
+schema_version: "1"
+city_id: singapore
+source_id: nea_realtime_weather
+capability_id: precipitation
+endpoint: https://api-open.data.gov.sg/v2/real-time/api/rainfall
+quantity_id: precipitation
+unit: mm
+entity_type: rain_gauge
+entity_prefix: nea_rain
+# NEA publishes 5-minute totals; two are added into each 10-minute total.
+aggregation: sum_to_10min
+freshness_minutes: 20

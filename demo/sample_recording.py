@@ -16,6 +16,8 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from urbanium.providers.datagovsg.readings import DATAGOVSG_BASE_URL
+from urbanium.providers.datagovsg.readings import SINGAPORE as SGT
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
 from urbanium.providers.dwd.precipitation import DWD_RR_NOW_BASE_URL, DWD_RR_STATION_LIST_URL
@@ -474,10 +476,54 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
                 if f"latitude={city.area.center.latitude:.5f}" in url:
                     return json.dumps(stations_json[city.id]).encode("utf-8")
             return b"[]"
+        if url.startswith(f"{DATAGOVSG_BASE_URL}/"):
+            return _datagovsg(url.rsplit("/", 1)[1].split("?", 1)[0])
         uuid = url.split("/stations/", 1)[1].split("/", 1)[0]
         return series[uuid]
 
     return fetch
+
+
+# Invented NEA stations (name, latitude, longitude, base temperature) for Singapore.
+SG_STATIONS = [
+    ("S24", "Example Upper Changi Road North", 1.3678, 103.9826, 29.6),
+    ("S43", "Example Kim Chuan Road", 1.3399, 103.8878, 30.4),
+    ("S50", "Example Clementi Road", 1.3337, 103.7768, 29.1),
+    ("S60", "Example Sentosa", 1.2500, 103.8279, 28.8),
+    ("S104", "Example Woodlands Avenue 9", 1.4439, 103.7854, 28.5),
+    ("S107", "Example East Coast Parkway", 1.3135, 103.9625, 29.9),
+    ("S115", "Example Tuas South Avenue 3", 1.2938, 103.6184, 29.3),
+    ("S116", "Example West Coast Highway", 1.2810, 103.7540, 29.7),
+]
+
+
+def _datagovsg(kind: str) -> bytes:
+    """A synthetic data.gov.sg page, newest first: a shower crossing the island from the west."""
+
+    rainfall = kind == "rainfall"
+    step = timedelta(minutes=5 if rainfall else 1)
+    readings = []
+    for index in range(25):
+        moment = RECORDED_AT - step * index
+        values = []
+        for number, (sid, _, _, lon, base) in enumerate(SG_STATIONS):
+            if rainfall:
+                # Heavier in the west and in the last half hour; one gauge reports a gap.
+                if sid == "S60" and index == 2:
+                    continue
+                west = max(0.0, (103.9 - lon) / 0.3)
+                value = round(west * (2.4 if index < 6 else 0.4), 1)
+            else:
+                value = round(base - 0.04 * index + 0.1 * math.sin(number + index / 5), 1)
+            values.append({"stationId": sid, "value": value})
+        readings.append({"timestamp": moment.astimezone(SGT).isoformat(), "data": values})
+    stations = [
+        {"id": sid, "deviceId": sid, "name": name, "location": {"latitude": lat, "longitude": lon}}
+        for sid, name, lat, lon, _ in SG_STATIONS
+    ]
+    return json.dumps(
+        {"code": 0, "errorMsg": "", "data": {"stations": stations, "readings": readings}}
+    ).encode("utf-8")
 
 
 def _characteristic(

@@ -1,0 +1,71 @@
+schema_version: "1"
+id: singapore
+name: Singapore
+country_code: SG
+timezone: Asia/Singapore
+# Search envelope for source discovery, not an administrative boundary.
+area:
+  south: 1.205
+  west: 103.6
+  north: 1.475
+  east: 104.05
+capabilities:
+  - id: weather
+    support: configured
+    notes: NEA weather stations publish air temperature every minute through the data.gov.sg real-time API.
+  - id: precipitation
+    support: configured
+    notes: NEA rain gauges publish 5-minute totals; Urbanium adds two into each 10-minute total and keeps gaps as gaps.
+  - id: air_quality
+    support: candidate
+    notes: NEA publishes hourly PM2.5 and the PSI for five regions, not per station and not on the UBA index scale; a regional binding is still to be built.
+  - id: weather_warnings
+    support: unknown
+    notes: NEA issues heavy-rain warnings, but no machine-readable warning feed with areas has been verified yet.
+  - id: river_level
+    support: unknown
+    notes: PUB publishes the locations of its drain and canal water-level sensors as open data, but not their readings.
+  - id: flood_areas
+    support: unknown
+    notes: No published outline of flood-prone areas has been verified; PUB publishes real-time flood alert events separately.
+  - id: realtime_transport
+    support: candidate
+    notes: LTA DataMall publishes bus arrivals and train service alerts, but requires a registered API key.
+  - id: transit_delays
+    support: candidate
+    notes: LTA DataMall bus arrivals carry estimated arrival times; access requires a registered API key.
+  - id: bike_sharing
+    support: unknown
+    notes: Singapore's licensed bike-sharing operators are dockless; no public GBFS feed has been verified.
+  - id: open_data_catalog
+    support: configured
+    notes: data.gov.sg is the government's central open-data catalogue with a public API.
+sources:
+  - id: nea_realtime_weather
+    provider: National Environment Agency (NEA), via data.gov.sg
+    domain: weather
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [weather, precipitation]
+    endpoint: https://api-open.data.gov.sg/v2/real-time/api/
+    update_frequency: every 1 to 5 minutes
+    license:
+      identifier: Singapore Open Data Licence 1.0
+      terms_url: https://data.gov.sg/open-data-licence
+      redistribution: permitted
+      notes: Free for personal and commercial use with attribution. Anonymous use is rate-limited by data.gov.sg.
+  - id: datagovsg_catalog
+    provider: Government Technology Agency (GovTech), data.gov.sg
+    domain: open_data
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [open_data_catalog]
+    endpoint: https://data.gov.sg/
+    update_frequency: dataset-specific
+    license:
+      identifier: Singapore Open Data Licence 1.0
+      terms_url: https://data.gov.sg/open-data-licence
+      redistribution: permitted
+      notes: Individual datasets name their agency; the licence applies unless a dataset says otherwise.
