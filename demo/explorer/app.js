@@ -1113,6 +1113,47 @@ function shortRecord(record) {
   return /^[0-9a-f]{64}$/.test(hash) ? `${parts.join(":")}, Prüfsumme ${hash.slice(0, 12)}…` : record;
 }
 
+/* The current picture of the city in a few lines, each taken from one layer or agent and
+   linked to it. Nothing here is computed beyond counting what the snapshot already says. */
+function situation() {
+  const twin = state.twin;
+  const layer = (id) => twin.layers.find((l) => l.capability_id === id) || null;
+  const items = [];
+  const add = (label, text, id) =>
+    items.push(h("li", {}, h("span", { class: "sit-label" }, label), h("span", {}, entityLink(text, id))));
+
+  const warn = layer("weather_warnings");
+  if (warn && warn.availability !== "unavailable") {
+    const cells = twin.entities.filter((e) => e.entity_type === "warn_cell" && e.latest);
+    const active = cells.filter((e) => Number(e.latest.value) > 0).sort((a, b) => Number(b.latest.value) - Number(a.latest.value));
+    add("Wetter", active.length ? `${active[0].attributes.warning_events || WARN_LEVEL[Number(active[0].latest.value)]} (${WARN_LEVEL[Number(active[0].latest.value)]}, DWD)` : "keine aktive Warnung des DWD", active.length ? active[0].id : null);
+  }
+  const temp = payload(agent("temperature_spread"));
+  if (temp) add("Temperatur", `${num(temp.min.value, 1)} bis ${num(temp.max.value, 1)} °C an ${temp.station_count} Stationen`, null);
+  const air = payload(agent("air_quality_overview"));
+  if (air) {
+    const order = ["very_good", "good", "moderate", "poor", "very_poor"];
+    const top = order.reduce((best, k) => (air.counts[k] > air.counts[best] ? k : best), order[0]);
+    add("Luft", `überwiegend ${AIR_CLASS[order.indexOf(top)]}, schlechteste Station ${AIR_CLASS[order.indexOf(air.worst_class)]}`, air.worst[0] || null);
+  }
+  const trend = payload(agent("water_level_trend"));
+  if (trend) {
+    const rising = trend.gauges.filter((g) => g.trend === "rising").length;
+    const falling = trend.gauges.filter((g) => g.trend === "falling").length;
+    add("Pegel", rising || falling ? `${rising} steigend, ${falling} fallend in sechs Stunden` : "weitgehend gleichbleibend", null);
+  }
+  const delays = layer("transit_delays");
+  if (delays && delays.summary && delays.summary.network_median_delay !== undefined) {
+    add("Nahverkehr", `Abfahrten im Median ${num(delays.summary.network_median_delay, 1)} min verspätet, ${num(delays.summary.network_late_share)} % ab 5 min`, null);
+  }
+  if (!items.length) return null;
+  return h("section", { class: "situation", "aria-label": "Lage" }, h("h3", {}, "Gerade jetzt"), h("ul", {}, items));
+}
+
+function entityLink(text, id) {
+  return id && entityById(id) ? h("button", { type: "button", class: "entity-link", onclick: () => select(id, { pan: true }) }, text) : text;
+}
+
 function emptyDetail() {
   const twin = state.twin;
   const withData = twin.entities.filter((e) => e.latest).length;
@@ -1121,6 +1162,7 @@ function emptyDetail() {
     "div",
     { class: "empty-detail" },
     h("h2", {}, twin.city.name),
+    situation(),
     h("p", {}, "Wähle eine Messstelle auf der Karte oder im Graphen. Dann siehst du Wert, Verlauf, Beziehungen und woher jede Angabe stammt."),
     h(
       "dl",

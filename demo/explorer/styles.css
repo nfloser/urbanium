@@ -283,3 +283,9 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 .swatch.warn { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: #e48a2a; }
 .mk-warn .sym { border-radius: 0; width: 0.95rem; height: 0.85rem; border: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--c, #9aa4ad); }
 .mk-warn { font-weight: 600; font-size: 0.85rem; }
+.situation { margin: var(--s2) 0 var(--s4); padding: var(--s2) 0 var(--s2) var(--s3); border-left: 3px solid var(--ink); }
+.situation h3 { margin: 0 0 var(--s2); font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--graphite); }
+.situation ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.situation li { display: grid; grid-template-columns: 6.5rem 1fr; line-height: 1.35; }
+.situation .sit-label { font-weight: 600; }
+.situation .entity-link { text-align: left; }
