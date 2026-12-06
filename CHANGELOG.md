@@ -2,7 +2,9 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the snapshot and API contracts may still change in minor versions, and every such change is named here.
 
-## [Unreleased]
+## [0.2.0] – 2026-12-06
+
+Weather in full: warnings, precipitation and the first cross-domain rule, plus a one-command local demo and the twin in the API.
 
 ### Added
 
@@ -10,13 +12,15 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - **DWD precipitation** for every city: 10-minute sums of the rain gauges in the area, gaps never read as dry, and `precipitation_summary@1` for the last hour per gauge. New capability `precipitation`, entity type `rain_gauge`.
 - **DWD weather warnings** for every city: county-level warn cells found by sample points of the area, warnings with their published severity (DWD levels 1–4), pre-announcements kept apart. New capability `weather_warnings`, entity type `warn_cell`.
 - **`urbanium-twin serve`**: builds the twin from live sources, serves the Twin Explorer and rebuilds every 30 minutes; `--replay` for offline demos. The Windows start script now opens the explorer (`-Api` for the API).
-- **"Gerade jetzt"** in the explorer: warnings, temperature, air quality, gauges and transit delays of a city in five lines, each linked to its source entity.
+- **"Gerade jetzt"** in the explorer: warnings, temperature, precipitation, air quality, gauges and transit delays of a city in a few lines, each linked to its source entity.
+- **Preview image**: every Pages build publishes a screenshot of the live Berlin twin, embedded in the README.
 - **Twin routes in the API**: `/api/v1/twin`, `/api/v1/cities/{id}/twin` (with `?capability=` filter) and `…/twin.ttl`, read from `URBANIUM_SNAPSHOTS`.
 
 ### Changed
 
 - The build log names each layer's problem, not only its state.
-- UBA requests get three retries over 43 seconds.
+- UBA requests get three retries over 43 seconds; its station list may take 45 seconds.
+- DWD station inventories may be up to 4 MB (the precipitation list is 1.4 MB).
 
 ## [0.1.0] – 2026-12-06
 
@@ -55,4 +59,5 @@ First release. Urbanium builds a live, sourced digital twin for four German citi
 - About 2 % of the stop ids with published delays in the VBB feed are missing from the static GTFS; they are counted and left off the map, so the delay layer reports itself as degraded.
 - Values are preliminary where the sources say so (UBA current-year data, PEGELONLINE raw values).
 
+[0.2.0]: https://github.com/nfloser/urbanium/releases/tag/v0.2.0
 [0.1.0]: https://github.com/nfloser/urbanium/releases/tag/v0.1.0

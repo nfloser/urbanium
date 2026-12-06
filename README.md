@@ -33,7 +33,7 @@ The previous catalogue view remains under `/catalog/`. See [demo/README.md](demo
 
 ## Current status
 
-Latest release: [v0.1.0](CHANGELOG.md) – live demo, four cities, four sources, five agents.
+Latest release: [v0.2.0](CHANGELOG.md) – live demo, four cities, six sources (DWD temperature, precipitation and warnings, PEGELONLINE, UBA, VBB), seven agents.
 
 - **Sources**: DWD air temperature and precipitation (10-minute stations) and weather warnings per warn cell, PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
 - **Cities**: Berlin, Mainz, Hamburg and Köln; nationwide sources discover their stations and gauges inside each city's search area
