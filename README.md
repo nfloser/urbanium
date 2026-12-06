@@ -71,20 +71,30 @@ On Windows (with the Python Launcher `py.exe`):
 .\scripts\start-windows.ps1
 ```
 
-If PowerShell blocks local scripts, allow them for the current session first with `Set-ExecutionPolicy -Scope Process RemoteSigned`.
+This builds the twin from live sources and serves the Twin Explorer on http://127.0.0.1:8000/. If PowerShell blocks local scripts, allow them for the current session first with `Set-ExecutionPolicy -Scope Process RemoteSigned`.
 
 On Linux or macOS:
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install .
+urbanium-twin serve
+```
+
+`urbanium-twin serve` builds the twin for all four cities from the live sources (the first build takes a few minutes, mostly for VBB's timetable archive), serves the [Twin Explorer](http://127.0.0.1:8000/) and rebuilds every 30 minutes in the background. Without network access, serve invented example data instead (labelled as such in the explorer):
+
+```bash
+python demo/sample_recording.py /tmp/urbanium-sample
+urbanium-twin serve --replay /tmp/urbanium-sample
+```
+
+The machine API runs on its own:
+
+```bash
 URBANIUM_CITIES=cities python -m urbanium.api
 ```
 
-Then open:
-
-- [the dashboard](http://127.0.0.1:8000/) to choose a city and see live weather and transit alerts where supported
-- [the interactive API](http://127.0.0.1:8000/api/v1/docs) – try city discovery, then the observation route with `mainz`, `dwd_open_data` and `weather` for a real DWD reading
+Then open [the interactive API](http://127.0.0.1:8000/api/v1/docs) – try city discovery, then the observation route with `mainz`, `dwd_open_data` and `weather` for a real DWD reading. On Windows, `.\scripts\start-windows.ps1 -Api` does the same.
 
 For component runs and semantic projections, see the Python examples in the [component documentation](docs/concepts/components.md) and the [semantic projection guide](docs/ontology/rdf-projection.md).
 

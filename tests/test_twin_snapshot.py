@@ -410,3 +410,34 @@ def test_warn_cells_join_the_snapshot_with_level_and_service_figures() -> None:
         "active_warnings": "1",
         "expected_warnings": "1",
     }
+
+
+def test_refresh_swaps_in_a_complete_build_and_keeps_the_last_one_as_previous(
+    tmp_path: Path,
+) -> None:
+    from urbanium.twin.cli import BuildOptions, refresh_site
+
+    recording = tmp_path / "recording"
+    recorder = RecordingFetcher(upstream(), recording)
+    snapshot("berlin", recorder)
+    recorder.write_manifest(NOW)
+    site = tmp_path / "site"
+    options = BuildOptions(
+        cities=ROOT / "cities", out=site / "data", history=site / ".history", replay=recording
+    )
+
+    refresh_site(site, options, REGISTRY)
+    first = json.loads((site / "data" / "index.json").read_text(encoding="utf-8"))
+    refresh_site(site, options, REGISTRY)
+
+    assert [city["id"] for city in first["cities"]] == ["berlin", "hamburg", "koeln", "mainz"]
+    assert sorted(path.name for path in site.iterdir()) == [".history", "data"]
+    assert (site / "data" / "berlin.json").is_file()
+
+
+def test_serve_refuses_to_start_without_the_explorer(tmp_path: Path) -> None:
+    import pytest
+
+    with pytest.raises(SystemExit) as stopped:
+        main(["serve", "--cities", str(ROOT / "cities"), "--explorer", str(tmp_path)])
+    assert stopped.value.code == 2
