@@ -99,6 +99,9 @@ class TwinEntity(BaseModel):
     in_surroundings: bool = False
     # Daily summaries from the observation archive, oldest first (may be empty).
     daily: list[DailyStat] = Field(default_factory=list)
+    # Latest values of further quantities the source reports for this entity in
+    # the same read (e.g. the pollutant concentrations behind an air-quality index).
+    companions: list[LatestValue] = Field(default_factory=list)
 
 
 class TwinLayer(BaseModel):
@@ -315,6 +318,7 @@ class _Carry:
                 update={
                     "latest": earlier.latest,
                     "series": earlier.series,
+                    "companions": earlier.companions,
                     "carried_over_from": earlier.carried_over_from,
                 }
             )
@@ -466,10 +470,16 @@ def _entities(
     completed_at: datetime,
 ) -> list[TwinEntity]:
     series: dict[str, list[Observation]] = defaultdict(list)
+    companions: dict[str, dict[str, Observation]] = defaultdict(dict)
     if result is not None:
         for observation in result.observations:
+            key = observation.entity.canonical_id
             if observation.quantity_id == binding.quantity_id:
-                series[observation.entity.canonical_id].append(observation)
+                series[key].append(observation)
+                continue
+            current = companions[key].get(observation.quantity_id)
+            if current is None or observation.observed_at >= current.observed_at:
+                companions[key][observation.quantity_id] = observation
 
     views: list[TwinEntity] = []
     for item in discovery.entities:
@@ -507,6 +517,15 @@ def _entities(
                     else None
                 ),
                 series=[(obs.observed_at, str(obs.value)) for obs in observations],
+                companions=[
+                    LatestValue(
+                        quantity_id=obs.quantity_id,
+                        value=str(obs.value),
+                        unit=obs.unit,
+                        observed_at=obs.observed_at,
+                    )
+                    for _, obs in sorted(companions.get(reference.canonical_id, {}).items())
+                ],
             )
         )
     return views
