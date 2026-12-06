@@ -19,7 +19,13 @@ const QUANTITY = {
   departures: { label: "Abfahrten mit Verspätungsangabe", unit: "", short: "" },
   max_departure_delay: { label: "Größte Verspätung", unit: "min", short: " min" },
   late_departure_share: { label: "Anteil mindestens 5 Minuten verspätet", unit: "%", short: " %" },
+  warning_level: { label: "Höchste aktive Warnstufe des DWD", unit: "", short: "" },
+  active_warnings: { label: "Aktive Warnungen", unit: "", short: "" },
+  expected_warnings: { label: "Vorabinformationen", unit: "", short: "" },
 };
+/* DWD's four warning levels; 0 = no active warning. Colours are Urbanium's own. */
+const WARN_LEVEL = ["keine Warnung", "Wetterwarnung", "markantes Wetter", "Unwetterwarnung", "extremes Unwetter"];
+const WARN_COLOR = ["#9aa4ad", "#e8c33a", "#e48a2a", "#c8312b", "#7d1f6e"];
 /* Delay scale in minutes: on time, slightly late, late. */
 const DELAY_RAMP = [[0, [43, 156, 110]], [2, [227, 181, 59]], [5, [217, 101, 59]], [10, [156, 43, 69]]];
 /* UBA's five index classes, 0 = very good. The colours are Urbanium's own sequential scale. */
@@ -31,6 +37,7 @@ const LAYER_LABEL = {
   alert_mentions: "Haltestellen in Störungsmeldungen",
   air_quality_index: "Luftqualität",
   median_departure_delay: "Verspätungen an Stationen",
+  warning_level: "Wetterwarnungen",
 };
 const CAPABILITY = {
   weather: "Wetter",
@@ -38,6 +45,7 @@ const CAPABILITY = {
   realtime_transport: "Nahverkehr in Echtzeit",
   air_quality: "Luftqualität",
   transit_delays: "Verspätungen im Nahverkehr",
+  weather_warnings: "Wetterwarnungen",
   open_data_catalog: "Open-Data-Katalog",
 };
 const ENTITY_KIND = {
@@ -46,6 +54,7 @@ const ENTITY_KIND = {
   transport_stop: "Haltestelle, in Störungsmeldung genannt",
   air_quality_station: "Luftmessstation",
   transit_station: "Station mit aktuellen Abfahrten",
+  warn_cell: "Warngebiet des DWD",
   water_body: "Gewässer",
   discovery_area: "Suchgebiet",
 };
@@ -93,6 +102,12 @@ const ATTRIBUTE = {
   setting: "Umgebung",
   station_type: "Stationsart",
   street: "Adresse",
+  warncell_id: "Warncell-ID",
+  position: "Kartenposition",
+  warning_events: "Aktive Warnungen",
+  warning_text: "Überschrift",
+  warning_until: "Gültig bis",
+  expected_events: "Vorabinformationen",
 };
 const PROBLEM = {
   insufficient_aligned_stations: "Zu wenige Stationen mit gemeinsamem Messzeitpunkt. Für einen fairen Vergleich braucht es mindestens drei.",
@@ -185,6 +200,10 @@ const dateTime = (iso) => timeFormat({ day: "numeric", month: "short", hour: "2-
 
 function valueText(entity, withUnit = true) {
   if (!entity.latest) return "–";
+  if (entity.latest.quantity_id === "warning_level") {
+    const level = Number(entity.latest.value);
+    return level && entity.attributes.warning_events ? entity.attributes.warning_events : WARN_LEVEL[level] || String(level);
+  }
   if (entity.latest.quantity_id === "median_departure_delay") {
     const n = Number(entity.latest.value);
     return (n > 0 ? "+" : "") + num(n, 1) + (withUnit ? " min" : "");
@@ -389,6 +408,8 @@ function renderLayers() {
         ? transitMeta(layer)
         : layer.capability_id === "transit_delays"
           ? delayMeta(layer)
+          : layer.capability_id === "weather_warnings"
+            ? warnMeta(layer)
         : layer.entity_count === 0
           ? "Keine Messstellen im Suchgebiet gefunden"
           : `${layer.entity_count} Messstellen gefunden, ${withData} mit Werten`;
@@ -405,7 +426,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
       ),
@@ -425,6 +446,14 @@ function renderLayers() {
     ),
   );
   list.replaceChildren(...items);
+}
+
+function warnMeta(layer) {
+  const s = layer.summary || {};
+  const cells = Number(s.cells_in_area ?? layer.entity_count);
+  const warned = Number(s.cells_with_active_warning || 0);
+  if (!cells) return "Kein Warngebiet des DWD deckt das Suchgebiet ab";
+  return `${cells} ${cells === 1 ? "Warngebiet" : "Warngebiete"} des DWD, ${warned ? `${warned} mit aktiver Warnung` : "derzeit ohne aktive Warnung"}`;
 }
 
 function delayMeta(layer) {
@@ -457,6 +486,10 @@ function sourceNote(message) {
   if (unresolved) return `${unresolved[1]} von ${unresolved[2]} in Meldungen genannten Haltestellen-IDs fehlen im Fahrplandatensatz und erscheinen nicht auf der Karte`;
   const gauges = /(\d+) of (\d+) gauges returned no water levels/.exec(message);
   if (gauges) return `${gauges[1]} von ${gauges[2]} Pegeln haben diesmal keine Werte geliefert`;
+  const cellsFailed = /(\d+) warn cell\(s\) could not be read/.exec(message);
+  if (cellsFailed) return `${cellsFailed[1]} Warngebiete konnten nicht gelesen werden`;
+  const incomplete = /ignored (\d+) incomplete warning\(s\)/.exec(message);
+  if (incomplete) return `${incomplete[1]} Warnung(en) ohne verwertbare Warnstufe übersprungen`;
   const unknownStops = /(\d+) of (\d+) stop ids with departures are not in the static GTFS/.exec(message);
   if (unknownStops) return `${unknownStops[1]} von ${unknownStops[2]} Haltestellen-IDs mit Abfahrten fehlen im Fahrplandatensatz und zählen nicht mit`;
   const noDelay = /no published departure delay in the window \((\d+) departures without delay\)/.exec(message);
@@ -895,7 +928,7 @@ function canonical(ref) {
 
 function markerIcon(group) {
   const entity = group[0];
-  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay" }[entity.entity_type] || "mk-temp"];
+  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay", warn_cell: "mk-warn" }[entity.entity_type] || "mk-temp"];
   if (group.every((e) => e.freshness === "stale")) classes.push("stale");
   if (group.every((e) => e.freshness === "last_known")) classes.push("lastknown");
   if (group.every((e) => e.in_surroundings)) classes.push("ring");
@@ -905,6 +938,7 @@ function markerIcon(group) {
   let style = "";
   if (entity.entity_type === "weather_station" && entity.latest) style = ` style="--c:${tempColor(entity.latest.value)}"`;
   if (entity.entity_type === "air_quality_station" && entity.latest) style = ` style="--c:${airColor(entity.latest.value)}"`;
+  if (entity.entity_type === "warn_cell" && entity.latest) style = ` style="--c:${WARN_COLOR[Number(entity.latest.value)] || "#9aa4ad"}"`;
   if (entity.entity_type === "transit_station" && entity.latest) style = ` style="--c:${delayColor(entity.latest.value)}"`;
   const names = partNames(group);
   const parts = group.map((e, i) => {
@@ -935,6 +969,9 @@ function tooltip(entity) {
     entity.carried_over_from ? h("div", { class: "t" }, `Vom Stand ${dateTime(entity.carried_over_from)} übernommen; die Quelle hat diesmal nichts geliefert`) : null,
     entity.entity_type === "air_quality_station" && companionText(entity) ? h("div", { class: "t" }, companionText(entity)) : null,
     entity.entity_type === "transit_station" ? h("div", { class: "t" }, delayText(entity)) : null,
+    entity.entity_type === "warn_cell" && entity.attributes.warning_text ? h("div", { class: "t quote" }, `${entity.attributes.warning_text}${entity.attributes.warning_until ? `, bis ${dateTime(entity.attributes.warning_until)}` : ""}`) : null,
+    entity.entity_type === "warn_cell" && entity.attributes.expected_events ? h("div", { class: "t" }, `Vorabinformation: ${entity.attributes.expected_events}`) : null,
+    entity.entity_type === "warn_cell" ? h("div", { class: "t" }, "Gilt für das ganze Warngebiet; der Punkt markiert nur seine Mitte.") : null,
     entity.attributes.alert_text ? h("div", { class: "t quote" }, `„${entity.attributes.alert_text}“`) : null,
     entity.entity_type === "transport_stop" ? h("div", { class: "t" }, "Genannt heißt nicht zwingend betroffen.") : null,
     entity.in_surroundings ? h("div", { class: "t" }, `Im Umland, außerhalb des Stadtgebiets`) : null,
@@ -1065,6 +1102,8 @@ function attributeText(key, value) {
   if (key === "river_km") return `km ${num(value, 1)}`;
   if (key.endsWith("_cm")) return `${num(value)} cm`;
   if (key === "inventory_until") return new Date(value).toLocaleDateString("de-DE");
+  if (key === "warning_until") return dateTime(value);
+  if (key === "position" && value === "bbox_centre") return "Mitte des veröffentlichten Umrisses, kein Messort";
   return String(value);
 }
 
@@ -1111,6 +1150,10 @@ function derivedNotes(entity) {
           : `In sechs Stunden ${signed(trend.change)} cm (${TREND[trend.trend]}), verglichen mit ${num(trend.reference_value)} cm um ${clock(trend.reference_at)} Uhr.`,
       );
     }
+  }
+  if (entity.entity_type === "warn_cell" && entity.latest) {
+    const level = Number(entity.latest.value);
+    notes.push(level ? `Warnstufe ${level} von 4 (${WARN_LEVEL[level]}), so vom DWD veröffentlicht. Maßgeblich ist immer die Warnung auf dwd.de.` : "Für dieses Warngebiet ist gerade keine Warnung aktiv.");
   }
   if (entity.entity_type === "transport_stop") {
     notes.push("Diese Haltestelle wird in einer aktuellen Störungsmeldung genannt. Die Meldung kann sich auch nur auf eine Linie oder Fahrt beziehen; daraus folgt nicht, dass die Haltestelle selbst betroffen ist.");
@@ -1342,7 +1385,7 @@ function renderGraph() {
 function renderCompare() {
   const host = document.getElementById("view-compare");
   const cities = state.index.cities;
-  const capabilities = ["weather", "river_level", "air_quality", "realtime_transport", "transit_delays", "open_data_catalog"];
+  const capabilities = ["weather", "weather_warnings", "river_level", "air_quality", "realtime_transport", "transit_delays", "open_data_catalog"];
   const caps = new Map();
   Promise.all(cities.map((c) => (c.id === state.twin.city.id ? Promise.resolve(state.twin) : fetchJson(DATA + c.id + ".json").catch(() => null)))).then((twins) => {
     twins.forEach((t, i) => caps.set(cities[i].id, t));
@@ -1361,7 +1404,7 @@ function renderCompare() {
             "td",
             {},
             h("span", { class: "cell-main" + (declared.support === "configured" ? "" : " off") }, SUPPORT[declared.support] || declared.support),
-            layer ? h("span", { class: "cell-sub" }, `${layer.entity_count} ${cap === "realtime_transport" ? "Haltestellen in Meldungen" : cap === "transit_delays" ? "Stationen" : "Messstellen"}, ${AVAILABILITY[layer.availability]}`) : declared.support === "configured" ? h("span", { class: "cell-sub" }, "nicht im Twin-Snapshot") : null,
+            layer ? h("span", { class: "cell-sub" }, `${layer.entity_count} ${cap === "realtime_transport" ? "Haltestellen in Meldungen" : cap === "transit_delays" ? "Stationen" : cap === "weather_warnings" ? "Warngebiete" : "Messstellen"}, ${AVAILABILITY[layer.availability]}`) : declared.support === "configured" ? h("span", { class: "cell-sub" }, "nicht im Twin-Snapshot") : null,
             sources.length || declared.notes
               ? h(
                   "details",

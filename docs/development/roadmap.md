@@ -29,9 +29,9 @@ The GitHub issues are the executable roadmap. Dependencies are intentional; date
 
 Since then: last known values, a weekly live check, a surroundings ring, characteristic-value classification of gauges, an hourly observation archive with 30-day histories, VBB stops named in alerts and the first cross-domain agent (`transit_near_high_water@1`, a step towards #8 with an explicit rule but no causal claim).
 
-Umweltbundesamt air quality is now the third nationwide source, with `air_quality_overview@1` summarizing the published index per city. Berlin also shows the departure delays the VBB feed publishes, grouped by station.
+Umweltbundesamt air quality is now the third nationwide source, with `air_quality_overview@1` summarizing the published index per city. Berlin also shows the departure delays the VBB feed publishes, grouped by station, and every city shows the DWD warnings for the warn cells covering it.
 
-Next candidates, each as its own vertical slice: persistent observation history (longer trends, last-known-good state), DWD weather warnings, and a first cross-domain agent that combines water level and precipitation with an explicit decision rule.
+Next candidates, each as its own vertical slice: persistent observation history (longer trends, last-known-good state), and a first cross-domain agent that combines water level and precipitation with an explicit decision rule.
 
 ## Planned sequence
 
