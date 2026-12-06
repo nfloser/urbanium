@@ -422,7 +422,7 @@ function renderLayers() {
     const ring = state.twin.entities.filter((e) => e.capability_id === layer.capability_id && e.in_surroundings).length;
     if (ring) meta += `, davon ${ring} im Umland`;
     if (layer.carried_over) {
-      meta += `. ${layer.carried_over} Werte stammen vom Stand ${dateTime(layer.carried_over_from)}, weil die Quelle diesmal nichts geliefert hat`;
+      meta += `. ${layer.carried_over} Werte sind zuletzt bekannte Werte (ältester von ${dateTime(layer.carried_over_from)}), weil die Quelle diesmal nichts geliefert hat`;
     }
     const problem = layer.availability !== "available";
     return h(
@@ -1044,7 +1044,7 @@ function tooltip(entity) {
     h("strong", {}, entity.label),
     h("span", { class: "v" }, entity.latest ? `${valueText(entity, false)} ${q ? q.unit : entity.latest.unit}` : "Keine Werte"),
     entity.latest ? h("div", { class: "t" }, `${q ? q.label : ""}, gemessen ${dateTime(entity.latest.observed_at)}, ${FRESHNESS[entity.freshness]}`) : h("div", { class: "t" }, "Im Inventar gelistet, aber ohne aktuelle Messung"),
-    entity.carried_over_from ? h("div", { class: "t" }, `Vom Stand ${dateTime(entity.carried_over_from)} übernommen; die Quelle hat diesmal nichts geliefert`) : null,
+    entity.carried_over_from ? h("div", { class: "t" }, `${carriedText(entity)}; die Quelle hat diesmal nichts geliefert`) : null,
     entity.entity_type === "air_quality_station" && companionText(entity) ? h("div", { class: "t" }, companionText(entity)) : null,
     entity.entity_type === "transit_station" ? h("div", { class: "t" }, delayText(entity)) : null,
     entity.entity_type === "warn_cell" && entity.attributes.warning_text ? h("div", { class: "t quote" }, `${entity.attributes.warning_text}${entity.attributes.warning_until ? `, bis ${dateTime(entity.attributes.warning_until)}` : ""}`) : null,
@@ -1104,7 +1104,7 @@ function renderDetail() {
       ? h("div", {}, h("div", { class: "reading" }, h("span", { class: "big" }, valueText(entity, false)), h("span", { class: "unit" }, q ? q.unit : entity.latest.unit)), h("p", { class: "when" }, `${q ? q.label : ""}, gemessen ${dateTime(entity.latest.observed_at)}`, h("span", { class: `fresh fresh-${entity.freshness}` }, FRESHNESS[entity.freshness])))
       : h("p", { class: "when" }, "Diese Messstelle steht im Inventar der Quelle, hat in diesem Lauf aber keine Werte geliefert.", h("span", { class: "fresh fresh-no_data" }, FRESHNESS.no_data)),
     entity.carried_over_from
-      ? h("p", { class: "carried" }, `Dieser Wert stammt aus dem Stand vom ${dateTime(entity.carried_over_from)}. Im aktuellen Lauf hat die Quelle nichts geliefert, deshalb fließt er in keine Auswertung ein.`)
+      ? h("p", { class: "carried" }, `${carriedText(entity)}. Im aktuellen Lauf hat die Quelle nichts geliefert, deshalb fließt er in keine Auswertung ein.`)
       : null,
     companionSection(entity),
     historySection(entity),
@@ -1138,6 +1138,12 @@ function renderDetail() {
       ),
     ),
   ].filter(Boolean));
+}
+
+function carriedText(entity) {
+  return entity.carried_over_source === "archive"
+    ? `Letzter archivierter Wert, gemessen ${dateTime(entity.carried_over_from)}`
+    : `Vom Stand ${dateTime(entity.carried_over_from)} übernommen`;
 }
 
 function companion(entity, quantity) {

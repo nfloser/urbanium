@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **Last known values from the archive**: with `--history`, entities without a value in this run take their last archived value (≤ 48 h), marked `carried_over_source: archive`. New optional snapshot field `carried_over_source`.
 - **Dresden, Frankfurt am Main and München**, through configuration only. München declares no river level: no federal waterway runs through it.
 
 ### Changed

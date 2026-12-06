@@ -39,7 +39,7 @@ Latest release: [v0.2.0](CHANGELOG.md) – live demo, four cities, six sources (
 - **Cities**: Berlin, Dresden, Frankfurt am Main, Hamburg, Köln, Mainz and München; nationwide sources discover their stations and gauges inside each city's search area
 - **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, last-hour precipitation per rain gauge, rising gauges set against nearby rain, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
 - **Outputs**: REST API (`/api/v1`) with OpenAPI, including the latest twin per city, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories
-- **Not yet**: a persistent last-known-good state store, scheduling and orchestration beyond the snapshot workflow
+- **Not yet**: a dedicated state store (last known values come from the previous snapshot and the hourly archive), scheduling and orchestration beyond the snapshot workflow
 
 <details>
 <summary>Status in detail</summary>

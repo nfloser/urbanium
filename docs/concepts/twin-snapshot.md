@@ -53,3 +53,7 @@ Replay serves only recorded URLs. Anything else fails like an unreachable upstre
 ## RDF projection
 
 `project_snapshot` extends the validated relationship projection with `rdfs:label`, `geo:hasGeometry`/`geo:asWKT` points and one `sosa:Observation` per entity's latest value (`sosa:hasSimpleResult`, `sosa:resultTime`).
+
+### Last known values from the archive
+
+With `--history`, a live build also fills discovered entities that got no value in this run from the hourly archive: the latest archived value of the entity's own quantity measured at most 48 hours earlier. Such entities are `last_known` with `carried_over_source: archive` and `carried_over_from` set to the measurement time; values carried from an earlier snapshot say `snapshot`. This covers the first run without a previous snapshot (for example a fresh `urbanium-twin serve`). Layers lost as a whole still depend on the previous snapshot, because the archive keeps no locations. Agents never use carried values; they read the providers.

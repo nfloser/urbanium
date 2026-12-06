@@ -13,7 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from urbanium.twin.snapshot import DailyStat, TwinSnapshot
+from urbanium.twin.snapshot import CARRY_WINDOW, DailyStat, LatestValue, TwinSnapshot
 
 COLUMNS = ("entity", "quantity", "observed_at", "value", "unit")
 WINDOW_DAYS = 30
@@ -118,3 +118,98 @@ def attach_history(twin: TwinSnapshot, stats: dict[str, list[DailyStat]]) -> Twi
             ]
         }
     )
+
+
+def fill_from_archive(root: Path, twin: TwinSnapshot) -> TwinSnapshot:
+    """Give discovered entities without a value their last archived value.
+
+    Only values measured within CARRY_WINDOW before the snapshot qualify, and
+    only for the entity's own quantity. Such entities become `last_known`
+    with `carried_over_source = "archive"`; agents never see these values,
+    because agents read the providers, not the snapshot. Layers lost as a
+    whole are not filled here: the archive has no locations.
+    """
+
+    missing = {
+        entity.id: entity
+        for entity in twin.entities
+        if entity.latest is None and entity.carried_over_from is None
+    }
+    directory = root / twin.city.id
+    if not missing or not directory.is_dir():
+        return twin
+    earliest = twin.generated_at - CARRY_WINDOW
+    found: dict[str, tuple[datetime, str, str, str]] = {}
+    months = {twin.generated_at.astimezone(UTC).strftime("%Y-%m"), earliest.strftime("%Y-%m")}
+    for month in sorted(months):
+        path = directory / f"{month}.csv"
+        if not path.is_file():
+            continue
+        with path.open(encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle):
+                if row["entity"] not in missing:
+                    continue
+                moment = datetime.fromisoformat(row["observed_at"].replace("Z", "+00:00"))
+                if not earliest <= moment <= twin.generated_at:
+                    continue
+                current = found.get(row["entity"])
+                if current is None or moment > current[0]:
+                    found[row["entity"]] = (moment, row["quantity"], row["value"], row["unit"])
+    if not found:
+        return twin
+
+    entities = []
+    for entity in twin.entities:
+        hit = found.get(entity.id)
+        layer_quantity = next(
+            (
+                layer.quantity_id
+                for layer in twin.layers
+                if layer.capability_id == entity.capability_id
+                and layer.source_id == entity.source_id
+            ),
+            None,
+        )
+        if hit is None or hit[1] != layer_quantity:
+            entities.append(entity)
+            continue
+        moment, quantity, value, unit = hit
+        entities.append(
+            entity.model_copy(
+                update={
+                    "latest": LatestValue(
+                        quantity_id=quantity, value=value, unit=unit, observed_at=moment
+                    ),
+                    "series": [(moment, value)],
+                    "freshness": "last_known",
+                    "carried_over_from": moment,
+                    "carried_over_source": "archive",
+                }
+            )
+        )
+    filled = {entity.id for entity in entities if entity.carried_over_source == "archive"}
+    layers = []
+    for layer in twin.layers:
+        count = sum(
+            1
+            for entity in entities
+            if entity.id in filled
+            and entity.capability_id == layer.capability_id
+            and entity.source_id == layer.source_id
+        )
+        if count:
+            first = min(
+                entity.carried_over_from
+                for entity in entities
+                if entity.id in filled
+                and entity.capability_id == layer.capability_id
+                and entity.carried_over_from is not None
+            )
+            layer = layer.model_copy(
+                update={
+                    "carried_over": layer.carried_over + count,
+                    "carried_over_from": min(filter(None, [layer.carried_over_from, first])),
+                }
+            )
+        layers.append(layer)
+    return twin.model_copy(update={"entities": entities, "layers": layers})

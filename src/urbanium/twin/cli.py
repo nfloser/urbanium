@@ -20,7 +20,12 @@ from urbanium.twin.fetching import (
     SharedFetcher,
     live_fetch,
 )
-from urbanium.twin.history import append_history, attach_history, daily_stats
+from urbanium.twin.history import (
+    append_history,
+    attach_history,
+    daily_stats,
+    fill_from_archive,
+)
 from urbanium.twin.snapshot import (
     DataMode,
     TwinSnapshot,
@@ -156,6 +161,8 @@ def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapsh
         )
         previous = load_previous(options.previous, city.id) if options.previous else None
         twin = build_city_snapshot(city, bindings, clock=clock, data_mode=mode, previous=previous)
+        if options.history and mode is DataMode.LIVE:
+            twin = fill_from_archive(options.history, twin)
         if options.history:
             added = append_history(options.history, twin)
             twin = attach_history(twin, daily_stats(options.history, twin))
