@@ -29,6 +29,8 @@ The previous catalogue view remains under `/catalog/`. See [demo/README.md](demo
 
 ## Current status
 
+Latest release: [v0.1.0](CHANGELOG.md) – live demo, four cities, four sources, five agents.
+
 - **Sources**: DWD air temperature (10-minute stations), PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
 - **Cities**: Berlin, Mainz, Hamburg and Köln; nationwide sources discover their stations and gauges inside each city's search area
 - **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
@@ -121,6 +123,7 @@ The long-term goal is to connect information across urban domains so relationshi
 - [Twin Explorer](demo/README.md)
 - [Architecture decisions (ADRs)](docs/adr/)
 - [Roadmap](docs/development/roadmap.md)
+- [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 ## Development

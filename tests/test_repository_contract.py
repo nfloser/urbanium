@@ -33,3 +33,16 @@ def test_published_demo_is_built_from_live_sources_only() -> None:
     assert "urbanium-twin build --out _site/data" in workflow
     assert "--replay" not in workflow
     assert "sample_recording" not in workflow
+
+
+def test_package_version_matches_the_changelog() -> None:
+    import tomllib
+
+    import urbanium
+
+    root = Path(__file__).resolve().parents[1]
+    version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "version"
+    ]
+    assert urbanium.__version__ == version
+    assert f"## [{version}]" in (root / "CHANGELOG.md").read_text(encoding="utf-8")
