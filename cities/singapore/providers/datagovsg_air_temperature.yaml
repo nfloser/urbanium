@@ -1,0 +1,10 @@
+schema_version: "1"
+city_id: singapore
+source_id: nea_realtime_weather
+capability_id: weather
+endpoint: https://api-open.data.gov.sg/v2/real-time/api/air-temperature
+quantity_id: air_temperature
+unit: Cel
+entity_type: weather_station
+entity_prefix: nea_station
+freshness_minutes: 20

@@ -6,7 +6,7 @@ not real station metadata and not real measurements.
 
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -143,6 +143,54 @@ RAIN = {
 }
 
 
+# Invented NEA stations: two in Singapore, one outside the search area.
+SG_STATIONS = [
+    ("S50", "Example Clementi Road", 1.3337, 103.7768),
+    ("S107", "Example East Coast Parkway", 1.3135, 103.9625),
+    ("S999", "Example Outside", 1.60, 103.70),
+]
+
+
+def datagovsg_page(kind: str, *, end: datetime = NOW, blocks: int = 25) -> bytes:
+    """A data.gov.sg v2 real-time page, newest block first (rainfall: 5-min, else 1-min)."""
+
+    step = timedelta(minutes=5 if kind == "rainfall" else 1)
+    last = end.replace(second=0, microsecond=0) - timedelta(minutes=end.minute % 5)
+    readings = []
+    for index in range(blocks):
+        moment = (last - step * index).astimezone(timezone(timedelta(hours=8)))
+        values = []
+        for number, (sid, _, _, _) in enumerate(SG_STATIONS):
+            if kind == "rainfall":
+                # S50: steady 0.6 mm per 5 minutes; S107 misses one block.
+                if sid == "S107" and index == 3:
+                    continue
+                values.append({"stationId": sid, "value": 0.6 if sid == "S50" else 0})
+            else:
+                values.append({"stationId": sid, "value": round(30.1 - number * 0.8, 1)})
+        readings.append({"timestamp": moment.isoformat(), "data": values})
+    document = {
+        "code": 0,
+        "errorMsg": "",
+        "data": {
+            "stations": [
+                {
+                    "id": sid,
+                    "deviceId": sid,
+                    "name": name,
+                    "location": {"latitude": lat, "longitude": lon},
+                }
+                for sid, name, lat, lon in SG_STATIONS
+            ],
+            "readings": readings,
+            "readingType": "TB1 Rainfall 5 Minute Total F" if kind == "rainfall" else "DBT 1M F",
+            "readingUnit": "mm" if kind == "rainfall" else "deg C",
+            "paginationToken": "example",
+        },
+    }
+    return json.dumps(document).encode("utf-8")
+
+
 def gauge(
     uuid: str, number: str, name: str, lat: float, lon: float, water: str
 ) -> dict[str, object]:
@@ -236,6 +284,9 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith("https://api-open.data.gov.sg/v2/real-time/api/"):
+            kind = url.rsplit("/", 1)[1].split("?", 1)[0]
+            return datagovsg_page(kind)
         if url.startswith("https://gdi.berlin.de/services/wfs/"):
             return (WFS_AREA_FIXTURES / "flood_areas.json").read_bytes()
         if url.startswith("https://gbfs.nextbike.net/"):
