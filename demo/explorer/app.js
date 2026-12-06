@@ -15,7 +15,13 @@ const QUANTITY = {
   pm2_5: { label: "Feinstaub PM2,5", unit: "µg/m³", short: " µg/m³" },
   o3: { label: "Ozon (O₃)", unit: "µg/m³", short: " µg/m³" },
   so2: { label: "Schwefeldioxid (SO₂)", unit: "µg/m³", short: " µg/m³" },
+  median_departure_delay: { label: "Mittlere Verspätung der Abfahrten (Median)", unit: "min", short: " min" },
+  departures: { label: "Abfahrten mit Verspätungsangabe", unit: "", short: "" },
+  max_departure_delay: { label: "Größte Verspätung", unit: "min", short: " min" },
+  late_departure_share: { label: "Anteil mindestens 5 Minuten verspätet", unit: "%", short: " %" },
 };
+/* Delay scale in minutes: on time, slightly late, late. */
+const DELAY_RAMP = [[0, [43, 156, 110]], [2, [227, 181, 59]], [5, [217, 101, 59]], [10, [156, 43, 69]]];
 /* UBA's five index classes, 0 = very good. The colours are Urbanium's own sequential scale. */
 const AIR_CLASS = ["sehr gut", "gut", "mäßig", "schlecht", "sehr schlecht"];
 const AIR_COLOR = ["#2b9c6e", "#8cc152", "#e3b53b", "#d9653b", "#9c2b45"];
@@ -24,12 +30,14 @@ const LAYER_LABEL = {
   water_level: "Wasserstand",
   alert_mentions: "Haltestellen in Störungsmeldungen",
   air_quality_index: "Luftqualität",
+  median_departure_delay: "Verspätungen an Stationen",
 };
 const CAPABILITY = {
   weather: "Wetter",
   river_level: "Wasserstand",
   realtime_transport: "Nahverkehr in Echtzeit",
   air_quality: "Luftqualität",
+  transit_delays: "Verspätungen im Nahverkehr",
   open_data_catalog: "Open-Data-Katalog",
 };
 const ENTITY_KIND = {
@@ -37,6 +45,7 @@ const ENTITY_KIND = {
   river_gauge: "Pegel",
   transport_stop: "Haltestelle, in Störungsmeldung genannt",
   air_quality_station: "Luftmessstation",
+  transit_station: "Station mit aktuellen Abfahrten",
   water_body: "Gewässer",
   discovery_area: "Suchgebiet",
 };
@@ -176,6 +185,10 @@ const dateTime = (iso) => timeFormat({ day: "numeric", month: "short", hour: "2-
 
 function valueText(entity, withUnit = true) {
   if (!entity.latest) return "–";
+  if (entity.latest.quantity_id === "median_departure_delay") {
+    const n = Number(entity.latest.value);
+    return (n > 0 ? "+" : "") + num(n, 1) + (withUnit ? " min" : "");
+  }
   if (entity.latest.quantity_id === "air_quality_index") return AIR_CLASS[Number(entity.latest.value)] || String(entity.latest.value);
   if (entity.latest.quantity_id === "alert_mentions") {
     const n = Number(entity.latest.value);
@@ -200,6 +213,19 @@ function tempColor(value) {
     }
   }
   return "rgb(178,58,42)";
+}
+
+function delayColor(value) {
+  const v = Math.max(0, Math.min(10, Number(value)));
+  for (let i = 1; i < DELAY_RAMP.length; i++) {
+    const [x1, c1] = DELAY_RAMP[i];
+    const [x0, c0] = DELAY_RAMP[i - 1];
+    if (v <= x1) {
+      const t = (v - x0) / (x1 - x0);
+      return `rgb(${c0.map((c, k) => Math.round(c + (c1[k] - c) * t)).join(",")})`;
+    }
+  }
+  return "rgb(156,43,69)";
 }
 
 function airColor(value) {
@@ -361,6 +387,8 @@ function renderLayers() {
       ? "Suche fehlgeschlagen"
       : layer.capability_id === "realtime_transport"
         ? transitMeta(layer)
+        : layer.capability_id === "transit_delays"
+          ? delayMeta(layer)
         : layer.entity_count === 0
           ? "Keine Messstellen im Suchgebiet gefunden"
           : `${layer.entity_count} Messstellen gefunden, ${withData} mit Werten`;
@@ -377,7 +405,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
       ),
@@ -399,6 +427,20 @@ function renderLayers() {
   list.replaceChildren(...items);
 }
 
+function delayMeta(layer) {
+  const s = layer.summary || {};
+  const total = s.stations_with_departures;
+  const parts = [
+    layer.entity_count
+      ? `Die ${layer.entity_count} Stationen mit der größten mittleren Verspätung${total !== undefined ? ` von ${total} mit Abfahrten` : ""} in den nächsten 30 Minuten`
+      : "Keine Station mit genug Abfahrten mit Verspätungsangabe",
+  ];
+  if (s.network_median_delay !== undefined) parts.push(`im ganzen Gebiet Median ${num(s.network_median_delay, 1)} min, ${num(s.network_late_share)} % mindestens 5 Minuten verspätet`);
+  const canceled = Number(s.canceled_trips || 0);
+  if (canceled) parts.push(`${canceled} ${canceled === 1 ? "Fahrt" : "Fahrten"} im Feed als ausgefallen gemeldet`);
+  return parts.join("; ");
+}
+
 function transitMeta(layer) {
   const alerts = layer.summary ? layer.summary.active_service_alerts : undefined;
   if (layer.entity_count === 0) {
@@ -415,6 +457,10 @@ function sourceNote(message) {
   if (unresolved) return `${unresolved[1]} von ${unresolved[2]} in Meldungen genannten Haltestellen-IDs fehlen im Fahrplandatensatz und erscheinen nicht auf der Karte`;
   const gauges = /(\d+) of (\d+) gauges returned no water levels/.exec(message);
   if (gauges) return `${gauges[1]} von ${gauges[2]} Pegeln haben diesmal keine Werte geliefert`;
+  const unknownStops = /(\d+) of (\d+) stop ids with departures are not in the static GTFS/.exec(message);
+  if (unknownStops) return `${unknownStops[1]} von ${unknownStops[2]} Haltestellen-IDs mit Abfahrten fehlen im Fahrplandatensatz und zählen nicht mit`;
+  const noDelay = /no published departure delay in the window \((\d+) departures without delay\)/.exec(message);
+  if (noDelay) return `Der Feed nennt für die nächsten 30 Minuten keine Verspätung (${noDelay[1]} Abfahrten ohne Angabe); daraus folgt nicht, dass alles pünktlich ist`;
   const silent = /(\d+) of (\d+) stations reported nothing/.exec(message);
   if (silent) return `${silent[1]} von ${silent[2]} Luftmessstationen haben im Zeitfenster nichts gemeldet`;
   const stations = /(\d+) of (\d+) stations returned no air temperature/.exec(message);
@@ -671,6 +717,7 @@ function ensureMap() {
   legend.replaceChildren(
     h("div", { class: "scale" }, "−10°", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[-10, 0, 10, 20, 30].map(tempColor).join(",")})` }), "30°"),
     h("div", { class: "scale air-scale" }, "Luft sehr gut", AIR_CLASS.map((label, i) => h("span", { class: "air-step", style: `background:${AIR_COLOR[i]}`, title: label })), "sehr schlecht"),
+    h("div", { class: "scale" }, "Verspätung 0", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[0, 2, 5, 10].map(delayColor).join(",")})` }), "10 min"),
     h("div", {}, "Gestrichelt: veraltet oder zuletzt bekannt. Leer: keine Werte."),
   );
   return state.map;
@@ -812,7 +859,7 @@ function declutter() {
     const group = marker._urbaniumGroup || [];
     const selected = group.some((e) => e.id === state.selected);
     const trend = group.map((e) => trendFor(e.id)).find((t) => t && (t.trend === "rising" || t.trend === "falling"));
-    const rank = selected ? 0 : group[0] && group[0].entity_type === "weather_station" ? 1 : trend || (group[0] && ["transport_stop", "air_quality_station"].includes(group[0].entity_type)) ? 2 : 3;
+    const rank = selected ? 0 : group[0] && group[0].entity_type === "weather_station" ? 1 : trend || (group[0] && ["transport_stop", "air_quality_station", "transit_station"].includes(group[0].entity_type)) ? 2 : 3;
     const sym = label.querySelector(".sym");
     items.push({ label, rank, rect: label.getBoundingClientRect(), sym: sym ? sym.getBoundingClientRect() : null });
   }
@@ -848,7 +895,7 @@ function canonical(ref) {
 
 function markerIcon(group) {
   const entity = group[0];
-  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air" }[entity.entity_type] || "mk-temp"];
+  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay" }[entity.entity_type] || "mk-temp"];
   if (group.every((e) => e.freshness === "stale")) classes.push("stale");
   if (group.every((e) => e.freshness === "last_known")) classes.push("lastknown");
   if (group.every((e) => e.in_surroundings)) classes.push("ring");
@@ -858,6 +905,7 @@ function markerIcon(group) {
   let style = "";
   if (entity.entity_type === "weather_station" && entity.latest) style = ` style="--c:${tempColor(entity.latest.value)}"`;
   if (entity.entity_type === "air_quality_station" && entity.latest) style = ` style="--c:${airColor(entity.latest.value)}"`;
+  if (entity.entity_type === "transit_station" && entity.latest) style = ` style="--c:${delayColor(entity.latest.value)}"`;
   const names = partNames(group);
   const parts = group.map((e, i) => {
     let arrow = "";
@@ -886,6 +934,7 @@ function tooltip(entity) {
     entity.latest ? h("div", { class: "t" }, `${q ? q.label : ""}, gemessen ${dateTime(entity.latest.observed_at)}, ${FRESHNESS[entity.freshness]}`) : h("div", { class: "t" }, "Im Inventar gelistet, aber ohne aktuelle Messung"),
     entity.carried_over_from ? h("div", { class: "t" }, `Vom Stand ${dateTime(entity.carried_over_from)} übernommen; die Quelle hat diesmal nichts geliefert`) : null,
     entity.entity_type === "air_quality_station" && companionText(entity) ? h("div", { class: "t" }, companionText(entity)) : null,
+    entity.entity_type === "transit_station" ? h("div", { class: "t" }, delayText(entity)) : null,
     entity.attributes.alert_text ? h("div", { class: "t quote" }, `„${entity.attributes.alert_text}“`) : null,
     entity.entity_type === "transport_stop" ? h("div", { class: "t" }, "Genannt heißt nicht zwingend betroffen.") : null,
     entity.in_surroundings ? h("div", { class: "t" }, `Im Umland, außerhalb des Stadtgebiets`) : null,
@@ -976,6 +1025,17 @@ function renderDetail() {
   ].filter(Boolean));
 }
 
+function companion(entity, quantity) {
+  return (entity.companions || []).find((c) => c.quantity_id === quantity) || null;
+}
+
+function delayText(entity) {
+  const n = companion(entity, "departures");
+  const late = companion(entity, "late_departure_share");
+  const max = companion(entity, "max_departure_delay");
+  return [n ? `${n.value} Abfahrten` : null, late ? `${num(late.value)} % ab 5 min verspätet` : null, max ? `höchstens ${num(max.value, 1)} min` : null].filter(Boolean).join(" · ");
+}
+
 function companionSection(entity) {
   if (!entity.companions || !entity.companions.length) return null;
   return h(
@@ -987,12 +1047,15 @@ function companionSection(entity) {
       { class: "facts" },
       entity.companions.flatMap((c) => {
         const q = QUANTITY[c.quantity_id];
-        return [h("dt", {}, q ? q.label : c.quantity_id), h("dd", {}, `${num(c.value)} ${c.unit}, ${clock(c.observed_at)} Uhr`)];
+        const unit = c.unit === "1" ? "" : ` ${c.unit}`;
+        return [h("dt", {}, q ? q.label : c.quantity_id), h("dd", {}, `${num(c.value)}${unit}, ${clock(c.observed_at)} Uhr`)];
       }),
     ),
     entity.entity_type === "air_quality_station"
       ? h("p", { class: "hint" }, "So, wie das Umweltbundesamt sie für den Index verwendet. Aktuelle Werte sind vorläufig und werden später durch geprüfte ersetzt.")
-      : null,
+      : entity.entity_type === "transit_station"
+        ? h("p", { class: "hint" }, "Abfahrten aller Steige dieser Station von 5 Minuten vor bis 30 Minuten nach dem Stand des Feeds, mit der Verspätung, die der VBB-Echtzeitfeed dazu veröffentlicht. Abfahrten ohne Angabe zählen nicht mit; geschätzt wird nichts.")
+        : null,
   );
 }
 
@@ -1279,7 +1342,7 @@ function renderGraph() {
 function renderCompare() {
   const host = document.getElementById("view-compare");
   const cities = state.index.cities;
-  const capabilities = ["weather", "river_level", "air_quality", "realtime_transport", "open_data_catalog"];
+  const capabilities = ["weather", "river_level", "air_quality", "realtime_transport", "transit_delays", "open_data_catalog"];
   const caps = new Map();
   Promise.all(cities.map((c) => (c.id === state.twin.city.id ? Promise.resolve(state.twin) : fetchJson(DATA + c.id + ".json").catch(() => null)))).then((twins) => {
     twins.forEach((t, i) => caps.set(cities[i].id, t));
@@ -1298,7 +1361,7 @@ function renderCompare() {
             "td",
             {},
             h("span", { class: "cell-main" + (declared.support === "configured" ? "" : " off") }, SUPPORT[declared.support] || declared.support),
-            layer ? h("span", { class: "cell-sub" }, `${layer.entity_count} ${cap === "realtime_transport" ? "Haltestellen in Meldungen" : "Messstellen"}, ${AVAILABILITY[layer.availability]}`) : declared.support === "configured" ? h("span", { class: "cell-sub" }, "nicht im Twin-Snapshot") : null,
+            layer ? h("span", { class: "cell-sub" }, `${layer.entity_count} ${cap === "realtime_transport" ? "Haltestellen in Meldungen" : cap === "transit_delays" ? "Stationen" : "Messstellen"}, ${AVAILABILITY[layer.availability]}`) : declared.support === "configured" ? h("span", { class: "cell-sub" }, "nicht im Twin-Snapshot") : null,
             sources.length || declared.notes
               ? h(
                   "details",

@@ -6,11 +6,11 @@
 
 **Live city data from official sources in one API – with the source of every value attached.**
 
-Urbanium reads live data such as air temperatures from the German Weather Service (DWD), water levels from PEGELONLINE, the air-quality index of the German Environment Agency (UBA) and public-transport alerts from the Berlin-Brandenburg transport association (VBB), translates it into one common format and serves it through a versioned REST API and a map-based explorer. Every value keeps where it came from and when it was read. If a source is down, Urbanium says so instead of filling the gap.
+Urbanium reads live data such as air temperatures from the German Weather Service (DWD), water levels from PEGELONLINE, the air-quality index of the German Environment Agency (UBA) and public-transport alerts and departure delays from the Berlin-Brandenburg transport association (VBB), translates it into one common format and serves it through a versioned REST API and a map-based explorer. Every value keeps where it came from and when it was read. If a source is down, Urbanium says so instead of filling the gap.
 
 The core knows no city. Berlin and Mainz were the first deployments; Hamburg and Köln were added through configuration alone.
 
-*Auf Deutsch:* Urbanium liest Live-Daten wie Lufttemperaturen des Deutschen Wetterdienstes, Pegelstände, den Luftqualitätsindex des Umweltbundesamts und Störungsmeldungen des VBB, bringt sie in ein gemeinsames Format und zeigt sie über eine REST-API und eine Karte. Zu jedem Wert bleibt erhalten, woher er stammt und wann er gelesen wurde.
+*Auf Deutsch:* Urbanium liest Live-Daten wie Lufttemperaturen des Deutschen Wetterdienstes, Pegelstände, den Luftqualitätsindex des Umweltbundesamts sowie Störungsmeldungen und Verspätungen des VBB, bringt sie in ein gemeinsames Format und zeigt sie über eine REST-API und eine Karte. Zu jedem Wert bleibt erhalten, woher er stammt und wann er gelesen wurde.
 
 **Python 3.12 · FastAPI · Pydantic · RDF/SHACL · GeoSPARQL · Leaflet · REST/OpenAPI**
 
@@ -20,7 +20,7 @@ The core knows no city. Berlin and Mainz were the first deployments; Hamburg and
 
 [Open the Twin Explorer](https://nfloser.github.io/urbanium/) – a map-first view of Berlin, Hamburg, Köln and Mainz, rebuilt from live sources twice an hour:
 
-- **Map**: every discovered weather station, gauge and air-quality station with its latest value; hover for time, freshness and source
+- **Map**: every discovered weather station, gauge and air-quality station with its latest value, and in Berlin the stations with the largest current departure delays; hover for time, freshness and source
 - **Findings**: agent results in plain language, each with how it was calculated
 - **Knowledge graph**: stations, gauges, water bodies and their relationships, measured and derived kept apart, with a Turtle export
 - **Cities**: capabilities, sources and coverage per city, with a comparison export
@@ -29,7 +29,7 @@ The previous catalogue view remains under `/catalog/`. See [demo/README.md](demo
 
 ## Current status
 
-- **Sources**: DWD air temperature (10-minute stations), PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts, each behind its own adapter with provenance
+- **Sources**: DWD air temperature (10-minute stations), PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
 - **Cities**: Berlin, Mainz, Hamburg and Köln; nationwide sources discover their stations and gauges inside each city's search area
 - **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
 - **Outputs**: REST API (`/api/v1`) with OpenAPI, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories

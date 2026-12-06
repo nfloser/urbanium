@@ -277,3 +277,6 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 .air-scale { gap: 2px; }
 .air-step { display: inline-block; width: 0.9rem; height: 0.55rem; }
 .air-scale .air-step:first-of-type { margin-left: 0.3rem; }
+.swatch.delay { border-radius: 1px; background: linear-gradient(90deg, #2b9c6e, #e3b53b, #9c2b45); }
+.mk-delay .sym { border-radius: 2px; border-color: #1d2b36; width: 0.7rem; height: 0.7rem; }
+.mk-delay { font-weight: 500; font-size: 0.85rem; }

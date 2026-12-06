@@ -84,6 +84,7 @@ class VbbGtfsStaticStopInventory:
         self._feed_end_date: date | None = None
         self._points = _parse_stops(stops_txt)
         self._names = _parse_stop_names(stops_txt)
+        self._parents = _parse_parents(stops_txt, self._points)
 
     @classmethod
     def from_gtfs_zip(
@@ -195,6 +196,11 @@ class VbbGtfsStaticStopInventory:
 
         return self._names.get(stop_id)
 
+    def parent(self, stop_id: str) -> str | None:
+        """The published parent station of a stop point, if it is in the inventory."""
+
+        return self._parents.get(stop_id)
+
     def resolve(self, stop_id: str) -> EntityPointLocation | None:
         """Look up an exact ID; absence or missing coordinates remain unknown."""
 
@@ -287,6 +293,19 @@ def _parse_stops(payload: bytes) -> dict[str, Wgs84Point | None]:
         return points
     except (UnicodeDecodeError, csv.Error) as exc:
         raise VbbGtfsStaticStopError("malformed GTFS stops.txt encoding or CSV") from exc
+
+
+def _parse_parents(payload: bytes, points: dict[str, Wgs84Point | None]) -> dict[str, str]:
+    """`parent_station` per stop; only parents that are themselves in the inventory."""
+
+    reader = csv.DictReader(StringIO(payload.decode("utf-8-sig"), newline=""))
+    parents: dict[str, str] = {}
+    for row in reader:
+        parent = (row.get("parent_station") or "").strip()
+        stop_id = cast(str, row["stop_id"])
+        if parent and parent != stop_id and parent in points:
+            parents[stop_id] = parent
+    return parents
 
 
 def _parse_stop_names(payload: bytes) -> dict[str, str]:

@@ -247,7 +247,7 @@ def test_fetcher_shares_identical_requests_and_retries_transient_statuses(
 
     from urbanium.providers.uba import air_quality
 
-    answers: list[bytes | int] = [410, 503, b"[]"]
+    answers: list[bytes | int] = [410, 503, 429, b"[]"]
     calls: list[str] = []
     waits: list[float] = []
 
@@ -264,7 +264,7 @@ def test_fetcher_shares_identical_requests_and_retries_transient_statuses(
 
     assert fetch_uba_json(STATIONS_URL, 1.0) == b"[]"
     assert fetch_uba_json(STATIONS_URL, 1.0) == b"[]"  # second city: from memory
-    assert len(calls) == 3 and waits == list(air_quality.RETRY_DELAYS)
+    assert len(calls) == 4 and waits == list(air_quality.RETRY_DELAYS)
 
     answers.extend([404])
     with pytest.raises(HTTPError):

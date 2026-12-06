@@ -550,7 +550,7 @@ def _unavailable(code: ProviderErrorCode, message: str) -> ProviderResult:
 
 # Statuses the API has been seen to answer briefly under load; worth one more try.
 TRANSIENT_STATUS = frozenset({410, 429, 500, 502, 503, 504})
-RETRY_DELAYS = (2.0, 6.0)
+RETRY_DELAYS = (3.0, 10.0, 30.0)
 # Station list and window are the same for every city of one build.
 SHARED_RESPONSE_SECONDS = 600.0
 _shared: dict[str, tuple[float, bytes]] = {}
@@ -560,7 +560,7 @@ def fetch_uba_json(url: str, timeout: float) -> bytes:
     """Fetch a bounded JSON document from the fixed UBA air-data API base.
 
     Identical URLs within a few minutes are answered from memory, so a build
-    of several cities asks UBA once, and transient statuses are retried twice.
+    of several cities asks UBA once, and transient statuses are retried three times.
     """
 
     if not url.startswith(f"{UBA_BASE_URL}/"):

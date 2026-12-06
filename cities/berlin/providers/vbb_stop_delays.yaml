@@ -1,0 +1,14 @@
+schema_version: "1"
+city_id: berlin
+source_id: vbb_gtfs_rt
+static_source_id: vbb_gtfs_static
+endpoint: https://production.gtfsrt.vbb.de/data
+static_url: https://unternehmen.vbb.de/fileadmin/user_upload/VBB/Dokumente/API-Datensaetze/gtfs-mastscharf/GTFS.zip
+static_max_age_days: 7
+freshness_seconds: 300
+# Departures from 5 minutes before to 30 minutes after the feed time.
+window_before_minutes: 5
+window_after_minutes: 30
+# Stations need this many departures with a published delay to be ranked.
+min_departures: 3
+max_stations: 60
