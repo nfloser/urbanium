@@ -125,6 +125,9 @@ class TwinLayer(BaseModel):
     # Latest values of observations about the source as a whole (not about a
     # discovered entity), e.g. how many alerts the feed carries.
     summary: dict[str, str] = Field(default_factory=dict)
+    # Time of the newest value the source returned in this read, so a client can
+    # say how old the source's own state is (e.g. a feed frozen for days).
+    newest_observation_at: datetime | None = None
 
 
 class AgentRun(BaseModel):
@@ -449,6 +452,7 @@ def _layer(
         freshness_minutes=binding.freshness_minutes,
         entity_count=len(discovery.entities),
         error=result.error.message if result.error else None,
+        newest_observation_at=max((item.observed_at for item in result.observations), default=None),
     )
 
 
