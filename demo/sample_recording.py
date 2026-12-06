@@ -330,6 +330,38 @@ def _warnings(registry: CityRegistry) -> dict[str, tuple[bytes, bytes]]:
     return out
 
 
+def _gbfs() -> tuple[bytes, bytes]:
+    """Invented nextbike-like stations around Berlin's centre in GBFS 2.3 layout."""
+
+    stamp = int((RECORDED_AT - timedelta(minutes=1)).timestamp())
+    stations, status = [], []
+    for i in range(24):
+        angle = i / 24 * 2 * math.pi
+        radius = 0.02 + 0.05 * ((i * 7) % 10) / 10
+        sid = f"ex{i:03d}"
+        stations.append(
+            {
+                "station_id": sid,
+                "name": f"Beispiel-Radstation {i + 1}",
+                "lat": round(52.515 + radius * math.sin(angle), 5),
+                "lon": round(13.40 + 1.6 * radius * math.cos(angle), 5),
+                "capacity": 10,
+            }
+        )
+        status.append(
+            {
+                "station_id": sid,
+                "num_bikes_available": (i * 5) % 9,
+                "num_docks_available": 10 - (i * 5) % 9,
+                "is_renting": i != 7,
+            }
+        )
+    doc = lambda key, items: json.dumps(  # noqa: E731
+        {"last_updated": stamp, "ttl": 60, "version": "2.3", "data": {key: items}}
+    ).encode()
+    return doc("stations", stations), doc("stations", status)
+
+
 def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
     inventory = [
         "Stations_id von_datum bis_datum Stationshoehe geoBreite geoLaenge "
@@ -403,6 +435,7 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
     vbb_feed, gtfs_zip = _vbb_examples()
     air_stations, air_quality = _air_quality(registry)
     warn = _warnings(registry)
+    gbfs_info, gbfs_status = _gbfs()
     cell_ids = {f"9{i:02d}000000": city.id for i, city in enumerate(registry.cities)}
 
     def fetch(url: str, timeout: float) -> bytes:
@@ -414,6 +447,8 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
             return vbb_feed
         if url.startswith("https://unternehmen.vbb.de/"):
             return gtfs_zip
+        if url.startswith("https://gbfs.nextbike.net/"):
+            return gbfs_info if url.endswith("station_information.json") else gbfs_status
         if url.startswith(f"{DWD_GEOSERVER_URL}?"):
             from urllib.parse import parse_qs, urlsplit
 

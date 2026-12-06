@@ -34,6 +34,9 @@ capabilities:
   - id: precipitation
     support: configured
     notes: DWD CDC 10-minute precipitation of every recently active rain gauge in the city area.
+  - id: bike_sharing
+    support: configured
+    notes: nextbike Berlin publishes stations and available bikes as GBFS 2.3.
 sources:
   - id: dwd_open_data
     provider: Deutscher Wetterdienst
@@ -133,3 +136,17 @@ sources:
       terms_url: https://www.dwd.de/DE/leistungen/opendata/hilfe.html
       redistribution: permitted
       notes: Attribution and notice requirements of DWD open data apply. Warnings are official only as published by DWD.
+  - id: nextbike_gbfs
+    provider: nextbike GmbH (nextbike Berlin)
+    domain: mobility
+    protocol: gbfs
+    status: verified
+    authority: authoritative
+    capabilities: [bike_sharing]
+    endpoint: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bn/gbfs.json
+    update_frequency: realtime
+    license:
+      identifier: CC0-1.0
+      terms_url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bn/de/system_information.json
+      redistribution: permitted
+      notes: License as declared in the feed's system_information (license_id CC0-1.0).

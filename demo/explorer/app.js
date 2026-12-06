@@ -21,6 +21,9 @@ const QUANTITY = {
   late_departure_share: { label: "Anteil mindestens 5 Minuten verspätet", unit: "%", short: " %" },
   warning_level: { label: "Höchste aktive Warnstufe des DWD", unit: "", short: "" },
   precipitation: { label: "Niederschlag in 10 Minuten", unit: "mm", short: " mm" },
+  bikes_available: { label: "Freie Leihräder", unit: "Räder", short: "" },
+  docks_available: { label: "Freie Stellplätze", unit: "", short: "" },
+  not_renting: { label: "Verleih an dieser Station ausgesetzt", unit: "", short: "" },
   active_warnings: { label: "Aktive Warnungen", unit: "", short: "" },
   expected_warnings: { label: "Vorabinformationen", unit: "", short: "" },
 };
@@ -40,6 +43,7 @@ const LAYER_LABEL = {
   median_departure_delay: "Verspätungen an Stationen",
   warning_level: "Wetterwarnungen",
   precipitation: "Niederschlag",
+  bikes_available: "Leihräder",
 };
 const CAPABILITY = {
   weather: "Wetter",
@@ -49,6 +53,7 @@ const CAPABILITY = {
   transit_delays: "Verspätungen im Nahverkehr",
   weather_warnings: "Wetterwarnungen",
   precipitation: "Niederschlag",
+  bike_sharing: "Leihräder",
   open_data_catalog: "Open-Data-Katalog",
 };
 const ENTITY_KIND = {
@@ -59,6 +64,7 @@ const ENTITY_KIND = {
   transit_station: "Station mit aktuellen Abfahrten",
   warn_cell: "Warngebiet des DWD",
   rain_gauge: "Niederschlagsmesser",
+  bike_station: "Leihradstation",
   water_body: "Gewässer",
   discovery_area: "Suchgebiet",
 };
@@ -106,6 +112,8 @@ const ATTRIBUTE = {
   setting: "Umgebung",
   station_type: "Stationsart",
   street: "Adresse",
+  operator: "Betreiber",
+  capacity: "Stellplätze insgesamt",
   warncell_id: "Warncell-ID",
   position: "Kartenposition",
   warning_events: "Aktive Warnungen",
@@ -206,6 +214,10 @@ const dateTime = (iso) => timeFormat({ day: "numeric", month: "short", hour: "2-
 
 function valueText(entity, withUnit = true) {
   if (!entity.latest) return "–";
+  if (entity.latest.quantity_id === "bikes_available") {
+    const n = Number(entity.latest.value);
+    return withUnit ? `${n} ${n === 1 ? "Rad" : "Räder"}` : String(n);
+  }
   if (entity.latest.quantity_id === "warning_level") {
     const level = Number(entity.latest.value);
     return level && entity.attributes.warning_events ? entity.attributes.warning_events : WARN_LEVEL[level] || String(level);
@@ -412,6 +424,8 @@ function renderLayers() {
       ? "Suche fehlgeschlagen"
       : layer.capability_id === "realtime_transport"
         ? transitMeta(layer)
+        : layer.capability_id === "bike_sharing"
+          ? bikeMeta(layer)
         : layer.capability_id === "transit_delays"
           ? delayMeta(layer)
           : layer.capability_id === "weather_warnings"
@@ -434,7 +448,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
       ),
@@ -462,6 +476,14 @@ function sourceAge(layer) {
   const minutes = Math.round((new Date(state.twin.generated_at) - new Date(layer.newest_observation_at)) / 60000);
   const span = minutes >= 2880 ? `${Math.round(minutes / 1440)} Tagen` : minutes >= 120 ? `${Math.round(minutes / 60)} Stunden` : `${minutes} Minuten`;
   return `Veraltet: Der neueste Wert der Quelle ist von ${dateTime(layer.newest_observation_at)}, also vor ${span}`;
+}
+
+function bikeMeta(layer) {
+  const s = layer.summary || {};
+  if (s.stations_in_area === undefined) return `${layer.entity_count} Stationen`;
+  const shown = Number(s.stations_shown);
+  const total = Number(s.stations_in_area);
+  return `${shown < total ? `Die ${shown} Stationen nächst der Mitte von ${total} im Suchgebiet` : `${total} Stationen im Suchgebiet`}, dort ${s.bikes_at_shown_stations} freie Räder`;
 }
 
 function warnMeta(layer) {
@@ -506,6 +528,8 @@ function sourceNote(message) {
   if (cellsFailed) return `${cellsFailed[1]} Warngebiete konnten nicht gelesen werden`;
   const incomplete = /ignored (\d+) incomplete warning\(s\)/.exec(message);
   if (incomplete) return `${incomplete[1]} Warnung(en) ohne verwertbare Warnstufe übersprungen`;
+  const noStatus = /(\d+) of (\d+) stations have no status/.exec(message);
+  if (noStatus) return `${noStatus[1]} von ${noStatus[2]} Stationen ohne aktuellen Status`;
   const unknownStops = /(\d+) of (\d+) stop ids with departures are not in the static GTFS/.exec(message);
   if (unknownStops) return `${unknownStops[1]} von ${unknownStops[2]} Haltestellen-IDs mit Abfahrten fehlen im Fahrplandatensatz und zählen nicht mit`;
   const noDelay = /no published departure delay in the window \((\d+) departures without delay(?:; (\d+) trip updates with (\d+) timed stop events; feed (\d+) min old)?\)/.exec(message);
@@ -1018,7 +1042,7 @@ function canonical(ref) {
 
 function markerIcon(group) {
   const entity = group[0];
-  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay", warn_cell: "mk-warn", rain_gauge: "mk-rain" }[entity.entity_type] || "mk-temp"];
+  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay", warn_cell: "mk-warn", rain_gauge: "mk-rain", bike_station: "mk-bike" }[entity.entity_type] || "mk-temp"];
   if (group.every((e) => e.freshness === "stale")) classes.push("stale");
   if (group.every((e) => e.freshness === "last_known")) classes.push("lastknown");
   if (group.every((e) => e.in_surroundings)) classes.push("ring");
@@ -1028,6 +1052,7 @@ function markerIcon(group) {
   let style = "";
   if (entity.entity_type === "weather_station" && entity.latest) style = ` style="--c:${tempColor(entity.latest.value)}"`;
   if (entity.entity_type === "air_quality_station" && entity.latest) style = ` style="--c:${airColor(entity.latest.value)}"`;
+  if (entity.entity_type === "bike_station" && entity.latest) style = ` style="--c:${Number(entity.latest.value) >= 3 ? "#2b9c6e" : Number(entity.latest.value) > 0 ? "#8cc152" : "#c9ced3"}"`;
   if (entity.entity_type === "rain_gauge" && entity.latest) style = ` style="--c:${Number(entity.latest.value) > 0 ? "#2f6db5" : "#ffffff"}"`;
   if (entity.entity_type === "warn_cell" && entity.latest) style = ` style="--c:${WARN_COLOR[Number(entity.latest.value)] || "#9aa4ad"}"`;
   if (entity.entity_type === "transit_station" && entity.latest) style = ` style="--c:${delayColor(entity.latest.value)}"`;
@@ -1528,7 +1553,7 @@ function renderGraph() {
 function renderCompare() {
   const host = document.getElementById("view-compare");
   const cities = state.index.cities;
-  const capabilities = ["weather", "precipitation", "weather_warnings", "river_level", "air_quality", "realtime_transport", "transit_delays", "open_data_catalog"];
+  const capabilities = ["weather", "precipitation", "weather_warnings", "bike_sharing", "river_level", "air_quality", "realtime_transport", "transit_delays", "open_data_catalog"];
   const caps = new Map();
   Promise.all(cities.map((c) => (c.id === state.twin.city.id ? Promise.resolve(state.twin) : fetchJson(DATA + c.id + ".json").catch(() => null)))).then((twins) => {
     twins.forEach((t, i) => caps.set(cities[i].id, t));

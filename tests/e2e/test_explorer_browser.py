@@ -115,6 +115,7 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert page.locator(".mk-delay [data-entity]").count() == 6
         assert page.locator(".mk-warn [data-entity]").count() == 1
         assert page.locator(".mk-rain [data-entity]").count() == 6
+        assert page.locator(".mk-bike [data-entity]").count() == 24
         assert "Niederschlag in der letzten Stunde" in page.inner_text("#insights")
         assert "Steigende Pegel und Regen in der Nähe" in page.inner_text("#insights")
         assert "1 Warngebiet des DWD, 1 mit aktiver Warnung" in page.inner_text("#layers")

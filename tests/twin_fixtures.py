@@ -20,6 +20,7 @@ from urbanium.providers.uba.air_quality import UBA_BASE_URL
 
 UBA_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "uba"
 WARNING_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "dwd_warnings"
+GBFS_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "gbfs"
 
 VBB_RT_URL = "https://production.gtfsrt.vbb.de/data"
 VBB_STATIC_PREFIX = "https://unternehmen.vbb.de/"
@@ -234,6 +235,8 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith("https://gbfs.nextbike.net/"):
+            return (GBFS_FIXTURES / url.rsplit("/", 1)[1]).read_bytes()
         if url.startswith(f"{DWD_GEOSERVER_URL}?"):
             if "Warngebiete_Kreise" in url:
                 # Only Berlin's sample points fall into the invented cells.

@@ -292,3 +292,6 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 .swatch.rain { border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #2f6db5; }
 .mk-rain .sym { width: 0.6rem; height: 0.75rem; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; border-color: #1f4f86; }
 .mk-rain { font-weight: 500; font-size: 0.8rem; color: #1f4f86; }
+.swatch.bike { border-radius: 50%; background: #2b9c6e; box-shadow: inset 0 0 0 2px #fff; }
+.mk-bike .sym { width: 0.55rem; height: 0.55rem; border-width: 1px; }
+.mk-bike { font-weight: 500; font-size: 0.75rem; }
