@@ -17,6 +17,14 @@ from urbanium.providers.dwd.discovery import (
     load_dwd_area_config,
 )
 from urbanium.providers.dwd.network import DwdAirTemperatureNetworkProvider
+from urbanium.providers.dwd.warnings import (
+    QUANTITY as WARNING_QUANTITY,
+)
+from urbanium.providers.dwd.warnings import (
+    DwdWarnCellDiscovery,
+    DwdWarningsProvider,
+    load_dwd_warnings_config,
+)
 from urbanium.providers.pegelonline.water_level import (
     PegelonlineConfig,
     PegelonlineGaugeDiscovery,
@@ -103,6 +111,20 @@ def area_bindings(
                 provider_for=_pegel_provider(pegel, fetcher, clock),
             )
         )
+    warnings_path = providers / "dwd_warnings.yaml"
+    if warnings_path.is_file():
+        warnings = load_dwd_warnings_config(warnings_path)
+        warn_discovery = DwdWarnCellDiscovery(warnings, fetcher=fetcher, clock=clock)
+        bindings.append(
+            AreaBinding(
+                capability_id="weather_warnings",
+                source_id=warnings.source_id,
+                quantity_id=WARNING_QUANTITY,
+                freshness_minutes=warnings.freshness_minutes,
+                discovery=warn_discovery,
+                provider_for=_warnings(warn_discovery),
+            )
+        )
     uba_path = providers / "uba_air_quality.yaml"
     if uba_path.is_file():
         uba = load_uba_air_quality_config(uba_path)
@@ -181,6 +203,13 @@ def _uba_provider(
 ) -> ProviderFactory:
     def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return UbaAirQualityProvider(config, stations, fetcher=fetcher, clock=clock)
+
+    return make
+
+
+def _warnings(discovery: DwdWarnCellDiscovery) -> ProviderFactory:
+    def make(cells: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return DwdWarningsProvider(discovery, cells)
 
     return make
 

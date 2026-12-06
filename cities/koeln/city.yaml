@@ -23,6 +23,9 @@ capabilities:
   - id: air_quality
     support: configured
     notes: Active UBA monitoring stations inside the city area are discovered from the national station list; the hourly index is taken as UBA publishes it.
+  - id: weather_warnings
+    support: configured
+    notes: DWD warnings for the county-level warn cells that contain sample points of the city area.
 sources:
   - id: dwd_open_data
     provider: Deutscher Wetterdienst
@@ -67,3 +70,17 @@ sources:
       notes: >-
         UBA asks for the attribution "Umweltbundesamt mit Daten der Messnetze der Länder und des
         Bundes". Current-year values are preliminary and are replaced by quality-assured values later.
+  - id: dwd_warnings
+    provider: Deutscher Wetterdienst (GeoServer)
+    domain: weather
+    protocol: wfs
+    status: verified
+    authority: authoritative
+    capabilities: [weather_warnings]
+    endpoint: https://maps.dwd.de/geoserver/dwd/ows
+    update_frequency: event-driven
+    license:
+      identifier: CC BY 4.0
+      terms_url: https://www.dwd.de/DE/leistungen/opendata/hilfe.html
+      redistribution: permitted
+      notes: Attribution and notice requirements of DWD open data apply. Warnings are official only as published by DWD.

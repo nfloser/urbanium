@@ -18,6 +18,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
+from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
 from urbanium.providers.uba.air_quality import CET, STATIONS_URL, UBA_BASE_URL
 from urbanium.registry import CityRegistry
@@ -229,6 +230,77 @@ def _air_quality(registry: CityRegistry) -> tuple[bytes, bytes]:
     )
 
 
+# One invented warn cell per city: (name, [(event, CAP severity, urgency, headline)])
+WARN_CELLS = {
+    "berlin": (
+        "Beispiel-Warngebiet Berlin",
+        [
+            ("GLÄTTE", "Minor", "Immediate", "Beispiel: Amtliche WARNUNG vor GLÄTTE"),
+            ("STURMBÖEN", "Moderate", "Future", "Beispiel: Vorabinformation STURMBÖEN"),
+        ],
+    ),
+    "hamburg": (
+        "Beispiel-Warngebiet Hamburg",
+        [
+            ("STURMBÖEN", "Moderate", "Immediate", "Beispiel: Amtliche WARNUNG vor STURMBÖEN"),
+        ],
+    ),
+    "koeln": ("Beispiel-Warngebiet Köln", []),
+    "mainz": ("Beispiel-Warngebiet Mainz", []),
+}
+
+
+def _warnings(registry: CityRegistry) -> dict[str, tuple[bytes, bytes]]:
+    """Invented warn cells (GeoJSON outline = city area) and warnings per city."""
+
+    out: dict[str, tuple[bytes, bytes]] = {}
+    for index, city in enumerate(registry.cities):
+        area = city.area
+        assert area is not None
+        name, warnings = WARN_CELLS.get(city.id, (f"Beispiel-Warngebiet {city.name}", []))
+        cell_id = f"9{index:02d}000000"
+        ring = [
+            [area.west, area.south],
+            [area.east, area.south],
+            [area.east, area.north],
+            [area.west, area.north],
+            [area.west, area.south],
+        ]
+        cells = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "MultiPolygon", "coordinates": [[ring]]},
+                    "properties": {"WARNCELLID": int(cell_id), "NAME": name},
+                }
+            ],
+        }
+        stamp = (RECORDED_AT - timedelta(minutes=3)).isoformat().replace("+00:00", "Z")
+        features = [
+            {
+                "type": "Feature",
+                "geometry": None,
+                "properties": {
+                    "GC_WARNCELLID": cell_id,
+                    "EVENT": event,
+                    "SEVERITY": severity,
+                    "URGENCY": urgency,
+                    "HEADLINE": headline,
+                    "ONSET": (RECORDED_AT - timedelta(hours=2)).isoformat(),
+                    "EXPIRES": (RECORDED_AT + timedelta(hours=6)).isoformat(),
+                },
+            }
+            for event, severity, urgency, headline in warnings
+        ]
+        document = {"type": "FeatureCollection", "timeStamp": stamp, "features": features}
+        out[city.id] = (
+            json.dumps(cells, ensure_ascii=False).encode("utf-8"),
+            json.dumps(document, ensure_ascii=False).encode("utf-8"),
+        )
+    return out
+
+
 def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
     inventory = [
         "Stations_id von_datum bis_datum Stationshoehe geoBreite geoLaenge "
@@ -299,6 +371,8 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
     inventory_bytes = ("\n".join(inventory) + "\n").encode("latin-1")
     vbb_feed, gtfs_zip = _vbb_examples()
     air_stations, air_quality = _air_quality(registry)
+    warn = _warnings(registry)
+    cell_ids = {f"9{i:02d}000000": city.id for i, city in enumerate(registry.cities)}
 
     def fetch(url: str, timeout: float) -> bytes:
         if url == DWD_NOW_STATION_LIST_URL:
@@ -307,6 +381,19 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
             return vbb_feed
         if url.startswith("https://unternehmen.vbb.de/"):
             return gtfs_zip
+        if url.startswith(f"{DWD_GEOSERVER_URL}?"):
+            from urllib.parse import parse_qs, urlsplit
+
+            cql = parse_qs(urlsplit(url).query)["CQL_FILTER"][0]
+            if cql.startswith("GC_WARNCELLID="):
+                return warn[cell_ids[cql.split("'")[1]]][1]
+            lat, lon = map(float, cql.split("Point(", 1)[1].rstrip(")").split())
+            for city in registry.cities:
+                assert city.area is not None
+                a = city.area
+                if a.south <= lat <= a.north and a.west <= lon <= a.east:
+                    return warn[city.id][0]
+            return b'{"type": "FeatureCollection", "features": []}'
         if url == STATIONS_URL:
             return air_stations
         if url.startswith(f"{UBA_BASE_URL}/airquality/"):

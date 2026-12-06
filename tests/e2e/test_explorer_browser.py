@@ -113,6 +113,8 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert page.locator(".mk-transit [data-entity]").count() == 3
         assert page.locator(".mk-air [data-entity]").count() == 6
         assert page.locator(".mk-delay [data-entity]").count() == 6
+        assert page.locator(".mk-warn [data-entity]").count() == 1
+        assert "1 Warngebiet des DWD, 1 mit aktiver Warnung" in page.inner_text("#layers")
         assert "Die 6 Stationen mit der größten mittleren Verspätung" in page.inner_text("#layers")
         assert "Luftqualität" in page.inner_text("#layers")
         assert "(3 Meldungen im Feed)" in page.inner_text("#layers")
@@ -131,6 +133,11 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         detail = page.inner_text("#detail")
         assert "Station mit aktuellen Abfahrten" in detail
         assert "Anteil mindestens 5 Minuten verspätet" in detail
+        page.locator(".mk-warn .sym").first.click()
+        detail = page.inner_text("#detail")
+        assert "Warngebiet des DWD" in detail
+        assert "Glätte" in detail
+        assert "kein Messort" in detail
 
         page.locator(".leaflet-marker-icon").first.focus()
         page.keyboard.press("Enter")

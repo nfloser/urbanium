@@ -1,0 +1,7 @@
+schema_version: "1"
+city_id: berlin
+source_id: dwd_warnings
+# Sample points per side of the area used to find the covering warn cells.
+grid: 3
+freshness_minutes: 30
+max_cells: 12
