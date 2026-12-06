@@ -430,7 +430,15 @@ def test_refresh_swaps_in_a_complete_build_and_keeps_the_last_one_as_previous(
     first = json.loads((site / "data" / "index.json").read_text(encoding="utf-8"))
     refresh_site(site, options, REGISTRY)
 
-    assert [city["id"] for city in first["cities"]] == ["berlin", "hamburg", "koeln", "mainz"]
+    assert [city["id"] for city in first["cities"]] == [
+        "berlin",
+        "dresden",
+        "frankfurt",
+        "hamburg",
+        "koeln",
+        "mainz",
+        "muenchen",
+    ]
     assert sorted(path.name for path in site.iterdir()) == [".history", "data"]
     assert (site / "data" / "berlin.json").is_file()
 

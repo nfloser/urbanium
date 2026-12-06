@@ -1563,7 +1563,7 @@ function renderCompare() {
         "section",
         {},
         h("h2", {}, "Eine Stadt hinzufügen"),
-        h("p", {}, "Hamburg und Köln kamen ohne eine Zeile Code dazu. Eine Stadt braucht ein Suchgebiet und die Quellen, die sie nutzt. Bundesweite Quellen finden ihre Messstellen darin selbst."),
+        h("p", {}, "Hamburg, Köln, Dresden, Frankfurt und München kamen ohne eine Zeile Code dazu. Eine Stadt braucht ein Suchgebiet und die Quellen, die sie nutzt. Bundesweite Quellen finden ihre Messstellen darin selbst."),
         h("pre", { class: "yaml" }, yamlExample(caps.get("koeln") || state.twin)),
         h(
           "ol",

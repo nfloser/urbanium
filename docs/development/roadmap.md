@@ -25,7 +25,7 @@ The GitHub issues are the executable roadmap. Dependencies are intentional; date
 - **PEGELONLINE water level** — implemented as a shared nationwide adapter; Berlin's `river_level` is now configured.
 - **Agents** — `temperature_spread@1`, `water_level_trend@1` and spatial relations, all deterministic and evidence-backed.
 - **Twin snapshot and Twin Explorer** — implemented; published on GitHub Pages from live sources on a schedule.
-- **Hamburg and Köln** — added through configuration only.
+- **Hamburg, Köln, Dresden, Frankfurt and München** — added through configuration only.
 
 Since then: last known values, a weekly live check, a surroundings ring, characteristic-value classification of gauges, an hourly observation archive with 30-day histories, VBB stops named in alerts and the first cross-domain agent (`transit_near_high_water@1`, a step towards #8 with an explicit rule but no causal claim).
 

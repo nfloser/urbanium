@@ -2,6 +2,16 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the snapshot and API contracts may still change in minor versions, and every such change is named here.
 
+## [Unreleased]
+
+### Added
+
+- **Dresden, Frankfurt am Main and München**, through configuration only. München declares no river level: no federal waterway runs through it.
+
+### Changed
+
+- Each upstream document is requested once per build and shared between bindings; UBA's own cache is gone.
+
 ## [0.2.0] – 2026-12-06
 
 Weather in full: warnings, precipitation and the first cross-domain rule, plus a one-command local demo and the twin in the API.

@@ -1,0 +1,75 @@
+schema_version: "1"
+id: muenchen
+name: München
+country_code: DE
+timezone: Europe/Berlin
+# Search envelope for source discovery, not an administrative boundary.
+area:
+  south: 48.061
+  west: 11.36
+  north: 48.248
+  east: 11.723
+  # Only few DWD stations lie inside the city; nearby ones are searched in a 15 km ring
+  # and always reported as surroundings, never as the city.
+  surroundings_km: 15
+# Added with configuration only: nationwide sources discover their entities in the area.
+capabilities:
+  - id: weather
+    support: configured
+    notes: DWD stations inside the city area are discovered from the national inventory.
+  - id: river_level
+    support: unknown
+    notes: No federal waterway runs through the city; gauges on the Isar are operated by Bavaria and are not integrated.
+  - id: air_quality
+    support: configured
+    notes: Active UBA monitoring stations inside the city area are discovered from the national station list; the hourly index is taken as UBA publishes it.
+  - id: weather_warnings
+    support: configured
+    notes: DWD warnings for the county-level warn cells that contain sample points of the city area.
+  - id: precipitation
+    support: configured
+    notes: DWD CDC 10-minute precipitation of every recently active rain gauge in the city area.
+sources:
+  - id: dwd_open_data
+    provider: Deutscher Wetterdienst
+    domain: weather
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [weather, precipitation]
+    endpoint: https://opendata.dwd.de/
+    update_frequency: hourly
+    license:
+      identifier: CC BY 4.0
+      terms_url: https://www.dwd.de/DE/leistungen/opendata/hilfe.html
+      redistribution: permitted
+      notes: Attribution and notice requirements apply to DWD CDC data.
+  - id: uba_air_data
+    provider: Umweltbundesamt (Messnetze der Länder und des Bundes)
+    domain: environment
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [air_quality]
+    endpoint: https://luftdaten.umweltbundesamt.de/api/air-data/v3/
+    update_frequency: hourly
+    license:
+      terms_url: https://luftdaten.umweltbundesamt.de/en/node/3
+      redistribution: unknown
+      notes: >-
+        UBA asks for the attribution "Umweltbundesamt mit Daten der Messnetze der Länder und des
+        Bundes". Current-year values are preliminary and are replaced by quality-assured values later.
+  - id: dwd_warnings
+    provider: Deutscher Wetterdienst (GeoServer)
+    domain: weather
+    protocol: wfs
+    status: verified
+    authority: authoritative
+    capabilities: [weather_warnings]
+    endpoint: https://maps.dwd.de/geoserver/dwd/ows
+    update_frequency: event-driven
+    license:
+      identifier: CC BY 4.0
+      terms_url: https://www.dwd.de/DE/leistungen/opendata/hilfe.html
+      redistribution: permitted
+      notes: Attribution and notice requirements of DWD open data apply. Warnings are official only as published by DWD.
