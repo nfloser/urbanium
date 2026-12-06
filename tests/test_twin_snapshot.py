@@ -298,3 +298,63 @@ def test_layers_keep_network_level_figures_as_a_summary() -> None:
     assert transit.summary["named_stops_in_area"] == "2"
     weather = next(layer for layer in twin.layers if layer.capability_id == "weather")
     assert weather.summary == {}
+
+
+def test_air_quality_layer_shows_the_index_with_its_pollutants_as_companions() -> None:
+    twin = snapshot("berlin")
+
+    layer = next(item for item in twin.layers if item.capability_id == "air_quality")
+    assert (layer.source_id, layer.quantity_id) == ("uba_air_data", "air_quality_index")
+    assert layer.entity_count == 3 and layer.availability == "available"
+    mitte = next(e for e in twin.entities if e.entity_id == "uba_debe901")
+    assert mitte.latest is not None
+    assert (mitte.latest.value, mitte.latest.unit) == ("2", "class")
+    assert [value for _, value in mitte.series] == ["2", "2"]
+    assert {c.quantity_id: c.value for c in mitte.companions} == {
+        "no2": "52",
+        "o3": "10",
+        "pm10": "26",
+        "pm2_5": "15",
+    }
+    # the companions belong to the same hour as the index
+    assert {c.observed_at for c in mitte.companions} == {mitte.latest.observed_at}
+    # every other layer keeps its single quantity
+    gauge = next(e for e in twin.entities if e.entity_type == "river_gauge")
+    assert gauge.companions == []
+
+
+def test_air_quality_overview_judges_stations_at_one_shared_hour() -> None:
+    twin = snapshot("berlin")
+    run = next(item for item in twin.agents if item.component_id == "air_quality_overview").run
+
+    assert run is not None and run.status.value == "available"
+    payload = run.outputs[0].payload
+    assert isinstance(payload, dict)
+    # 08:00 UTC has three stations with an index, 09:00 UTC only two
+    assert payload["observed_at"] == "2026-11-23T08:00:00Z"
+    assert payload["station_count"] == 3
+    assert payload["counts"] == {
+        "very_good": 1,
+        "good": 1,
+        "moderate": 1,
+        "poor": 0,
+        "very_poor": 0,
+    }
+    assert payload["worst_class"] == "moderate"
+    assert payload["worst"] == ["berlin:air_quality_station:uba_debe901"]
+    assert payload["not_aligned"] == []
+    assert payload["no2_by_station_type"] == [
+        {"station_type": "Hintergrund", "stations": 2, "mean": "19.0"},
+        {"station_type": "Verkehr", "stations": 1, "mean": "48.0"},
+    ]
+
+
+def test_air_quality_outage_leaves_the_overview_unanswered() -> None:
+    twin = snapshot("berlin", upstream(broken={"/airquality/"}))
+
+    layer = next(item for item in twin.layers if item.capability_id == "air_quality")
+    assert layer.availability == "unavailable"
+    run = next(item for item in twin.agents if item.component_id == "air_quality_overview").run
+    assert run is not None and run.status.value == "unavailable"
+    assert [problem.code for problem in run.problems] == ["air_quality_unavailable"]
+    assert all(e.latest is None for e in twin.entities if e.capability_id == "air_quality")

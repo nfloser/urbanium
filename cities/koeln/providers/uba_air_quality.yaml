@@ -1,0 +1,7 @@
+schema_version: "1"
+city_id: koeln
+source_id: uba_air_data
+# UBA publishes the hourly index with a delay of one to two hours.
+freshness_minutes: 180
+history_hours: 12
+max_stations: 40

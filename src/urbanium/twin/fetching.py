@@ -18,6 +18,7 @@ from urbanium.providers.dwd.air_temperature import DWD_NOW_BASE_URL, fetch_archi
 from urbanium.providers.dwd.discovery import DWD_NOW_STATION_LIST_URL
 from urbanium.providers.dwd.station_location import DWD_STATION_LIST_URL, fetch_station_inventory
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL, fetch_json_bytes
+from urbanium.providers.uba.air_quality import UBA_BASE_URL, fetch_uba_json
 from urbanium.providers.vbb.alert_stops import fetch_gtfs_zip
 from urbanium.providers.vbb.gtfs_rt import _fetch_bytes as fetch_vbb_feed
 
@@ -38,6 +39,8 @@ def live_fetch(url: str, timeout: float) -> bytes:
         return fetch_archive(url, timeout)
     if url.startswith(f"{PEGELONLINE_BASE_URL}/"):
         return fetch_json_bytes(url, timeout)
+    if url.startswith(f"{UBA_BASE_URL}/"):
+        return fetch_uba_json(url, timeout)
     if url.startswith(VBB_RT_PREFIX):
         return fetch_vbb_feed(url, timeout)
     if url.startswith(VBB_STATIC_PREFIX):

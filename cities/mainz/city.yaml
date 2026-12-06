@@ -25,6 +25,9 @@ capabilities:
   - id: open_data_catalog
     support: candidate
     notes: Mainz is modernizing its WebGIS/geodata platform during 2026; API contracts remain to be verified.
+  - id: air_quality
+    support: configured
+    notes: Active UBA monitoring stations inside the city area are discovered from the national station list; the hourly index is taken as UBA publishes it.
 sources:
   - id: dwd_open_data
     provider: Deutscher Wetterdienst
@@ -66,3 +69,18 @@ sources:
     license:
       redistribution: unknown
       notes: Candidate integration; API and dataset-specific terms require verification after the 2026 relaunch.
+  - id: uba_air_data
+    provider: Umweltbundesamt (Messnetze der Länder und des Bundes)
+    domain: environment
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [air_quality]
+    endpoint: https://luftdaten.umweltbundesamt.de/api/air-data/v3/
+    update_frequency: hourly
+    license:
+      terms_url: https://luftdaten.umweltbundesamt.de/en/node/3
+      redistribution: unknown
+      notes: >-
+        UBA asks for the attribution "Umweltbundesamt mit Daten der Messnetze der Länder und des
+        Bundes". Current-year values are preliminary and are replaced by quality-assured values later.
