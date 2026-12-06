@@ -1,9 +1,14 @@
-"""`urbanium-twin build`: write static twin snapshots for every city with an area."""
+"""`urbanium-twin`: build static twin snapshots, or build and serve the Twin Explorer locally."""
 
 import argparse
+import shutil
 import sys
-from collections.abc import Sequence
+import threading
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from urbanium.registry import CityRegistry
@@ -19,16 +24,26 @@ from urbanium.twin.snapshot import (
 )
 
 
+@dataclass(frozen=True)
+class BuildOptions:
+    cities: Path
+    out: Path
+    only: tuple[str, ...] = ()
+    cache: Path | None = None
+    history: Path | None = None
+    previous: Path | None = None
+    record: Path | None = None
+    replay: Path | None = None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="urbanium-twin", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+
     build = commands.add_parser("build", help="build snapshots, an index and Turtle files")
-    build.add_argument("--cities", type=Path, default=Path("cities"))
+    _common(build)
     build.add_argument("--out", type=Path, required=True)
     build.add_argument("--only", action="append", default=[], help="limit to these city ids")
-    build.add_argument(
-        "--cache", type=Path, help="keep large, slowly changing inputs (static GTFS) here"
-    )
     build.add_argument(
         "--history",
         type=Path,
@@ -42,12 +57,67 @@ def main(argv: Sequence[str] | None = None) -> int:
     source = build.add_mutually_exclusive_group()
     source.add_argument("--record", type=Path, help="fetch live and keep every response here")
     source.add_argument("--replay", type=Path, help="serve responses from a recording")
+
+    serve = commands.add_parser(
+        "serve", help="build snapshots and serve the Twin Explorer, refreshing in the background"
+    )
+    _common(serve)
+    serve.add_argument(
+        "--explorer", type=Path, default=Path("demo/explorer"), help="Twin Explorer files"
+    )
+    serve.add_argument(
+        "--site", type=Path, default=Path(".urbanium-site"), help="where the served site is kept"
+    )
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument(
+        "--refresh-minutes",
+        type=float,
+        default=30.0,
+        help="rebuild from live sources this often (ignored with --replay)",
+    )
+    serve.add_argument("--replay", type=Path, help="serve a recording instead of live sources")
     args = parser.parse_args(argv)
+
+    registry = CityRegistry.from_directory(args.cities)
+    if args.command == "build":
+        unknown = set(args.only) - {city.id for city in registry.cities}
+        if unknown:
+            parser.error(f"unknown city id(s): {', '.join(sorted(unknown))}")
+        build_site(
+            BuildOptions(
+                cities=args.cities,
+                out=args.out,
+                only=tuple(args.only),
+                cache=args.cache,
+                history=args.history,
+                previous=args.previous,
+                record=args.record,
+                replay=args.replay,
+            ),
+            registry,
+        )
+        return 0
+    if not (args.explorer / "index.html").is_file():
+        parser.error(f"no Twin Explorer at {args.explorer} (run from the repository root)")
+    return serve_site(args, registry)
+
+
+def _common(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--cities", type=Path, default=Path("cities"))
+    parser.add_argument(
+        "--cache", type=Path, help="keep large, slowly changing inputs (static GTFS) here"
+    )
+
+
+def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapshot]:
+    """Build every selected city with an area into `options.out`, plus the index."""
 
     fetcher: FetchBytes
     recorder: RecordingFetcher | None = None
-    if args.replay:
-        replay = ReplayFetcher(args.replay)
+    clock: Callable[[], datetime]
+    if options.replay:
+        replay = ReplayFetcher(options.replay)
         fetcher = replay
         recorded_at = replay.manifest.recorded_at
 
@@ -57,8 +127,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         mode = DataMode.SYNTHETIC if replay.manifest.synthetic else DataMode.REPLAY
     else:
         fetcher = live_fetch
-        if args.record:
-            recorder = RecordingFetcher(live_fetch, args.record)
+        if options.record:
+            recorder = RecordingFetcher(live_fetch, options.record)
             fetcher = recorder
 
         def clock() -> datetime:
@@ -66,30 +136,25 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         mode = DataMode.LIVE
 
-    registry = CityRegistry.from_directory(args.cities)
-    selected = [city for city in registry.cities if not args.only or city.id in args.only]
-    unknown = set(args.only) - {city.id for city in registry.cities}
-    if unknown:
-        parser.error(f"unknown city id(s): {', '.join(sorted(unknown))}")
-
-    args.out.mkdir(parents=True, exist_ok=True)
+    selected = [city for city in registry.cities if not options.only or city.id in options.only]
+    options.out.mkdir(parents=True, exist_ok=True)
     snapshots: list[TwinSnapshot] = []
     for city in selected:
         if city.area is None:
             print(f"skip {city.id}: no area declared", file=sys.stderr)
             continue
         bindings = area_bindings(
-            args.cities / city.id, fetcher=fetcher, clock=clock, cache_dir=args.cache
+            options.cities / city.id, fetcher=fetcher, clock=clock, cache_dir=options.cache
         )
-        previous = load_previous(args.previous, city.id) if args.previous else None
+        previous = load_previous(options.previous, city.id) if options.previous else None
         twin = build_city_snapshot(city, bindings, clock=clock, data_mode=mode, previous=previous)
-        if args.history:
-            added = append_history(args.history, twin)
-            twin = attach_history(twin, daily_stats(args.history, twin))
+        if options.history:
+            added = append_history(options.history, twin)
+            twin = attach_history(twin, daily_stats(options.history, twin))
             print(f"{city.id}: archived {added} hourly values", file=sys.stderr)
         snapshots.append(twin)
-        (args.out / f"{city.id}.json").write_text(twin.model_dump_json(), encoding="utf-8")
-        (args.out / f"{city.id}.ttl").write_text(
+        (options.out / f"{city.id}.json").write_text(twin.model_dump_json(), encoding="utf-8")
+        (options.out / f"{city.id}.ttl").write_text(
             project_snapshot(twin).serialize(format="turtle"), encoding="utf-8"
         )
         summary = ", ".join(
@@ -104,9 +169,85 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  {layer.capability_id}: {layer.error}", file=sys.stderr)
 
     index = build_index(snapshots, generated_at=clock(), data_mode=mode)
-    (args.out / "index.json").write_text(index.model_dump_json(indent=2), encoding="utf-8")
+    (options.out / "index.json").write_text(index.model_dump_json(indent=2), encoding="utf-8")
     if recorder is not None:
         recorder.write_manifest(index.generated_at)
+    return snapshots
+
+
+def refresh_site(site: Path, options: BuildOptions, registry: CityRegistry) -> None:
+    """Build into a fresh directory and swap it in, so readers never see half a build.
+
+    The previous data doubles as last known values; the archive lives beside it.
+    """
+
+    data = site / "data"
+    staging = site / "data.next"
+    retired = site / "data.old"
+    shutil.rmtree(staging, ignore_errors=True)
+    build_site(
+        BuildOptions(
+            cities=options.cities,
+            out=staging,
+            cache=options.cache,
+            history=options.history,
+            previous=data if data.is_dir() else None,
+            replay=options.replay,
+        ),
+        registry,
+    )
+    shutil.rmtree(retired, ignore_errors=True)
+    if data.exists():
+        data.rename(retired)
+    staging.rename(data)
+    shutil.rmtree(retired, ignore_errors=True)
+
+
+class _QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - stdlib API
+        return
+
+
+def serve_site(args: argparse.Namespace, registry: CityRegistry) -> int:
+    site: Path = args.site
+    site.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(args.explorer, site, dirs_exist_ok=True, ignore=shutil.ignore_patterns("data"))
+    options = BuildOptions(
+        cities=args.cities,
+        out=site / "data",
+        cache=args.cache or site / ".cache",
+        # Only live values enter the archive, so replays never mix into real history.
+        history=None if args.replay else site / ".history",
+        replay=args.replay,
+    )
+    source = "the recording" if args.replay else "live sources"
+    print(f"Building the twin from {source}; the first live build takes a few minutes.")
+    refresh_site(site, options, registry)
+
+    server = ThreadingHTTPServer(
+        (args.host, args.port), partial(_QuietHandler, directory=str(site))
+    )
+    stop = threading.Event()
+    if not args.replay and args.refresh_minutes > 0:
+
+        def refresh() -> None:
+            while not stop.wait(args.refresh_minutes * 60):
+                try:
+                    refresh_site(site, options, registry)
+                    print(f"Refreshed at {datetime.now().astimezone():%H:%M}.")
+                except Exception as exc:  # noqa: BLE001 - keep serving the last good build
+                    print(f"Refresh failed, keeping the last build: {exc}", file=sys.stderr)
+
+        threading.Thread(target=refresh, daemon=True).start()
+
+    print(f"Twin Explorer: http://{args.host}:{server.server_port}/  (Ctrl+C to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        stop.set()
+        server.server_close()
     return 0
 
 

@@ -19,3 +19,4 @@ venv/
 
 # Twin snapshots are build output, never committed data.
 demo/explorer/data/
+.urbanium-site/

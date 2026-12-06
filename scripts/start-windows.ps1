@@ -1,3 +1,7 @@
+param(
+    # Start the machine API (http://127.0.0.1:8000/api/v1/docs) instead of the Twin Explorer.
+    [switch]$Api
+)
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
@@ -12,9 +16,14 @@ $python = Join-Path $PWD '.venv/Scripts/python.exe'
 & $python -m pip install .
 if ($LASTEXITCODE -ne 0) { throw 'Urbanium installation failed.' }
 
-$env:URBANIUM_HOST = '127.0.0.1'
-$env:URBANIUM_PORT = '8000'
-$env:URBANIUM_CITIES = Join-Path $PWD 'cities'
-Write-Host 'Open http://127.0.0.1:8000/ once the server is running. Press Ctrl+C to stop.'
-& $python -m urbanium.api
+if ($Api) {
+    $env:URBANIUM_HOST = '127.0.0.1'
+    $env:URBANIUM_PORT = '8000'
+    $env:URBANIUM_CITIES = Join-Path $PWD 'cities'
+    Write-Host 'Open http://127.0.0.1:8000/api/v1/docs once the server is running. Press Ctrl+C to stop.'
+    & $python -m urbanium.api
+} else {
+    Write-Host 'Building the twin from live sources, then serving the Twin Explorer on http://127.0.0.1:8000/'
+    & $python -m urbanium.twin serve --port 8000
+}
 exit $LASTEXITCODE
