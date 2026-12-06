@@ -93,7 +93,7 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         page.goto(site + "?city=berlin")
 
         page.wait_for_selector(".mk")
-        assert "Beispieldaten" in page.inner_text("#notice")
+        assert "Example data" in page.inner_text("#notice")
         # The plain test server has no byte ranges and no extract: CARTO fallback.
         page.wait_for_function("document.getElementById('map').dataset.basemap === 'carto'")
         # The map frames the discovered entities: they span most of its width.
@@ -116,46 +116,46 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert page.locator(".mk-warn [data-entity]").count() == 1
         assert page.locator(".mk-rain [data-entity]").count() == 6
         assert page.locator(".mk-bike [data-entity]").count() == 24
-        assert "Niederschlag in der letzten Stunde" in page.inner_text("#insights")
-        assert "Steigende Pegel und Regen in der Nähe" in page.inner_text("#insights")
-        assert "1 Warngebiet des DWD, 1 mit aktiver Warnung" in page.inner_text("#layers")
-        assert "Die 6 Stationen mit der größten mittleren Verspätung" in page.inner_text("#layers")
-        assert "Luftqualität" in page.inner_text("#layers")
-        assert "(3 Meldungen im Feed)" in page.inner_text("#layers")
+        assert "Precipitation in the last hour" in page.inner_text("#insights")
+        assert "Rising gauges and rain nearby" in page.inner_text("#insights")
+        assert "1 DWD warning area, 1 with an active warning" in page.inner_text("#layers")
+        assert "The 6 stations with the largest median delay" in page.inner_text("#layers")
+        assert "Air quality" in page.inner_text("#layers")
+        assert "(3 alerts in the feed)" in page.inner_text("#layers")
         situation = page.inner_text(".situation")
-        assert "Gerade jetzt" in situation.title() or "GERADE JETZT" in situation
-        assert "Glätte (Wetterwarnung, DWD)" in situation
-        assert "Abfahrten im Median" in situation
+        assert "right now" in situation.lower()
+        assert "Glätte (weather warning, DWD)" in situation
+        assert "late at the median" in situation
         insights = page.inner_text("#insights")
-        assert "Hochwasser und Störungsmeldungen" in insights
+        assert "High water and service alerts" in insights
         assert "Beispielhaltestelle Mühlendamm" in insights
-        assert "Temperaturunterschied" in page.inner_text("#insights")
-        assert "Luftqualität im Stadtgebiet" in insights
-        assert "Verkehrsstationen im Mittel" in insights
+        assert "Temperature spread" in page.inner_text("#insights")
+        assert "Air quality in the city" in insights
+        assert "traffic stations on average" in insights
         page.locator(".mk-air .sym").first.click()
         detail = page.inner_text("#detail")
-        assert "Luftmessstation" in detail
-        assert "Stickstoffdioxid (NO₂)" in detail
+        assert "Air quality station" in detail
+        assert "Nitrogen dioxide (NO₂)" in detail
         assert "Umweltbundesamt" in detail
         page.locator(".mk-delay .sym").first.click()
         detail = page.inner_text("#detail")
-        assert "Station mit aktuellen Abfahrten" in detail
-        assert "Anteil mindestens 5 Minuten verspätet" in detail
+        assert "Station with current departures" in detail
+        assert "Share at least 5 minutes late" in detail
         page.locator(".mk-warn .sym").first.click()
         detail = page.inner_text("#detail")
-        assert "Warngebiet des DWD" in detail
+        assert "DWD warning area" in detail
         assert "Glätte" in detail
-        assert "kein Messort" in detail
+        assert "not a measuring site" in detail
 
         page.locator(".leaflet-marker-icon").first.focus()
         page.keyboard.press("Enter")
         assert page.locator("#detail h2").inner_text()
-        assert "Herkunft" in page.inner_text("#detail")
+        assert "Provenance" in page.inner_text("#detail")
         assert not re.search(r"\bnull\b", page.inner_text("#detail"))
         assert page.evaluate("document.activeElement.classList.contains('mk-host')")
         assert page.locator(".mk.selected").count() == 1
-        page.get_by_role("button", name="30 Tage").click()
-        assert "Tagesspanne" in page.inner_text("#detail")
+        page.get_by_role("button", name="30 days").click()
+        assert "Daily range" in page.inner_text("#detail")
         overlapping = page.evaluate(
             """() => {
               const r = [...document.querySelectorAll('.mk:not(.muted)')]
@@ -178,7 +178,7 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         page.wait_for_selector(".matrix")
         assert "Köln" in page.inner_text(".matrix")
         with page.expect_download() as download_info:
-            page.get_by_role("button", name="Vergleich als JSON speichern").click()
+            page.get_by_role("button", name="Save comparison as JSON").click()
         exported = json.loads(Path(download_info.value.path()).read_text(encoding="utf-8"))
         assert exported["schema_id"] == "urbanium.city-comparison/1"
         assert exported["data_mode"] == "synthetic"
@@ -192,8 +192,8 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         # Mainz reaches three stations only with its surroundings, and says so.
         page.wait_for_selector(".mk.ring")
         insights = page.inner_text("#insights")
-        assert "Stadt und Umland" in insights
-        assert "davon 2 im Umland" in insights
+        assert "city and its surroundings" in insights
+        assert "2 of them in the surroundings" in insights
 
         assert not errors
         browser.close()

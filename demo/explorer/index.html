@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Urbanium Twin Explorer</title>
-<meta name="description" content="Stadtzwilling aus offenen Daten: Wetterstationen, Pegel, Beziehungen und abgeleitetes Wissen mit Herkunft.">
+<meta name="description" content="A city twin from open data: weather stations, gauges, relationships and derived knowledge, each with its provenance.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%2315263a%22/%3E%3Ccircle cx=%225.5%22 cy=%2210%22 r=%222.5%22 fill=%22%23e8edee%22/%3E%3Crect x=%229%22 y=%223%22 width=%224%22 height=%224%22 transform=%22rotate(45 11 5)%22 fill=%22%231f6fb2%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
@@ -13,25 +13,25 @@
 <div class="app" id="app">
   <header class="bar">
     <a class="wordmark" href="./" aria-label="Urbanium Twin Explorer">Urbanium</a>
-    <nav class="cities" id="cities" aria-label="Stadt wählen"></nav>
-    <nav class="views" aria-label="Ansicht">
-      <button type="button" data-view="map" aria-pressed="true">Karte</button>
-      <button type="button" data-view="graph" aria-pressed="false">Wissensgraph</button>
-      <button type="button" data-view="compare" aria-pressed="false">Städte</button>
+    <nav class="cities" id="cities" aria-label="Choose a city"></nav>
+    <nav class="views" aria-label="View">
+      <button type="button" data-view="map" aria-pressed="true">Map</button>
+      <button type="button" data-view="graph" aria-pressed="false">Knowledge graph</button>
+      <button type="button" data-view="compare" aria-pressed="false">Cities</button>
     </nav>
     <p class="stamp" id="stamp" role="status"></p>
   </header>
 
   <div class="notice" id="notice" hidden></div>
 
-  <aside class="rail" aria-label="Ebenen und Erkenntnisse">
+  <aside class="rail" aria-label="Layers and findings">
     <section class="rail-block" aria-labelledby="layers-title">
-      <h2 id="layers-title">Ebenen</h2>
+      <h2 id="layers-title">Layers</h2>
       <ul class="layers" id="layers"></ul>
     </section>
     <section class="rail-block insights" aria-labelledby="insights-title">
-      <h2 id="insights-title">Erkenntnisse</h2>
-      <p class="hint">Von Agenten aus den Messdaten berechnet. Ocker markiert abgeleitetes Wissen.</p>
+      <h2 id="insights-title">Findings</h2>
+      <p class="hint">Calculated by agents from the measurements. Ochre marks derived knowledge.</p>
       <div id="insights"></div>
     </section>
     <footer class="credits" id="credits"></footer>
@@ -39,22 +39,22 @@
 
   <main class="stage" id="stage">
     <div class="view view-map" id="view-map">
-      <div id="map" class="map" role="region" aria-label="Karte der Messstellen"></div>
+      <div id="map" class="map" role="region" aria-label="Map of measuring sites"></div>
       <div class="legend" id="legend" aria-hidden="true"></div>
     </div>
     <div class="view view-graph" id="view-graph" hidden>
       <div class="graph-head">
-        <p>Jede Linie ist eine Aussage mit Herkunft. Blau stammt direkt aus der Quelle, Ocker wurde abgeleitet.</p>
-        <a id="turtle-link" class="quiet-link" href="#" download>Graph als Turtle laden</a>
+        <p>Every line is a statement with provenance. Blue comes straight from the source, ochre was derived.</p>
+        <a id="turtle-link" class="quiet-link" href="#" download>Download graph as Turtle</a>
       </div>
-      <svg id="graph" class="graph" role="group" aria-label="Wissensgraph der Stadt"></svg>
+      <svg id="graph" class="graph" role="group" aria-label="Knowledge graph of the city"></svg>
     </div>
     <div class="view view-compare" id="view-compare" hidden></div>
   </main>
 
-  <aside class="detail" id="detail" aria-label="Details zur Auswahl" aria-live="polite"></aside>
+  <aside class="detail" id="detail" aria-label="Details of the selection" aria-live="polite"></aside>
 </div>
-<noscript>Der Twin Explorer braucht JavaScript.</noscript>
+<noscript>The Twin Explorer needs JavaScript.</noscript>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/protomaps-leaflet/protomaps-leaflet.js"></script>
 <script src="app.js"></script>

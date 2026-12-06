@@ -109,7 +109,7 @@ def test_runtime_serves_dashboard_without_adding_an_api_operation() -> None:
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert "Stadtmonitor" in response.text
+    assert "City monitor" in response.text
     assert "./api/v1/cities" in response.text
     assert "/" not in api.get("/api/v1/openapi.json").json()["paths"]
 

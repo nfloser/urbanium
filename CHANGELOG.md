@@ -15,6 +15,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Changed
 
+- **English throughout**: the Twin Explorer and the API dashboard now speak English (UI text, number and time formats); source data such as DWD event names stays as published.
 - Each upstream document is requested once per build and shared between bindings; UBA's own cache is gone.
 - DWD warn cells are reused from the build cache for up to seven days (63 fewer requests per build for seven cities); warnings stay fresh.
 

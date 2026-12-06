@@ -6,151 +6,151 @@ const INDEX_SCHEMA = "urbanium.twin-index/1";
 const DATA = "data/";
 
 const QUANTITY = {
-  air_temperature: { label: "Lufttemperatur", unit: "°C", short: "°" },
-  water_level: { label: "Wasserstand", unit: "cm", short: " cm" },
-  alert_mentions: { label: "Nennung in Störungsmeldungen", unit: "", short: "" },
-  air_quality_index: { label: "Luftqualitätsindex des UBA", unit: "", short: "" },
-  no2: { label: "Stickstoffdioxid (NO₂)", unit: "µg/m³", short: " µg/m³" },
-  pm10: { label: "Feinstaub PM10", unit: "µg/m³", short: " µg/m³" },
-  pm2_5: { label: "Feinstaub PM2,5", unit: "µg/m³", short: " µg/m³" },
-  o3: { label: "Ozon (O₃)", unit: "µg/m³", short: " µg/m³" },
-  so2: { label: "Schwefeldioxid (SO₂)", unit: "µg/m³", short: " µg/m³" },
-  median_departure_delay: { label: "Mittlere Verspätung der Abfahrten (Median)", unit: "min", short: " min" },
-  departures: { label: "Abfahrten mit Verspätungsangabe", unit: "", short: "" },
-  max_departure_delay: { label: "Größte Verspätung", unit: "min", short: " min" },
-  late_departure_share: { label: "Anteil mindestens 5 Minuten verspätet", unit: "%", short: " %" },
-  warning_level: { label: "Höchste aktive Warnstufe des DWD", unit: "", short: "" },
-  precipitation: { label: "Niederschlag in 10 Minuten", unit: "mm", short: " mm" },
-  bikes_available: { label: "Freie Leihräder", unit: "Räder", short: "" },
-  docks_available: { label: "Freie Stellplätze", unit: "", short: "" },
-  not_renting: { label: "Verleih an dieser Station ausgesetzt", unit: "", short: "" },
-  active_warnings: { label: "Aktive Warnungen", unit: "", short: "" },
-  expected_warnings: { label: "Vorabinformationen", unit: "", short: "" },
+  air_temperature: { label: "Air temperature", unit: "°C", short: "°" },
+  water_level: { label: "Water level", unit: "cm", short: " cm" },
+  alert_mentions: { label: "Named in service alerts", unit: "", short: "" },
+  air_quality_index: { label: "UBA air quality index", unit: "", short: "" },
+  no2: { label: "Nitrogen dioxide (NO₂)", unit: "µg/m³", short: " µg/m³" },
+  pm10: { label: "Particulate matter PM10", unit: "µg/m³", short: " µg/m³" },
+  pm2_5: { label: "Particulate matter PM2.5", unit: "µg/m³", short: " µg/m³" },
+  o3: { label: "Ozone (O₃)", unit: "µg/m³", short: " µg/m³" },
+  so2: { label: "Sulphur dioxide (SO₂)", unit: "µg/m³", short: " µg/m³" },
+  median_departure_delay: { label: "Median departure delay", unit: "min", short: " min" },
+  departures: { label: "Departures with a published delay", unit: "", short: "" },
+  max_departure_delay: { label: "Largest delay", unit: "min", short: " min" },
+  late_departure_share: { label: "Share at least 5 minutes late", unit: "%", short: " %" },
+  warning_level: { label: "Highest active DWD warning level", unit: "", short: "" },
+  precipitation: { label: "Precipitation in 10 minutes", unit: "mm", short: " mm" },
+  bikes_available: { label: "Bikes available", unit: "bikes", short: "" },
+  docks_available: { label: "Free docks", unit: "", short: "" },
+  not_renting: { label: "Rental suspended at this station", unit: "", short: "" },
+  active_warnings: { label: "Active warnings", unit: "", short: "" },
+  expected_warnings: { label: "Pre-announcements", unit: "", short: "" },
 };
 /* DWD's four warning levels; 0 = no active warning. Colours are Urbanium's own. */
-const WARN_LEVEL = ["keine Warnung", "Wetterwarnung", "markantes Wetter", "Unwetterwarnung", "extremes Unwetter"];
+const WARN_LEVEL = ["no warning", "weather warning", "marked weather", "severe weather warning", "extreme weather"];
 const WARN_COLOR = ["#9aa4ad", "#e8c33a", "#e48a2a", "#c8312b", "#7d1f6e"];
 /* Delay scale in minutes: on time, slightly late, late. */
 const DELAY_RAMP = [[0, [43, 156, 110]], [2, [227, 181, 59]], [5, [217, 101, 59]], [10, [156, 43, 69]]];
 /* UBA's five index classes, 0 = very good. The colours are Urbanium's own sequential scale. */
-const AIR_CLASS = ["sehr gut", "gut", "mäßig", "schlecht", "sehr schlecht"];
+const AIR_CLASS = ["very good", "good", "moderate", "poor", "very poor"];
 const AIR_COLOR = ["#2b9c6e", "#8cc152", "#e3b53b", "#d9653b", "#9c2b45"];
 const LAYER_LABEL = {
-  air_temperature: "Lufttemperatur",
-  water_level: "Wasserstand",
-  alert_mentions: "Haltestellen in Störungsmeldungen",
-  air_quality_index: "Luftqualität",
-  median_departure_delay: "Verspätungen an Stationen",
-  warning_level: "Wetterwarnungen",
-  precipitation: "Niederschlag",
-  bikes_available: "Leihräder",
+  air_temperature: "Air temperature",
+  water_level: "Water level",
+  alert_mentions: "Stops in service alerts",
+  air_quality_index: "Air quality",
+  median_departure_delay: "Delays at stations",
+  warning_level: "Weather warnings",
+  precipitation: "Precipitation",
+  bikes_available: "Bike sharing",
 };
 const CAPABILITY = {
-  weather: "Wetter",
-  river_level: "Wasserstand",
-  realtime_transport: "Nahverkehr in Echtzeit",
-  air_quality: "Luftqualität",
-  transit_delays: "Verspätungen im Nahverkehr",
-  weather_warnings: "Wetterwarnungen",
-  precipitation: "Niederschlag",
-  bike_sharing: "Leihräder",
-  flood_areas: "Überschwemmungsgebiete",
-  open_data_catalog: "Open-Data-Katalog",
+  weather: "Weather",
+  river_level: "Water level",
+  realtime_transport: "Public transport in real time",
+  air_quality: "Air quality",
+  transit_delays: "Public transport delays",
+  weather_warnings: "Weather warnings",
+  precipitation: "Precipitation",
+  bike_sharing: "Bike sharing",
+  flood_areas: "Flood areas",
+  open_data_catalog: "Open data catalogue",
 };
 const ENTITY_KIND = {
-  weather_station: "Wetterstation",
-  river_gauge: "Pegel",
-  transport_stop: "Haltestelle, in Störungsmeldung genannt",
-  air_quality_station: "Luftmessstation",
-  transit_station: "Station mit aktuellen Abfahrten",
-  warn_cell: "Warngebiet des DWD",
-  rain_gauge: "Niederschlagsmesser",
-  bike_station: "Leihradstation",
-  water_body: "Gewässer",
-  flood_area: "Festgesetztes Überschwemmungsgebiet",
-  discovery_area: "Suchgebiet",
+  weather_station: "Weather station",
+  river_gauge: "River gauge",
+  transport_stop: "Stop named in a service alert",
+  air_quality_station: "Air quality station",
+  transit_station: "Station with current departures",
+  warn_cell: "DWD warning area",
+  rain_gauge: "Rain gauge",
+  bike_station: "Bike sharing station",
+  water_body: "Water body",
+  flood_area: "Designated flood area",
+  discovery_area: "Search area",
 };
 const SUPPORT = {
-  configured: "konfiguriert",
-  candidate: "wird geprüft",
-  unknown: "ungeklärt",
-  unavailable: "nicht verfügbar",
+  configured: "configured",
+  candidate: "under review",
+  unknown: "unclear",
+  unavailable: "not available",
 };
-const AVAILABILITY = { available: "liefert Daten", degraded: "liefert teilweise", unavailable: "liefert keine Daten" };
-const FRESHNESS = { fresh: "aktuell", stale: "veraltet", no_data: "keine Daten", last_known: "zuletzt bekannt" };
+const AVAILABILITY = { available: "delivers data", degraded: "delivers partly", unavailable: "delivers no data" };
+const FRESHNESS = { fresh: "current", stale: "stale", no_data: "no data", last_known: "last known" };
 const PREDICATE = {
-  located_in: "liegt im Suchgebiet",
-  located_near: "liegt im Umland von",
-  on_water_body: "misst am Gewässer",
-  nearest_weather_station: "nächste Wetterstation",
-  in_reference_area: "liegt im Gebiet",
-  near_reference_area: "liegt am Rand von",
+  located_in: "lies in the search area",
+  located_near: "lies in the surroundings of",
+  on_water_body: "measures on",
+  nearest_weather_station: "nearest weather station",
+  in_reference_area: "lies in",
+  near_reference_area: "lies at the edge of",
 };
 const INVERSE = {
-  located_in: "enthält",
-  located_near: "hat im Umland",
-  on_water_body: "gemessen von Pegel",
-  nearest_weather_station: "nächster Pegel dazu",
-  in_reference_area: "enthält",
-  near_reference_area: "hat am Rand",
+  located_in: "contains",
+  located_near: "has in its surroundings",
+  on_water_body: "measured by gauge",
+  nearest_weather_station: "nearest gauge to it",
+  in_reference_area: "contains",
+  near_reference_area: "has at its edge",
 };
 const ATTRIBUTE = {
-  station_id: "Stationskennung",
-  elevation_m: "Höhe",
-  state: "Bundesland",
-  inventory_until: "Im Inventar bis",
+  station_id: "Station id",
+  elevation_m: "Elevation",
+  state: "State",
+  inventory_until: "In the inventory until",
   uuid: "PEGELONLINE-UUID",
-  number: "Pegelnummer",
-  water: "Gewässer",
-  agency: "Zuständiges Amt",
-  river_km: "Flusskilometer",
-  gauge_zero_m: "Pegelnullpunkt",
-  stop_id: "Haltestellen-ID",
-  alert_count: "Anzahl Meldungen",
-  alert_ids: "Meldungs-IDs",
-  alert_text: "Meldung",
-  mnw_cm: "Mittleres Niedrigwasser (MNW)",
-  mw_cm: "Mittelwasser (MW)",
-  mhw_cm: "Mittleres Hochwasser (MHW)",
-  station_code: "Stationscode",
-  city: "Ort",
-  network: "Messnetz",
-  setting: "Umgebung",
-  station_type: "Stationsart",
-  street: "Adresse",
-  operator: "Betreiber",
-  capacity: "Stellplätze insgesamt",
-  warncell_id: "Warncell-ID",
-  position: "Kartenposition",
-  warning_events: "Aktive Warnungen",
-  warning_text: "Überschrift",
-  warning_until: "Gültig bis",
-  expected_events: "Vorabinformationen",
+  number: "Gauge number",
+  water: "Water body",
+  agency: "Responsible office",
+  river_km: "River kilometre",
+  gauge_zero_m: "Gauge zero",
+  stop_id: "Stop id",
+  alert_count: "Number of alerts",
+  alert_ids: "Alert ids",
+  alert_text: "Alert",
+  mnw_cm: "Mean low water (MNW)",
+  mw_cm: "Mean water (MW)",
+  mhw_cm: "Mean high water (MHW)",
+  station_code: "Station code",
+  city: "Place",
+  network: "Network",
+  setting: "Setting",
+  station_type: "Station type",
+  street: "Address",
+  operator: "Operator",
+  capacity: "Docks in total",
+  warncell_id: "Warn cell id",
+  position: "Map position",
+  warning_events: "Active warnings",
+  warning_text: "Headline",
+  warning_until: "Valid until",
+  expected_events: "Pre-announcements",
 };
 const PROBLEM = {
-  insufficient_aligned_stations: "Zu wenige Stationen mit gemeinsamem Messzeitpunkt. Für einen fairen Vergleich braucht es mindestens drei.",
-  weather_unavailable: "Die Wetterquelle hat in diesem Lauf keine Daten geliefert.",
-  river_level_unavailable: "Die Pegelquelle hat in diesem Lauf keine Daten geliefert.",
-  trend_not_determinable: "Für einige Pegel fehlt ein Messwert von vor etwa sechs Stunden.",
-  source_degraded: "Die Quelle hat nur teilweise geliefert.",
-  mixed_units: "Die Werte kommen in unterschiedlichen Einheiten.",
-  realtime_transport_unavailable: "Der Nahverkehrs-Feed hat in diesem Lauf keine Daten geliefert.",
-  precipitation_unavailable: "Die Niederschlagsdaten des DWD kamen in diesem Lauf nicht an.",
-  no_complete_hour: "Kein Niederschlagsmesser hat alle sechs Zehn-Minuten-Werte der Stunde geliefert.",
-  air_quality_unavailable: "Die Luftdaten des Umweltbundesamts kamen in diesem Lauf nicht an.",
-  no_index: "Keine Station hat in diesem Lauf einen Index geliefert.",
-  flood_areas_unavailable: "Die Umrisse der Überschwemmungsgebiete kamen in diesem Lauf nicht an.",
-  weather_warnings_unavailable: "Die Warnungen des DWD kamen in diesem Lauf nicht an; nur gemessener Regen zählt.",
-  no_characteristic_values: "Für keinen Pegel dieser Stadt sind die langjährigen Kennwerte MNW, MW und MHW veröffentlicht.",
+  insufficient_aligned_stations: "Too few stations share a measurement time. A fair comparison needs at least three.",
+  weather_unavailable: "The weather source delivered no data in this run.",
+  river_level_unavailable: "The gauge source delivered no data in this run.",
+  trend_not_determinable: "Some gauges have no value from about six hours ago.",
+  source_degraded: "The source delivered only in part.",
+  mixed_units: "The values come in different units.",
+  realtime_transport_unavailable: "The public transport feed delivered no data in this run.",
+  precipitation_unavailable: "DWD precipitation data did not arrive in this run.",
+  no_complete_hour: "No rain gauge delivered all six 10-minute values of the hour.",
+  air_quality_unavailable: "The air data of the German Environment Agency did not arrive in this run.",
+  no_index: "No station delivered an index in this run.",
+  flood_areas_unavailable: "The flood area outlines did not arrive in this run.",
+  weather_warnings_unavailable: "DWD warnings did not arrive in this run; only measured rain counts.",
+  no_characteristic_values: "No gauge in this city has published long-term values MNW, MW and MHW.",
 };
 const LEVEL_CLASS = {
-  above_mhw: "über dem mittleren Hochwasser (MHW)",
-  mw_to_mhw: "zwischen Mittelwasser und mittlerem Hochwasser",
-  mnw_to_mw: "zwischen mittlerem Niedrigwasser und Mittelwasser",
-  below_mnw: "unter dem mittleren Niedrigwasser (MNW)",
-  no_reference: "ohne veröffentlichte Kennwerte",
+  above_mhw: "above mean high water (MHW)",
+  mw_to_mhw: "between mean water and mean high water",
+  mnw_to_mw: "between mean low water and mean water",
+  below_mnw: "below mean low water (MNW)",
+  no_reference: "without published reference values",
 };
-const TREND = { rising: "steigt", falling: "fällt", steady: "gleichbleibend", unknown: "kein Vergleichswert" };
+const TREND = { rising: "rising", falling: "falling", steady: "steady", unknown: "no reference value" };
 const TREND_ARROW = { rising: "▲", falling: "▼", steady: "▶", unknown: "" };
 
 const state = {
@@ -208,7 +208,7 @@ function esc(text) {
 function num(value, digits) {
   const n = Number(value);
   if (!Number.isFinite(n)) return String(value);
-  return n.toLocaleString("de-DE", digits === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return n.toLocaleString("en-GB", digits === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function signed(value) {
@@ -218,7 +218,7 @@ function signed(value) {
 
 function timeFormat(options) {
   const zone = state.twin ? state.twin.city.timezone : "Europe/Berlin";
-  return new Intl.DateTimeFormat("de-DE", { timeZone: zone, ...options });
+  return new Intl.DateTimeFormat("en-GB", { timeZone: zone, ...options });
 }
 const clock = (iso) => timeFormat({ hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const dateTime = (iso) => timeFormat({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -227,7 +227,7 @@ function valueText(entity, withUnit = true) {
   if (!entity.latest) return "–";
   if (entity.latest.quantity_id === "bikes_available") {
     const n = Number(entity.latest.value);
-    return withUnit ? `${n} ${n === 1 ? "Rad" : "Räder"}` : String(n);
+    return withUnit ? `${n} ${n === 1 ? "bike" : "bikes"}` : String(n);
   }
   if (entity.latest.quantity_id === "warning_level") {
     const level = Number(entity.latest.value);
@@ -240,7 +240,7 @@ function valueText(entity, withUnit = true) {
   if (entity.latest.quantity_id === "air_quality_index") return AIR_CLASS[Number(entity.latest.value)] || String(entity.latest.value);
   if (entity.latest.quantity_id === "alert_mentions") {
     const n = Number(entity.latest.value);
-    return withUnit ? `${n} ${n === 1 ? "Meldung" : "Meldungen"}` : String(n);
+    return withUnit ? `${n} ${n === 1 ? "alert" : "alerts"}` : String(n);
   }
   const q = QUANTITY[entity.latest.quantity_id];
   const digits = entity.latest.quantity_id === "air_temperature" ? 1 : entity.latest.quantity_id === "precipitation" ? 1 : 0;
@@ -283,7 +283,7 @@ function airColor(value) {
 /* Pollutant values reported with the index, e.g. "NO₂ 46 · PM10 24 µg/m³". */
 function companionText(entity) {
   const order = ["no2", "pm10", "pm2_5", "o3", "so2"];
-  const short = { no2: "NO₂", pm10: "PM10", pm2_5: "PM2,5", o3: "O₃", so2: "SO₂" };
+  const short = { no2: "NO₂", pm10: "PM10", pm2_5: "PM2.5", o3: "O₃", so2: "SO₂" };
   const items = (entity.companions || []).filter((c) => order.includes(c.quantity_id)).sort((a, b) => order.indexOf(a.quantity_id) - order.indexOf(b.quantity_id));
   return items.length ? items.map((c) => `${short[c.quantity_id]} ${num(c.value, 0)}`).join(" · ") + " µg/m³" : "";
 }
@@ -334,17 +334,17 @@ async function start() {
   try {
     state.index = await fetchJson(DATA + "index.json");
   } catch (error) {
-    showNotice("Die Twin-Daten fehlen. Lokal erzeugen mit: urbanium-twin build --out demo/explorer/data", "error");
+    showNotice("The twin data is missing. Build it locally with: urbanium-twin build --out demo/explorer/data", "error");
     return;
   }
   if (state.index.schema_id !== INDEX_SCHEMA || !state.index.cities.length) {
-    showNotice("Die Twin-Daten haben ein unbekanntes Format oder enthalten keine Stadt.", "error");
+    showNotice("The twin data has an unknown format or contains no city.", "error");
     return;
   }
   if (state.index.data_mode === "synthetic") {
-    showNotice("Beispieldaten: Diese Werte sind erfunden und zeigen nur, wie der Explorer funktioniert. Es sind keine echten Messungen.");
+    showNotice("Example data: these values are made up and only show how the explorer works. They are not real measurements.");
   } else if (state.index.data_mode === "replay") {
-    showNotice("Aufzeichnung: echte Messwerte, aber nicht live. Stand siehe oben rechts.");
+    showNotice("Recording: real measurements, but not live. See the time stamp top right.");
   }
   renderCitySwitch();
   const params = new URLSearchParams(location.search);
@@ -360,11 +360,11 @@ async function loadCity(cityId) {
   try {
     twin = await fetchJson(DATA + encodeURIComponent(cityId) + ".json");
   } catch (error) {
-    showNotice(`Die Daten für diese Stadt konnten nicht geladen werden (${error.message}).`, "error");
+    showNotice(`The data for this city could not be loaded (${error.message}).`, "error");
     return;
   }
   if (twin.schema_id !== SNAPSHOT_SCHEMA) {
-    showNotice("Der Snapshot dieser Stadt hat ein unbekanntes Format.", "error");
+    showNotice("The snapshot of this city has an unknown format.", "error");
     return;
   }
   state.twin = twin;
@@ -375,7 +375,7 @@ async function loadCity(cityId) {
   }
   syncUrl();
   document.title = `${twin.city.name}: Urbanium Twin Explorer`;
-  document.getElementById("stamp").textContent = `Stand ${timeFormat({ day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(twin.generated_at))}`;
+  document.getElementById("stamp").textContent = `As of ${timeFormat({ day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(twin.generated_at))}`;
   document.getElementById("turtle-link").href = DATA + encodeURIComponent(cityId) + ".ttl";
   renderLayers();
   renderInsights();
@@ -432,7 +432,7 @@ function renderLayers() {
     const source = sourceOf(layer.source_id);
     const withData = state.twin.entities.filter((e) => e.capability_id === layer.capability_id && e.latest).length;
     let meta = layer.discovery_status === "unavailable"
-      ? "Suche fehlgeschlagen"
+      ? "Discovery failed"
       : layer.capability_id === "realtime_transport"
         ? transitMeta(layer)
         : layer.capability_id === "bike_sharing"
@@ -442,12 +442,12 @@ function renderLayers() {
           : layer.capability_id === "weather_warnings"
             ? warnMeta(layer)
         : layer.entity_count === 0
-          ? "Keine Messstellen im Suchgebiet gefunden"
-          : `${layer.entity_count} Messstellen gefunden, ${withData} mit Werten`;
+          ? "No measuring sites found in the search area"
+          : `${layer.entity_count} measuring sites found, ${withData} with values`;
     const ring = state.twin.entities.filter((e) => e.capability_id === layer.capability_id && e.in_surroundings).length;
-    if (ring) meta += `, davon ${ring} im Umland`;
+    if (ring) meta += `, ${ring} of them in the surroundings`;
     if (layer.carried_over) {
-      meta += `. ${layer.carried_over} Werte sind zuletzt bekannte Werte (ältester von ${dateTime(layer.carried_over_from)}), weil die Quelle diesmal nichts geliefert hat`;
+      meta += `. ${layer.carried_over} values are last known values (oldest from ${dateTime(layer.carried_over_from)}) because the source delivered nothing this time`;
     }
     const age = sourceAge(layer);
     if (age) meta += `. ${age}`;
@@ -468,10 +468,10 @@ function renderLayers() {
   for (const layer of state.twin.area_layers || []) {
     const source = sourceOf(layer.source_id);
     const meta = layer.availability === "available"
-      ? `${layer.area_count} ${layer.area_count === 1 ? "Gebiet" : "Gebiete"}, vereinfachter Umriss; rechtlich gilt die Karte der Verordnung`
+      ? `${layer.area_count} ${layer.area_count === 1 ? "area" : "areas"}, simplified outline; the ordinance map is the legal boundary`
       : layer.carried_over
-        ? `Quelle diesmal nicht erreichbar; ${layer.carried_over} Umrisse aus einem früheren Stand`
-        : "Quelle diesmal nicht erreichbar";
+        ? `Source not reachable this time; ${layer.carried_over} outlines from an earlier build`
+        : "Source not reachable this time";
     items.push(
       h(
         "li",
@@ -499,7 +499,7 @@ function renderLayers() {
           h("input", { type: "checkbox", checked: state.shown.has(key), onchange: (e) => toggleOverlay(key, e.target.checked) }),
           h("span", { class: "layer-name" }, h("span", { class: "swatch hazard" }), overlay.title),
           h("span", { class: "layer-meta" }, overlay.attribution),
-          overlay.description ? h("span", { class: "layer-meta" }, `Karte der Quelle, nur zur Einordnung: ${overlay.description}`) : null,
+          overlay.description ? h("span", { class: "layer-meta" }, `The source's own map, for context only: ${overlay.description}`) : null,
         ),
       ),
     );
@@ -512,8 +512,8 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has("relations"), onchange: (e) => toggleLayer("relations", e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch rel" }), "Beziehungen"),
-        h("span", { class: "layer-meta" }, "Pegel zur nächsten Wetterstation, abgeleitet"),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch rel" }), "Relationships"),
+        h("span", { class: "layer-meta" }, "Gauge to nearest weather station, derived"),
       ),
     ),
   );
@@ -524,24 +524,24 @@ function renderLayers() {
 function sourceAge(layer) {
   if (layer.freshness !== "stale" || !layer.newest_observation_at) return "";
   const minutes = Math.round((new Date(state.twin.generated_at) - new Date(layer.newest_observation_at)) / 60000);
-  const span = minutes >= 2880 ? `${Math.round(minutes / 1440)} Tagen` : minutes >= 120 ? `${Math.round(minutes / 60)} Stunden` : `${minutes} Minuten`;
-  return `Veraltet: Der neueste Wert der Quelle ist von ${dateTime(layer.newest_observation_at)}, also vor ${span}`;
+  const span = minutes >= 2880 ? `${Math.round(minutes / 1440)} days` : minutes >= 120 ? `${Math.round(minutes / 60)} hours` : `${minutes} minutes`;
+  return `Stale: the source's newest value is from ${dateTime(layer.newest_observation_at)}, ${span} ago`;
 }
 
 function bikeMeta(layer) {
   const s = layer.summary || {};
-  if (s.stations_in_area === undefined) return `${layer.entity_count} Stationen`;
+  if (s.stations_in_area === undefined) return `${layer.entity_count} stations`;
   const shown = Number(s.stations_shown);
   const total = Number(s.stations_in_area);
-  return `${shown < total ? `Die ${shown} Stationen nächst der Mitte von ${total} im Suchgebiet` : `${total} Stationen im Suchgebiet`}, dort ${s.bikes_at_shown_stations} freie Räder`;
+  return `${shown < total ? `The ${shown} stations nearest the centre of ${total} in the search area` : `${total} stations in the search area`}, with ${s.bikes_at_shown_stations} bikes available`;
 }
 
 function warnMeta(layer) {
   const s = layer.summary || {};
   const cells = Number(s.cells_in_area ?? layer.entity_count);
   const warned = Number(s.cells_with_active_warning || 0);
-  if (!cells) return "Kein Warngebiet des DWD deckt das Suchgebiet ab";
-  return `${cells} ${cells === 1 ? "Warngebiet" : "Warngebiete"} des DWD, ${warned ? `${warned} mit aktiver Warnung` : "derzeit ohne aktive Warnung"}`;
+  if (!cells) return "No DWD warning area covers the search area";
+  return `${cells} DWD ${cells === 1 ? "warning area" : "warning areas"}, ${warned ? `${warned} with an active warning` : "currently without an active warning"}`;
 }
 
 function delayMeta(layer) {
@@ -549,12 +549,12 @@ function delayMeta(layer) {
   const total = s.stations_with_departures;
   const parts = [
     layer.entity_count
-      ? `Die ${layer.entity_count} Stationen mit der größten mittleren Verspätung${total !== undefined ? ` von ${total} mit Abfahrten` : ""} in den nächsten 30 Minuten`
-      : "Keine Station mit genug Abfahrten mit Verspätungsangabe",
+      ? `The ${layer.entity_count} stations with the largest median delay${total !== undefined ? ` of ${total} with departures` : ""} in the next 30 minutes`
+      : "No station with enough departures with a published delay",
   ];
-  if (s.network_median_delay !== undefined) parts.push(`im ganzen Gebiet Median ${num(s.network_median_delay, 1)} min, ${num(s.network_late_share)} % mindestens 5 Minuten verspätet`);
+  if (s.network_median_delay !== undefined) parts.push(`across the area median ${num(s.network_median_delay, 1)} min, ${num(s.network_late_share)} % at least 5 minutes late`);
   const canceled = Number(s.canceled_trips || 0);
-  if (canceled) parts.push(`${canceled} ${canceled === 1 ? "Fahrt" : "Fahrten"} im Feed als ausgefallen gemeldet`);
+  if (canceled) parts.push(`${canceled} ${canceled === 1 ? "trip" : "trips"} reported as cancelled in the feed`);
   return parts.join("; ");
 }
 
@@ -562,38 +562,38 @@ function transitMeta(layer) {
   const alerts = layer.summary ? layer.summary.active_service_alerts : undefined;
   if (layer.entity_count === 0) {
     return alerts !== undefined
-      ? `Der Feed enthält gerade ${alerts} Meldungen; keine nennt eine Haltestelle im Suchgebiet (sie beziehen sich etwa auf Linien oder Fahrten)`
-      : "Keine Haltestelle im Suchgebiet wird gerade in einer Meldung genannt";
+      ? `The feed currently carries ${alerts} alerts; none names a stop in the search area (they refer to lines or trips, for example)`
+      : "No stop in the search area is currently named in an alert";
   }
-  return `${layer.entity_count} Haltestellen im Suchgebiet in aktuellen Meldungen genannt${alerts !== undefined ? ` (${alerts} Meldungen im Feed)` : ""}`;
+  return `${layer.entity_count} stops in the search area named in current alerts${alerts !== undefined ? ` (${alerts} alerts in the feed)` : ""}`;
 }
 
 /* Known provider diagnostics in plain German; anything else is shown as sent. */
 function sourceNote(message) {
   const unresolved = /(\d+) of (\d+) alert stop ids are not in the static GTFS inventory/.exec(message);
-  if (unresolved) return `${unresolved[1]} von ${unresolved[2]} in Meldungen genannten Haltestellen-IDs fehlen im Fahrplandatensatz und erscheinen nicht auf der Karte`;
+  if (unresolved) return `${unresolved[1]} of ${unresolved[2]} stop ids named in alerts are missing from the timetable data and do not appear on the map`;
   const gauges = /(\d+) of (\d+) gauges returned no water levels/.exec(message);
-  if (gauges) return `${gauges[1]} von ${gauges[2]} Pegeln haben diesmal keine Werte geliefert`;
+  if (gauges) return `${gauges[1]} of ${gauges[2]} gauges delivered no values this time`;
   const cellsFailed = /(\d+) warn cell\(s\) could not be read/.exec(message);
-  if (cellsFailed) return `${cellsFailed[1]} Warngebiete konnten nicht gelesen werden`;
+  if (cellsFailed) return `${cellsFailed[1]} warning areas could not be read`;
   const incomplete = /ignored (\d+) incomplete warning\(s\)/.exec(message);
-  if (incomplete) return `${incomplete[1]} Warnung(en) ohne verwertbare Warnstufe übersprungen`;
+  if (incomplete) return `${incomplete[1]} warning(s) without a usable level skipped`;
   const noStatus = /(\d+) of (\d+) stations have no status/.exec(message);
-  if (noStatus) return `${noStatus[1]} von ${noStatus[2]} Stationen ohne aktuellen Status`;
+  if (noStatus) return `${noStatus[1]} of ${noStatus[2]} stations without a current status`;
   const unknownStops = /(\d+) of (\d+) stop ids with departures are not in the static GTFS/.exec(message);
-  if (unknownStops) return `${unknownStops[1]} von ${unknownStops[2]} Haltestellen-IDs mit Abfahrten fehlen im Fahrplandatensatz und zählen nicht mit`;
+  if (unknownStops) return `${unknownStops[1]} of ${unknownStops[2]} stop ids with departures are missing from the timetable data and are not counted`;
   const noDelay = /no published departure delay in the window \((\d+) departures without delay(?:; (\d+) trip updates with (\d+) timed stop events; feed (\d+) min old)?\)/.exec(message);
   if (noDelay) {
-    const detail = noDelay[2] !== undefined ? ` Der Feed enthält ${noDelay[2]} Fahrtaktualisierungen und ist ${noDelay[4]} Minuten alt.` : "";
-    return `Der Feed nennt für die nächsten 30 Minuten keine Verspätung (${noDelay[1]} Abfahrten ohne Angabe); daraus folgt nicht, dass alles pünktlich ist.${detail}`;
+    const detail = noDelay[2] !== undefined ? ` The feed carries ${noDelay[2]} trip updates and is ${noDelay[4]} minutes old.` : "";
+    return `The feed publishes no delay for the next 30 minutes (${noDelay[1]} departures without one); that does not mean everything is on time.${detail}`;
   }
   const silent = /(\d+) of (\d+) stations reported nothing/.exec(message);
-  if (silent) return `${silent[1]} von ${silent[2]} Luftmessstationen haben im Zeitfenster nichts gemeldet`;
+  if (silent) return `${silent[1]} of ${silent[2]} air quality stations reported nothing in the window`;
   const rainGauges = /(\d+) of (\d+) rain gauges returned no values/.exec(message);
-  if (rainGauges) return `${rainGauges[1]} von ${rainGauges[2]} Niederschlagsmessern haben diesmal keine Werte geliefert`;
+  if (rainGauges) return `${rainGauges[1]} of ${rainGauges[2]} rain gauges delivered no values this time`;
   const stations = /(\d+) of (\d+) stations returned no air temperature/.exec(message);
-  if (stations) return `${stations[1]} von ${stations[2]} Stationen haben diesmal keine Werte geliefert`;
-  return `Hinweis der Quelle: ${message}`;
+  if (stations) return `${stations[1]} of ${stations[2]} stations delivered no values this time`;
+  return `Note from the source: ${message}`;
 }
 
 function toggleOverlay(key, visible) {
@@ -619,16 +619,16 @@ function howBlock(run, rows) {
   return h(
     "details",
     { class: "how" },
-    h("summary", {}, "Wie berechnet?"),
+    h("summary", {}, "How was this calculated?"),
     h(
       "dl",
       {},
       rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]),
       h("dt", {}, "Agent"),
-      h("dd", {}, `${run.component_id}, Version ${run.version}`),
-      h("dt", {}, "Eingaben"),
+      h("dd", {}, `${run.component_id}, version ${run.version}`),
+      h("dt", {}, "Inputs"),
       h("dd", {}, run.inputs.map((c) => CAPABILITY[c] || c).join(", ")),
-      r ? [h("dt", {}, "Berechnet"), h("dd", {}, dateTime(r.provenance.executed_at))] : null,
+      r ? [h("dt", {}, "Calculated"), h("dd", {}, dateTime(r.provenance.executed_at))] : null,
     ),
   );
 }
@@ -636,9 +636,9 @@ function howBlock(run, rows) {
 function problemText(run) {
   if (!run.resolved) {
     const missing = run.unresolved.map((u) => CAPABILITY[u.capability_id] || u.capability_id).join(", ");
-    return `Für ${state.twin.city.name} nicht verfügbar: Die Stadt bietet ${missing} nicht an.`;
+    return `Not available for ${state.twin.city.name}: the city does not offer ${missing}.`;
   }
-  if (!run.run) return "Nicht ausgeführt: In diesem Lauf kamen keine Messdaten für diese Auswertung an.";
+  if (!run.run) return "Not run: no measurements for this analysis arrived in this run.";
   return run.run.problems.map((p) => PROBLEM[p.code] || p.message).join(" ");
 }
 
@@ -654,27 +654,27 @@ function renderInsights() {
         h(
           "article",
           { class: "insight" },
-          h("h3", {}, ringCount(out.values.map((v) => v.entity)) ? "Temperaturunterschied in Stadt und Umland" : "Temperaturunterschied in der Stadt"),
+          h("h3", {}, ringCount(out.values.map((v) => v.entity)) ? "Temperature spread in the city and its surroundings" : "Temperature spread in the city"),
           h(
             "p",
             {},
-            `Um ${clock(out.observed_at)} Uhr liegen zwischen ${out.station_count} Stationen${ringCount(out.values.map((v) => v.entity)) ? ` (davon ${ringCount(out.values.map((v) => v.entity))} im Umland)` : ""} ${num(out.spread, 1)} Grad. Am kühlsten ist es an `,
+            `At ${clock(out.observed_at)}, ${out.station_count} stations${ringCount(out.values.map((v) => v.entity)) ? ` (${ringCount(out.values.map((v) => v.entity))} of them in the surroundings)` : ""} span ${num(out.spread, 1)} degrees. Coolest is `,
             entityButton(out.min.entity),
-            ` (${num(out.min.value, 1)} °C), am wärmsten an `,
+            ` (${num(out.min.value, 1)} °C), warmest `,
             entityButton(out.max.entity),
             ` (${num(out.max.value, 1)} °C).`,
           ),
-          out.not_aligned.length ? h("p", { class: "hint" }, `${out.not_aligned.length} Station(en) ohne Wert zu diesem Zeitpunkt bleiben außen vor.`) : null,
+          out.not_aligned.length ? h("p", { class: "hint" }, `${out.not_aligned.length} station(s) without a value at that time are left out.`) : null,
           spreadRun.run.problems.length ? h("p", { class: "hint" }, problemText(spreadRun)) : null,
           howBlock(spreadRun, [
-            ["Regel", "Nur Stationen mit demselben Messzeitpunkt, mindestens drei. Nichts wird interpoliert."],
-            ["Mittelwert", `${num(out.mean, 2)} °C`],
-            ["Grenze", "Unterschiede spiegeln auch Höhe und Umgebung der Stationen. Das ist allein kein Nachweis einer Wärmeinsel."],
+            ["Rule", "Only stations with the same measurement time, at least three. Nothing is interpolated."],
+            ["Mean", `${num(out.mean, 2)} °C`],
+            ["Limit", "Differences also reflect elevation and surroundings of the stations. On its own this is no evidence of a heat island."],
           ]),
         ),
       );
     } else {
-      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, "Temperaturunterschied in der Stadt"), h("p", {}, problemText(spreadRun)), howBlock(spreadRun, [["Regel", "Nur Stationen mit demselben Messzeitpunkt, mindestens drei."]])));
+      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, "Temperature spread in the city"), h("p", {}, problemText(spreadRun)), howBlock(spreadRun, [["Rule", "Only stations with the same measurement time, at least three."]])));
     }
   }
 
@@ -689,28 +689,28 @@ function renderInsights() {
         h(
           "article",
           { class: "insight" },
-          h("h3", {}, "Pegel in den letzten sechs Stunden"),
-          h("p", {}, moving ? `${moving} von ${gauges.length} Pegeln bewegen sich deutlich.` : `Alle ${gauges.length} Pegel sind weitgehend gleichbleibend.`),
+          h("h3", {}, "Gauges over the last six hours"),
+          h("p", {}, moving ? `${moving} of ${gauges.length} gauges are moving noticeably.` : `All ${gauges.length} gauges are largely steady.`),
           h("ul", {}, gauges.filter((g) => g.trend !== "steady").map(trendItem)),
           gauges.some((g) => g.trend === "steady")
             ? h(
                 "details",
                 { class: "more" },
-                h("summary", {}, `${gauges.filter((g) => g.trend === "steady").length} gleichbleibende Pegel`),
+                h("summary", {}, `${gauges.filter((g) => g.trend === "steady").length} steady gauges`),
                 h("ul", {}, gauges.filter((g) => g.trend === "steady").map(trendItem)),
               )
             : null,
           trendRun.run.problems.length ? h("p", { class: "hint" }, problemText(trendRun)) : null,
-          howBlock(trendRun, [["Regel", `Letzter Wert minus Messwert von vor ${out.window_hours} Stunden (±${out.tolerance_minutes} Minuten). Ab ${out.threshold_cm} cm steigend oder fallend.`]]),
+          howBlock(trendRun, [["Rule", `Latest value minus the value from ${out.window_hours} hours earlier (±${out.tolerance_minutes} minutes). Rising or falling from ${out.threshold_cm} cm.`]]),
         ),
       );
     } else {
-      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, "Pegel in den letzten sechs Stunden"), h("p", {}, problemText(trendRun))));
+      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, "Gauges over the last six hours"), h("p", {}, problemText(trendRun))));
     }
   }
   const nearRun = agent("transit_near_high_water");
   if (nearRun) {
-    const title = "Hochwasser und Störungsmeldungen in der Nähe";
+    const title = "High water and service alerts nearby";
     const out = payload(nearRun);
     if (out) {
       blocks.push(
@@ -722,17 +722,17 @@ function renderInsights() {
             "p",
             {},
             out.pairs.length
-              ? `${out.pairs.length} Haltestelle(n) aus aktuellen Störungsmeldungen liegen höchstens ${num(out.radius_km, 1)} km von einem Pegel über seinem mittleren Hochwasser. Zum Prüfen, nicht als Ursache.`
+              ? `${out.pairs.length} stop(s) from current service alerts lie at most ${num(out.radius_km, 1)} km from a gauge above its mean high water. Something to check, not a cause.`
               : out.gauges_above_mhw.length
-                ? `${out.gauges_above_mhw.length} Pegel liegen über ihrem mittleren Hochwasser, aber keine in Störungsmeldungen genannte Haltestelle liegt im Umkreis von ${num(out.radius_km, 1)} km.`
-                : `Kein Pegel liegt über seinem mittleren Hochwasser; es gibt nichts abzugleichen.`,
+                ? `${out.gauges_above_mhw.length} gauges are above their mean high water, but no stop named in an alert lies within ${num(out.radius_km, 1)} km.`
+                : `No gauge is above its mean high water; there is nothing to match.`,
           ),
           out.pairs.length
-            ? h("ul", {}, out.pairs.map((x) => h("li", {}, entityButton(x.stop), ` ${num(x.distance_km, 1)} km von `, entityButton(x.gauge), ` (${num(x.level_cm)} cm, MHW ${num(x.mhw_cm)} cm)`)))
+            ? h("ul", {}, out.pairs.map((x) => h("li", {}, entityButton(x.stop), ` ${num(x.distance_km, 1)} km from `, entityButton(x.gauge), ` (${num(x.level_cm)} cm, MHW ${num(x.mhw_cm)} cm)`)))
             : null,
           howBlock(nearRun, [
-            ["Regel", `Pegel mit letztem Wert über MHW und Haltestellen, die eine aktuelle Störungsmeldung nennt, im Umkreis von ${num(out.radius_km, 1)} km (Luftlinie).`],
-            ["Grenze", "Zeigt räumliches Zusammentreffen zur Prüfung. Ob Hochwasser die Meldung verursacht hat, lässt sich daraus nicht ableiten."],
+            ["Rule", `Gauges whose latest value is above MHW and stops named in a current service alert within ${num(out.radius_km, 1)} km (straight line).`],
+            ["Limit", "Shows spatial co-occurrence to check. Whether high water caused the alert cannot be derived from it."],
           ]),
         ),
       );
@@ -742,7 +742,7 @@ function renderInsights() {
   }
   const rainRun = agent("precipitation_summary");
   if (rainRun) {
-    const title = "Niederschlag in der letzten Stunde";
+    const title = "Precipitation in the last hour";
     const out = payload(rainRun);
     if (out) {
       blocks.push(
@@ -754,14 +754,14 @@ function renderInsights() {
             "p",
             {},
             out.wet_gauges
-              ? [`Von ${clock(out.window_start)} bis ${clock(out.window_end)} Uhr hat es an ${out.wet_gauges} von ${out.gauge_count} Messern geregnet, am meisten an `, out.wettest.flatMap((id, i) => [i ? ", " : "", entityButton(id)]), ` (${num(out.max_mm, 1)} mm).`]
-              : `Von ${clock(out.window_start)} bis ${clock(out.window_end)} Uhr ist an allen ${out.gauge_count} Messern kein Niederschlag gefallen.`,
+              ? [`From ${clock(out.window_start)} to ${clock(out.window_end)} it rained at ${out.wet_gauges} of ${out.gauge_count} gauges, most at `, out.wettest.flatMap((id, i) => [i ? ", " : "", entityButton(id)]), ` (${num(out.max_mm, 1)} mm).`]
+              : `From ${clock(out.window_start)} to ${clock(out.window_end)} no precipitation fell at any of the ${out.gauge_count} gauges.`,
           ),
-          out.incomplete.length ? h("p", { class: "hint" }, `${out.incomplete.length} Messer mit Lücke in dieser Stunde bleiben ohne Summe.`) : null,
+          out.incomplete.length ? h("p", { class: "hint" }, `${out.incomplete.length} gauge(s) with a gap in this hour get no sum.`) : null,
           rainRun.run.problems.length ? h("p", { class: "hint" }, problemText(rainRun)) : null,
           howBlock(rainRun, [
-            ["Regel", "Summe der sechs Zehn-Minuten-Werte bis zum letzten Zeitpunkt, den die meisten Messer gemeldet haben. Fehlt ein Wert, gibt es keine Summe; eine Lücke gilt nicht als trocken."],
-            ["Mittel", `${num(out.mean_mm, 2)} mm über alle vollständigen Messer`],
+            ["Rule", "Sum of the six 10-minute values up to the latest time most gauges reported. With a value missing there is no sum; a gap does not count as dry."],
+            ["Mean", `${num(out.mean_mm, 2)} mm across all complete gauges`],
           ]),
         ),
       );
@@ -771,12 +771,12 @@ function renderInsights() {
   }
   const wetRun = agent("rain_and_rising_water");
   if (wetRun) {
-    const title = "Steigende Pegel und Regen in der Nähe";
+    const title = "Rising gauges and rain nearby";
     const out = payload(wetRun);
     if (out) {
       const c = out.counts;
       const rising = c.rising_after_rain + c.rising_without_rain + c.rising_rain_unknown;
-      const label = { rising_after_rain: "nach Regen", rising_without_rain: "ohne nennenswerten Regen", rising_rain_unknown: "Regen unbekannt" };
+      const label = { rising_after_rain: "after rain", rising_without_rain: "without notable rain", rising_rain_unknown: "rain unknown" };
       blocks.push(
         h(
           "article",
@@ -786,8 +786,8 @@ function renderInsights() {
             "p",
             {},
             rising
-              ? `${rising} Pegel steigen. ${c.rising_after_rain} davon nach mindestens ${num(out.rain_threshold_mm)} mm Regen am nächsten Messer im selben Zeitraum, ${c.rising_without_rain} ohne, bei ${c.rising_rain_unknown} ist der Regen unbekannt.`
-              : "Kein Pegel steigt deutlich; es gibt nichts abzugleichen.",
+              ? `${rising} gauges are rising. ${c.rising_after_rain} of them after at least ${num(out.rain_threshold_mm)} mm of rain at the nearest gauge over the same period, ${c.rising_without_rain} without, and for ${c.rising_rain_unknown} the rain is unknown.`
+              : "No gauge is rising noticeably; there is nothing to match.",
           ),
           rising
             ? h(
@@ -795,13 +795,13 @@ function renderInsights() {
                 {},
                 out.gauges
                   .filter((g) => g.result !== "not_rising")
-                  .map((g) => h("li", {}, entityButton(g.gauge), ` +${num(g.change_cm)} cm, ${label[g.result]}`, g.rain_mm !== null ? ` (${num(g.rain_mm, 1)} mm an ` : "", g.rain_mm !== null ? entityButton(g.rain_gauge) : "", g.rain_mm !== null ? `, ${num(g.distance_km, 1)} km)` : "")),
+                  .map((g) => h("li", {}, entityButton(g.gauge), ` +${num(g.change_cm)} cm, ${label[g.result]}`, g.rain_mm !== null ? ` (${num(g.rain_mm, 1)} mm at ` : "", g.rain_mm !== null ? entityButton(g.rain_gauge) : "", g.rain_mm !== null ? `, ${num(g.distance_km, 1)} km)` : "")),
               )
             : null,
           wetRun.run.problems.length ? h("p", { class: "hint" }, problemText(wetRun)) : null,
           howBlock(wetRun, [
-            ["Regel", `Pegel mit steigendem Sechs-Stunden-Trend; Regensumme am nächsten Niederschlagsmesser bis ${num(out.radius_km)} km über genau diesen Zeitraum, nur wenn alle Zehn-Minuten-Werte da sind. Ab ${num(out.rain_threshold_mm)} mm „nach Regen“.`],
-            ["Grenze", "Flüsse reagieren auf Regen weit flussaufwärts und mit Verzögerung. Das Zusammentreffen ist ein Hinweis zum Prüfen, keine Erklärung."],
+            ["Rule", `Gauges with a rising six-hour trend; rain total at the nearest rain gauge up to ${num(out.radius_km)} km away over exactly that period, only when all 10-minute values exist. From ${num(out.rain_threshold_mm)} mm "after rain".`],
+            ["Limit", "Rivers respond to rain far upstream and with delay. The co-occurrence is a pointer to check, not an explanation."],
           ]),
         ),
       );
@@ -811,14 +811,14 @@ function renderInsights() {
   }
   const floodRun = agent("flood_area_exposure");
   if (floodRun) {
-    const title = "Überschwemmungsgebiete bei Regen";
+    const title = "Flood areas and rain";
     const out = payload(floodRun);
     if (out) {
       const c = out.counts;
-      const status = { attention: "Aufmerksamkeit", quiet: "ruhig", unknown: "Regen unbekannt" };
+      const status = { attention: "attention", quiet: "quiet", unknown: "rain unknown" };
       const order = { attention: 0, unknown: 1, quiet: 2 };
       const areas = [...out.areas].sort((a, b) => order[a.status] - order[b.status] || b.exposed_count - a.exposed_count);
-      const why = (a) => a.triggers.map((t) => (t === "rain_warning" ? "Regenwarnung des DWD" : `${num(a.rain_mm_last_hour, 1)} mm in einer Stunde gemessen`)).join(" und ");
+      const why = (a) => a.triggers.map((t) => (t === "rain_warning" ? "DWD rain warning" : `${num(a.rain_mm_last_hour, 1)} mm measured in one hour`)).join(" and ");
       blocks.push(
         h(
           "article",
@@ -828,8 +828,8 @@ function renderInsights() {
             "p",
             {},
             c.attention
-              ? `${c.attention} von ${areas.length} Gebieten verdienen gerade Aufmerksamkeit${out.rain_warning_events.length ? ` (aktive Warnung: ${out.rain_warning_events.join(", ")})` : ""}.`
-              : `Keines der ${areas.length} Gebiete hat gerade eine Regenwarnung oder Starkregen in der Nähe${c.unknown ? `; bei ${c.unknown} fehlt ein vollständiger Regenwert in ${num(out.rain_radius_km)} km` : ""}.`,
+              ? `${c.attention} of ${areas.length} areas deserve attention right now${out.rain_warning_events.length ? ` (active warning: ${out.rain_warning_events.join(", ")})` : ""}.`
+              : `None of the ${areas.length} areas has a rain warning or heavy rain nearby right now${c.unknown ? `; ${c.unknown} lack a complete rain value within ${num(out.rain_radius_km)} km` : ""}.`,
           ),
           h(
             "ul",
@@ -839,19 +839,19 @@ function renderInsights() {
                 "li",
                 {},
                 h("strong", {}, a.label),
-                `: ${status[a.status]}${a.triggers.length ? `, ${why(a)}` : a.rain_mm_last_hour !== null ? `, ${num(a.rain_mm_last_hour, 1)} mm in der letzten Stunde an ` : ""}`,
+                `: ${status[a.status]}${a.triggers.length ? `, ${why(a)}` : a.rain_mm_last_hour !== null ? `, ${num(a.rain_mm_last_hour, 1)} mm in the last hour at ` : ""}`,
                 !a.triggers.length && a.rain_gauge ? entityButton(a.rain_gauge) : "",
                 a.exposed_count
-                  ? h("div", { class: "hint" }, `Darin oder höchstens ${out.near_m} m daneben: `, a.exposed.slice(0, 6).flatMap((e, i) => [i ? ", " : "", entityButton(e.entity)]), a.exposed_count > 6 ? ` und ${a.exposed_count - 6} weitere` : "")
+                  ? h("div", { class: "hint" }, `Inside or at most ${out.near_m} m away: `, a.exposed.slice(0, 6).flatMap((e, i) => [i ? ", " : "", entityButton(e.entity)]), a.exposed_count > 6 ? ` and ${a.exposed_count - 6} more` : "")
                   : null,
               ),
             ),
           ),
           floodRun.run.problems.length ? h("p", { class: "hint" }, problemText(floodRun)) : null,
           howBlock(floodRun, [
-            ["Regel", `Aufmerksamkeit, wenn eine aktive DWD-Warnung Regen oder Gewitter nennt oder ein Niederschlagsmesser bis ${num(out.rain_radius_km)} km vom Gebiet in der letzten vollständigen Stunde mindestens ${num(out.heavy_rain_mm)} mm gemessen hat (die Schwelle des DWD für Starkregen). Fehlt ein vollständiger Wert, heißt es „unbekannt“, nicht „trocken“.`],
-            ["Gebiete", "Nach § 76 WHG festgesetzte Überschwemmungsgebiete (statistisch einmal in 100 Jahren überflutet). Gezeigt wird ein vereinfachter Umriss."],
-            ["Grenze", "Ein Hinweis zum Hinschauen, keine Vorhersage einer Überflutung. Ob Wasser tatsächlich steigt, zeigen Pegel an genau diesen Gewässern."],
+            ["Rule", `Attention when an active DWD warning names rain or thunderstorms, or a rain gauge up to ${num(out.rain_radius_km)} km from the area measured at least ${num(out.heavy_rain_mm)} mm in the last complete hour (DWD's heavy-rain threshold). Without a complete value it says "unknown", not "dry".`],
+            ["Areas", "Flood areas designated under section 76 WHG (statistically flooded once in 100 years). A simplified outline is shown."],
+            ["Limit", "A pointer to take a look, not a flood forecast. Whether water actually rises is shown by gauges on these very waters."],
           ]),
         ),
       );
@@ -861,12 +861,12 @@ function renderInsights() {
   }
   const airRun = agent("air_quality_overview");
   if (airRun) {
-    const title = "Luftqualität im Stadtgebiet";
+    const title = "Air quality in the city";
     const out = payload(airRun);
     if (out) {
       const order = ["very_good", "good", "moderate", "poor", "very_poor"];
       const parts = order.filter((k) => out.counts[k]).map((k) => `${out.counts[k]} ${AIR_CLASS[order.indexOf(k)]}`);
-      const typeName = { Verkehr: "Verkehrsstationen", Hintergrund: "Hintergrundstationen", Industrie: "Industriestationen", unknown: "Stationen ohne Typangabe" };
+      const typeName = { Verkehr: "traffic stations", Hintergrund: "background stations", Industrie: "industrial stations", unknown: "stations without a type" };
       blocks.push(
         h(
           "article",
@@ -875,19 +875,19 @@ function renderInsights() {
           h(
             "p",
             {},
-            `Um ${clock(out.observed_at)} Uhr melden ${out.station_count} Stationen: ${parts.join(", ")}. Am schlechtesten (${AIR_CLASS[order.indexOf(out.worst_class)]}): `,
+            `At ${clock(out.observed_at)}, ${out.station_count} stations report: ${parts.join(", ")}. Worst (${AIR_CLASS[order.indexOf(out.worst_class)]}): `,
             out.worst.flatMap((id, i) => [i ? ", " : "", entityButton(id)]),
             ".",
           ),
           out.no2_by_station_type.length > 1
-            ? h("p", {}, "Stickstoffdioxid zur selben Stunde: ", out.no2_by_station_type.map((g, i) => `${i ? ", " : ""}${typeName[g.station_type] || g.station_type} im Mittel ${num(g.mean, 0)} µg/m³ (${g.stations})`).join(""), ".")
+            ? h("p", {}, "Nitrogen dioxide in the same hour: ", out.no2_by_station_type.map((g, i) => `${i ? ", " : ""}${typeName[g.station_type] || g.station_type} on average ${num(g.mean, 0)} µg/m³ (${g.stations})`).join(""), ".")
             : null,
-          out.not_aligned.length ? h("p", { class: "hint" }, `${out.not_aligned.length} Station(en) ohne Index zu dieser Stunde bleiben außen vor.`) : null,
+          out.not_aligned.length ? h("p", { class: "hint" }, `${out.not_aligned.length} station(s) without an index in that hour are left out.`) : null,
           airRun.run.problems.length ? h("p", { class: "hint" }, problemText(airRun)) : null,
           howBlock(airRun, [
-            ["Regel", "Die letzte Stunde, zu der die meisten Stationen einen Index gemeldet haben. Die Klassen stammen unverändert vom Umweltbundesamt."],
-            ["Stationsart", "So, wie das Umweltbundesamt die Station einordnet (Verkehr, Hintergrund, Industrie)."],
-            ["Grenze", "Beschreibt das Messnetz zu einer Stunde. Höhere Werte an Verkehrsstationen sind erwartbar und kein Nachweis einer bestimmten Ursache."],
+            ["Rule", "The latest hour for which most stations reported an index. The classes are the German Environment Agency's, unchanged."],
+            ["Station type", "As the German Environment Agency classifies the station (traffic, background, industrial)."],
+            ["Limit", "Describes the network at one hour. Higher values at traffic stations are expected and no evidence of a particular cause."],
           ]),
         ),
       );
@@ -898,7 +898,7 @@ function renderInsights() {
   const classRun = agent("water_level_class");
   if (classRun) {
     const out = payload(classRun);
-    const title = "Pegel im Vergleich zu ihren Kennwerten";
+    const title = "Gauges against their reference values";
     if (out) {
       const known = out.gauges.filter((g) => g.class !== "no_reference");
       const notable = known.filter((g) => g.class === "above_mhw" || g.class === "below_mnw");
@@ -911,12 +911,12 @@ function renderInsights() {
             "p",
             {},
             notable.length
-              ? `${notable.length} von ${known.length} Pegeln mit Kennwerten liegen außerhalb ihres üblichen Bereichs.`
-              : `Alle ${known.length} Pegel mit Kennwerten liegen in ihrem üblichen Bereich zwischen MNW und MHW.`,
+              ? `${notable.length} of ${known.length} gauges with reference values are outside their usual range.`
+              : `All ${known.length} gauges with reference values are within their usual range between MNW and MHW.`,
           ),
           notable.length ? h("ul", {}, notable.map((g) => h("li", {}, entityButton(g.entity), `: ${num(g.latest.value)} cm, ${LEVEL_CLASS[g.class]}`))) : null,
-          out.gauges.length > known.length ? h("p", { class: "hint" }, `${out.gauges.length - known.length} Pegel haben keine veröffentlichten Kennwerte.`) : null,
-          howBlock(classRun, [["Regel", "Letzter Wert gegen die langjährigen Mittelwerte des Pegels selbst: MNW, MW und MHW, wie PEGELONLINE sie veröffentlicht. Fehlen sie, wird nichts geschätzt."]]),
+          out.gauges.length > known.length ? h("p", { class: "hint" }, `${out.gauges.length - known.length} gauges have no published reference values.`) : null,
+          howBlock(classRun, [["Rule", "Latest value against the gauge's own long-term means: MNW, MW and MHW as PEGELONLINE publishes them. Without them nothing is estimated."]]),
         ),
       );
     } else {
@@ -941,10 +941,10 @@ function renderCredits() {
   const sources = state.twin.city.sources.filter((s) => state.twin.layers.some((l) => l.source_id === s.id));
   credits.replaceChildren(
     ...sources.map((s) =>
-      h("p", {}, `${s.provider}`, s.license.identifier ? `, Lizenz ${s.license.identifier}` : "", s.license.terms_url ? [" (", h("a", { href: s.license.terms_url, rel: "noopener" }, "Bedingungen"), ")"] : ""),
+      h("p", {}, `${s.provider}`, s.license.identifier ? `, licence ${s.license.identifier}` : "", s.license.terms_url ? [" (", h("a", { href: s.license.terms_url, rel: "noopener" }, "terms"), ")"] : ""),
     ),
-    h("p", { id: "map-credit" }, "Kartengrundlage © OpenStreetMap-Mitwirkende."),
-    h("p", {}, h("a", { href: "https://github.com/nfloser/urbanium" }, "Quellcode auf GitHub"), ", ", h("a", { href: "catalog/" }, "Quellenkatalog")),
+    h("p", { id: "map-credit" }, "Base map © OpenStreetMap contributors."),
+    h("p", {}, h("a", { href: "https://github.com/nfloser/urbanium" }, "Source code on GitHub"), ", ", h("a", { href: "catalog/" }, "Source catalogue")),
   );
 }
 
@@ -969,14 +969,14 @@ function ensureMap() {
   const legend = document.getElementById("legend");
   legend.replaceChildren(
     h("div", { class: "scale" }, "−10°", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[-10, 0, 10, 20, 30].map(tempColor).join(",")})` }), "30°"),
-    h("div", { class: "scale air-scale" }, "Luft sehr gut", AIR_CLASS.map((label, i) => h("span", { class: "air-step", style: `background:${AIR_COLOR[i]}`, title: label })), "sehr schlecht"),
-    h("div", { class: "scale" }, "Verspätung 0", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[0, 2, 5, 10].map(delayColor).join(",")})` }), "10 min"),
-    h("div", {}, "Gestrichelt: veraltet oder zuletzt bekannt. Leer: keine Werte."),
+    h("div", { class: "scale air-scale" }, "Air very good", AIR_CLASS.map((label, i) => h("span", { class: "air-step", style: `background:${AIR_COLOR[i]}`, title: label })), "very poor"),
+    h("div", { class: "scale" }, "Delay 0", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[0, 2, 5, 10].map(delayColor).join(",")})` }), "10 min"),
+    h("div", {}, "Dashed: stale or last known. Empty: no values."),
   );
   return state.map;
 }
 
-const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende';
+const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 /* Self-hosted vector basemap (basemap/<city>.pmtiles) when the server can serve
    byte ranges; otherwise CARTO raster tiles as before. */
@@ -1002,7 +1002,7 @@ async function setBasemap(map, cityId) {
   state.basemap.addTo(map);
   state.basemap.bringToBack && state.basemap.bringToBack();
   map.getContainer().dataset.basemap = vector ? "pmtiles" : "carto";
-  document.getElementById("map-credit").textContent = vector ? "Kartengrundlage © OpenStreetMap-Mitwirkende, Protomaps, selbst gehostet." : "Kartengrundlage © OpenStreetMap-Mitwirkende, © CARTO.";
+  document.getElementById("map-credit").textContent = vector ? "Base map © OpenStreetMap contributors, Protomaps, self-hosted." : "Base map © OpenStreetMap contributors, © CARTO.";
 }
 
 function renderMap() {
@@ -1044,7 +1044,7 @@ function renderMap() {
       style: { color: "#1f5f9e", weight: 1.5, fillColor: "#2f7fc8", fillOpacity: 0.18, dashArray: area.carried_over_from ? "4 4" : null },
     });
     shape.bindTooltip(
-      () => h("div", {}, h("strong", {}, area.label), h("div", {}, ENTITY_KIND[area.entity_type] || area.entity_type), h("div", {}, exposed.length ? `${exposed.length} Messstellen oder Stationen darin oder am Rand` : "Keine gefundene Messstelle darin")),
+      () => h("div", {}, h("strong", {}, area.label), h("div", {}, ENTITY_KIND[area.entity_type] || area.entity_type), h("div", {}, exposed.length ? `${exposed.length} measuring sites or stations inside or at the edge` : "No discovered measuring site inside")),
       { className: "tip", sticky: true, opacity: 1 },
     );
     shape.addTo(state.overlays);
@@ -1213,17 +1213,17 @@ function tooltip(entity) {
     "div",
     {},
     h("strong", {}, entity.label),
-    h("span", { class: "v" }, entity.latest ? `${valueText(entity, false)} ${q ? q.unit : entity.latest.unit}` : "Keine Werte"),
-    entity.latest ? h("div", { class: "t" }, `${q ? q.label : ""}, gemessen ${dateTime(entity.latest.observed_at)}, ${FRESHNESS[entity.freshness]}`) : h("div", { class: "t" }, "Im Inventar gelistet, aber ohne aktuelle Messung"),
-    entity.carried_over_from ? h("div", { class: "t" }, `${carriedText(entity)}; die Quelle hat diesmal nichts geliefert`) : null,
+    h("span", { class: "v" }, entity.latest ? `${valueText(entity, false)} ${q ? q.unit : entity.latest.unit}` : "No values"),
+    entity.latest ? h("div", { class: "t" }, `${q ? q.label : ""}, measured ${dateTime(entity.latest.observed_at)}, ${FRESHNESS[entity.freshness]}`) : h("div", { class: "t" }, "Listed in the inventory, but without a current measurement"),
+    entity.carried_over_from ? h("div", { class: "t" }, `${carriedText(entity)}; the source delivered nothing this time`) : null,
     entity.entity_type === "air_quality_station" && companionText(entity) ? h("div", { class: "t" }, companionText(entity)) : null,
     entity.entity_type === "transit_station" ? h("div", { class: "t" }, delayText(entity)) : null,
-    entity.entity_type === "warn_cell" && entity.attributes.warning_text ? h("div", { class: "t quote" }, `${entity.attributes.warning_text}${entity.attributes.warning_until ? `, bis ${dateTime(entity.attributes.warning_until)}` : ""}`) : null,
-    entity.entity_type === "warn_cell" && entity.attributes.expected_events ? h("div", { class: "t" }, `Vorabinformation: ${entity.attributes.expected_events}`) : null,
-    entity.entity_type === "warn_cell" ? h("div", { class: "t" }, "Gilt für das ganze Warngebiet; der Punkt markiert nur seine Mitte.") : null,
+    entity.entity_type === "warn_cell" && entity.attributes.warning_text ? h("div", { class: "t quote" }, `${entity.attributes.warning_text}${entity.attributes.warning_until ? `, until ${dateTime(entity.attributes.warning_until)}` : ""}`) : null,
+    entity.entity_type === "warn_cell" && entity.attributes.expected_events ? h("div", { class: "t" }, `Pre-announcement: ${entity.attributes.expected_events}`) : null,
+    entity.entity_type === "warn_cell" ? h("div", { class: "t" }, "Applies to the whole warning area; the point only marks its centre.") : null,
     entity.attributes.alert_text ? h("div", { class: "t quote" }, `„${entity.attributes.alert_text}“`) : null,
-    entity.entity_type === "transport_stop" ? h("div", { class: "t" }, "Genannt heißt nicht zwingend betroffen.") : null,
-    entity.in_surroundings ? h("div", { class: "t" }, `Im Umland, außerhalb des Stadtgebiets`) : null,
+    entity.entity_type === "transport_stop" ? h("div", { class: "t" }, "Named does not necessarily mean affected.") : null,
+    entity.in_surroundings ? h("div", { class: "t" }, `In the surroundings, outside the city area`) : null,
     h("div", { class: "t" }, (sourceOf(entity.source_id) || {}).provider || entity.source_id),
   );
 }
@@ -1268,14 +1268,14 @@ function renderDetail() {
     h(
       "div",
       { class: "detail-head" },
-      h("div", {}, h("p", { class: "kind" }, (ENTITY_KIND[entity.entity_type] || entity.entity_type) + (entity.in_surroundings ? " im Umland" : "")), h("h2", {}, entity.label)),
-      h("button", { type: "button", class: "close", onclick: () => select(entity.id), "aria-label": "Auswahl aufheben" }, "Schließen"),
+      h("div", {}, h("p", { class: "kind" }, (ENTITY_KIND[entity.entity_type] || entity.entity_type) + (entity.in_surroundings ? " in the surroundings" : "")), h("h2", {}, entity.label)),
+      h("button", { type: "button", class: "close", onclick: () => select(entity.id), "aria-label": "Clear selection" }, "Close"),
     ),
     entity.latest
-      ? h("div", {}, h("div", { class: "reading" }, h("span", { class: "big" }, valueText(entity, false)), h("span", { class: "unit" }, q ? q.unit : entity.latest.unit)), h("p", { class: "when" }, `${q ? q.label : ""}, gemessen ${dateTime(entity.latest.observed_at)}`, h("span", { class: `fresh fresh-${entity.freshness}` }, FRESHNESS[entity.freshness])))
-      : h("p", { class: "when" }, "Diese Messstelle steht im Inventar der Quelle, hat in diesem Lauf aber keine Werte geliefert.", h("span", { class: "fresh fresh-no_data" }, FRESHNESS.no_data)),
+      ? h("div", {}, h("div", { class: "reading" }, h("span", { class: "big" }, valueText(entity, false)), h("span", { class: "unit" }, q ? q.unit : entity.latest.unit)), h("p", { class: "when" }, `${q ? q.label : ""}, measured ${dateTime(entity.latest.observed_at)}`, h("span", { class: `fresh fresh-${entity.freshness}` }, FRESHNESS[entity.freshness])))
+      : h("p", { class: "when" }, "This measuring site is in the source's inventory but delivered no values in this run.", h("span", { class: "fresh fresh-no_data" }, FRESHNESS.no_data)),
     entity.carried_over_from
-      ? h("p", { class: "carried" }, `${carriedText(entity)}. Im aktuellen Lauf hat die Quelle nichts geliefert, deshalb fließt er in keine Auswertung ein.`)
+      ? h("p", { class: "carried" }, `${carriedText(entity)}. The source delivered nothing in the current run, so it enters no analysis.`)
       : null,
     companionSection(entity),
     historySection(entity),
@@ -1284,27 +1284,27 @@ function renderDetail() {
     h(
       "section",
       {},
-      h("h3", {}, "Merkmale"),
+      h("h3", {}, "Attributes"),
       h(
         "dl",
         { class: "facts" },
         Object.entries(entity.attributes).flatMap(([k, v]) => [h("dt", {}, ATTRIBUTE[k] || k), h("dd", {}, attributeText(k, v))]),
-        h("dt", {}, "Lage"),
-        h("dd", {}, `${num(entity.latitude, 4)} N, ${num(entity.longitude, 4)} O`),
+        h("dt", {}, "Location"),
+        h("dd", {}, `${num(entity.latitude, 4)} N, ${num(entity.longitude, 4)} E`),
       ),
     ),
     h(
       "section",
       {},
-      h("h3", {}, "Herkunft"),
+      h("h3", {}, "Provenance"),
       h(
         "dl",
         { class: "facts" },
-        h("dt", {}, "Quelle"),
+        h("dt", {}, "Source"),
         h("dd", {}, source ? source.provider : entity.source_id),
-        source && source.license ? [h("dt", {}, "Lizenz"), h("dd", {}, source.license.identifier || "siehe Bedingungen", source.license.terms_url ? [" (", h("a", { href: source.license.terms_url, rel: "noopener" }, "Bedingungen"), ")"] : "")] : null,
-        entity.evidence.flatMap((ev) => [h("dt", {}, "Datensatz"), h("dd", {}, shortRecord(ev.record_id)), h("dt", {}, "Abgerufen"), h("dd", {}, dateTime(ev.retrieved_at))]),
-        h("dt", {}, "Kennung"),
+        source && source.license ? [h("dt", {}, "Licence"), h("dd", {}, source.license.identifier || "see terms", source.license.terms_url ? [" (", h("a", { href: source.license.terms_url, rel: "noopener" }, "terms"), ")"] : "")] : null,
+        entity.evidence.flatMap((ev) => [h("dt", {}, "Record"), h("dd", {}, shortRecord(ev.record_id)), h("dt", {}, "Retrieved"), h("dd", {}, dateTime(ev.retrieved_at))]),
+        h("dt", {}, "Identifier"),
         h("dd", {}, entity.id),
       ),
     ),
@@ -1313,8 +1313,8 @@ function renderDetail() {
 
 function carriedText(entity) {
   return entity.carried_over_source === "archive"
-    ? `Letzter archivierter Wert, gemessen ${dateTime(entity.carried_over_from)}`
-    : `Vom Stand ${dateTime(entity.carried_over_from)} übernommen`;
+    ? `Last archived value, measured ${dateTime(entity.carried_over_from)}`
+    : `Taken over from the build of ${dateTime(entity.carried_over_from)}`;
 }
 
 function companion(entity, quantity) {
@@ -1325,7 +1325,7 @@ function delayText(entity) {
   const n = companion(entity, "departures");
   const late = companion(entity, "late_departure_share");
   const max = companion(entity, "max_departure_delay");
-  return [n ? `${n.value} Abfahrten` : null, late ? `${num(late.value)} % ab 5 min verspätet` : null, max ? `höchstens ${num(max.value, 1)} min` : null].filter(Boolean).join(" · ");
+  return [n ? `${n.value} departures` : null, late ? `${num(late.value)} % at least 5 min late` : null, max ? `at most ${num(max.value, 1)} min` : null].filter(Boolean).join(" · ");
 }
 
 function companionSection(entity) {
@@ -1333,39 +1333,39 @@ function companionSection(entity) {
   return h(
     "section",
     {},
-    h("h3", {}, "Gemeldete Werte"),
+    h("h3", {}, "Reported values"),
     h(
       "dl",
       { class: "facts" },
       entity.companions.flatMap((c) => {
         const q = QUANTITY[c.quantity_id];
         const unit = c.unit === "1" ? "" : ` ${c.unit}`;
-        return [h("dt", {}, q ? q.label : c.quantity_id), h("dd", {}, `${num(c.value)}${unit}, ${clock(c.observed_at)} Uhr`)];
+        return [h("dt", {}, q ? q.label : c.quantity_id), h("dd", {}, `${num(c.value)}${unit}, ${clock(c.observed_at)}`)];
       }),
     ),
     entity.entity_type === "air_quality_station"
-      ? h("p", { class: "hint" }, "So, wie das Umweltbundesamt sie für den Index verwendet. Aktuelle Werte sind vorläufig und werden später durch geprüfte ersetzt.")
+      ? h("p", { class: "hint" }, "As the German Environment Agency uses them for the index. Current values are preliminary and are later replaced by checked ones.")
       : entity.entity_type === "transit_station"
-        ? h("p", { class: "hint" }, "Abfahrten aller Steige dieser Station von 5 Minuten vor bis 30 Minuten nach dem Stand des Feeds, mit der Verspätung, die der VBB-Echtzeitfeed dazu veröffentlicht. Abfahrten ohne Angabe zählen nicht mit; geschätzt wird nichts.")
+        ? h("p", { class: "hint" }, "Departures from all platforms of this station from 5 minutes before to 30 minutes after the feed time, with the delay the VBB realtime feed publishes. Departures without one are not counted; nothing is estimated.")
         : null,
   );
 }
 
 function attributeText(key, value) {
   if (key === "elevation_m") return `${num(value)} m`;
-  if (key === "gauge_zero_m") return `${num(value, 2)} m über NHN`;
+  if (key === "gauge_zero_m") return `${num(value, 2)} m above sea level (NHN)`;
   if (key === "river_km") return `km ${num(value, 1)}`;
   if (key.endsWith("_cm")) return `${num(value)} cm`;
   if (key === "inventory_until") return new Date(value).toLocaleDateString("de-DE");
   if (key === "warning_until") return dateTime(value);
-  if (key === "position" && value === "bbox_centre") return "Mitte des veröffentlichten Umrisses, kein Messort";
+  if (key === "position" && value === "bbox_centre") return "Centre of the published outline, not a measuring site";
   return String(value);
 }
 
 function shortRecord(record) {
   const parts = record.split(":");
   const hash = parts.pop();
-  return /^[0-9a-f]{64}$/.test(hash) ? `${parts.join(":")}, Prüfsumme ${hash.slice(0, 12)}…` : record;
+  return /^[0-9a-f]{64}$/.test(hash) ? `${parts.join(":")}, checksum ${hash.slice(0, 12)}…` : record;
 }
 
 /* The current picture of the city in a few lines, each taken from one layer or agent and
@@ -1381,32 +1381,32 @@ function situation() {
   if (warn && warn.availability !== "unavailable") {
     const cells = twin.entities.filter((e) => e.entity_type === "warn_cell" && e.latest);
     const active = cells.filter((e) => Number(e.latest.value) > 0).sort((a, b) => Number(b.latest.value) - Number(a.latest.value));
-    add("Wetter", active.length ? `${active[0].attributes.warning_events || WARN_LEVEL[Number(active[0].latest.value)]} (${WARN_LEVEL[Number(active[0].latest.value)]}, DWD)` : "keine aktive Warnung des DWD", active.length ? active[0].id : null);
+    add("Weather", active.length ? `${active[0].attributes.warning_events || WARN_LEVEL[Number(active[0].latest.value)]} (${WARN_LEVEL[Number(active[0].latest.value)]}, DWD)` : "no active DWD warning", active.length ? active[0].id : null);
   }
   const temp = payload(agent("temperature_spread"));
-  if (temp) add("Temperatur", `${num(temp.min.value, 1)} bis ${num(temp.max.value, 1)} °C an ${temp.station_count} Stationen`, null);
+  if (temp) add("Temperature", `${num(temp.min.value, 1)} to ${num(temp.max.value, 1)} °C at ${temp.station_count} stations`, null);
   const rain = payload(agent("precipitation_summary"));
-  if (rain) add("Niederschlag", rain.wet_gauges ? `bis ${num(rain.max_mm, 1)} mm in der letzten Stunde, ${rain.wet_gauges} von ${rain.gauge_count} Messern nass` : `trocken an allen ${rain.gauge_count} Messern in der letzten Stunde`, rain.wettest[0] || null);
+  if (rain) add("Precipitation", rain.wet_gauges ? `up to ${num(rain.max_mm, 1)} mm in the last hour, ${rain.wet_gauges} of ${rain.gauge_count} gauges wet` : `dry at all ${rain.gauge_count} gauges in the last hour`, rain.wettest[0] || null);
   const air = payload(agent("air_quality_overview"));
   if (air) {
     const order = ["very_good", "good", "moderate", "poor", "very_poor"];
     const top = order.reduce((best, k) => (air.counts[k] > air.counts[best] ? k : best), order[0]);
-    add("Luft", `überwiegend ${AIR_CLASS[order.indexOf(top)]}, schlechteste Station ${AIR_CLASS[order.indexOf(air.worst_class)]}`, air.worst[0] || null);
+    add("Air", `mostly ${AIR_CLASS[order.indexOf(top)]}, worst station ${AIR_CLASS[order.indexOf(air.worst_class)]}`, air.worst[0] || null);
   }
   const trend = payload(agent("water_level_trend"));
   if (trend) {
     const rising = trend.gauges.filter((g) => g.trend === "rising").length;
     const falling = trend.gauges.filter((g) => g.trend === "falling").length;
-    add("Pegel", rising || falling ? `${rising} steigend, ${falling} fallend in sechs Stunden` : "weitgehend gleichbleibend", null);
+    add("Gauges", rising || falling ? `${rising} rising, ${falling} falling over six hours` : "largely steady", null);
   }
   const delays = layer("transit_delays");
   if (delays && delays.summary && delays.summary.network_median_delay !== undefined) {
-    add("Nahverkehr", `Abfahrten im Median ${num(delays.summary.network_median_delay, 1)} min verspätet, ${num(delays.summary.network_late_share)} % ab 5 min`, null);
+    add("Transit", `departures ${num(delays.summary.network_median_delay, 1)} min late at the median, ${num(delays.summary.network_late_share)} % at least 5 min`, null);
   }
   const stale = twin.layers.filter((l) => sourceAge(l));
-  if (stale.length) add("Quellen", `${stale.map((l) => LAYER_LABEL[l.quantity_id] || l.capability_id).join(", ")} veraltet`, null);
+  if (stale.length) add("Sources", `${stale.map((l) => LAYER_LABEL[l.quantity_id] || l.capability_id).join(", ")} stale`, null);
   if (!items.length) return null;
-  return h("section", { class: "situation", "aria-label": "Lage" }, h("h3", {}, "Gerade jetzt"), h("ul", {}, items));
+  return h("section", { class: "situation", "aria-label": "Current situation" }, h("h3", {}, "Right now"), h("ul", {}, items));
 }
 
 function entityLink(text, id) {
@@ -1422,16 +1422,16 @@ function emptyDetail() {
     { class: "empty-detail" },
     h("h2", {}, twin.city.name),
     situation(),
-    h("p", {}, "Wähle eine Messstelle auf der Karte oder im Graphen. Dann siehst du Wert, Verlauf, Beziehungen und woher jede Angabe stammt."),
+    h("p", {}, "Pick a measuring site on the map or in the graph to see its value, history, relationships and where each statement comes from."),
     h(
       "dl",
       {},
       h("dt", {}, h("span", { class: "count" }, twin.entities.length)),
-      h("dd", {}, `Messstellen automatisch im Suchgebiet gefunden, ${withData} davon mit Werten`),
+      h("dd", {}, `measuring sites discovered in the search area, ${withData} of them with values`),
       h("dt", {}, h("span", { class: "count" }, twin.relations.length)),
-      h("dd", {}, "Aussagen im Wissensgraphen, jede mit Herkunft"),
+      h("dd", {}, "statements in the knowledge graph, each with provenance"),
       h("dt", {}, h("span", { class: "count" }, `${answered}/${twin.agents.length}`)),
-      h("dd", {}, "Auswertungen beantwortbar"),
+      h("dd", {}, "analyses answerable"),
     ),
   );
 }
@@ -1441,42 +1441,42 @@ function derivedNotes(entity) {
   if (entity.entity_type === "river_gauge") {
     const level = levelClassFor(entity.id);
     if (level && level.reference) {
-      notes.push(`Liegt ${LEVEL_CLASS[level.class]}. Kennwerte: MNW ${num(level.reference.mnw_cm)} cm, MW ${num(level.reference.mw_cm)} cm, MHW ${num(level.reference.mhw_cm)} cm.`);
+      notes.push(`Currently ${LEVEL_CLASS[level.class]}. Reference values: MNW ${num(level.reference.mnw_cm)} cm, MW ${num(level.reference.mw_cm)} cm, MHW ${num(level.reference.mhw_cm)} cm.`);
     }
     const trend = trendFor(entity.id);
     if (trend) {
       notes.push(
         trend.change === null
-          ? "Trend unbekannt: Es gibt keinen Messwert von vor etwa sechs Stunden."
-          : `In sechs Stunden ${signed(trend.change)} cm (${TREND[trend.trend]}), verglichen mit ${num(trend.reference_value)} cm um ${clock(trend.reference_at)} Uhr.`,
+          ? "Trend unknown: there is no value from about six hours ago."
+          : `${signed(trend.change)} cm in six hours (${TREND[trend.trend]}), compared with ${num(trend.reference_value)} cm at ${clock(trend.reference_at)}.`,
       );
     }
   }
   if (entity.entity_type === "warn_cell" && entity.latest) {
     const level = Number(entity.latest.value);
-    notes.push(level ? `Warnstufe ${level} von 4 (${WARN_LEVEL[level]}), so vom DWD veröffentlicht. Maßgeblich ist immer die Warnung auf dwd.de.` : "Für dieses Warngebiet ist gerade keine Warnung aktiv.");
+    notes.push(level ? `Warning level ${level} of 4 (${WARN_LEVEL[level]}), as published by DWD. The warning on dwd.de is always authoritative.` : "No warning is active for this warning area right now.");
   }
   if (entity.entity_type === "transport_stop") {
-    notes.push("Diese Haltestelle wird in einer aktuellen Störungsmeldung genannt. Die Meldung kann sich auch nur auf eine Linie oder Fahrt beziehen; daraus folgt nicht, dass die Haltestelle selbst betroffen ist.");
+    notes.push("This stop is named in a current service alert. The alert may refer only to a line or trip; it does not follow that the stop itself is affected.");
     const near = payload(agent("transit_near_high_water"));
     for (const pair of near ? near.pairs.filter((x) => x.stop === entity.id) : []) {
-      notes.push(`Liegt ${num(pair.distance_km, 1)} km von einem Pegel über seinem mittleren Hochwasser entfernt (${entityById(pair.gauge) ? entityById(pair.gauge).label : pair.gauge}). Räumliches Zusammentreffen, kein Ursachennachweis.`);
+      notes.push(`Lies ${num(pair.distance_km, 1)} km from a gauge above its mean high water (${entityById(pair.gauge) ? entityById(pair.gauge).label : pair.gauge}). Spatial co-occurrence, no evidence of a cause.`);
     }
   }
   if (entity.entity_type === "weather_station") {
     const out = payload(agent("temperature_spread"));
     if (out) {
-      if (out.min.entity === entity.id) notes.push(`Kühlste von ${out.station_count} Stationen um ${clock(out.observed_at)} Uhr.`);
-      else if (out.max.entity === entity.id) notes.push(`Wärmste von ${out.station_count} Stationen um ${clock(out.observed_at)} Uhr.`);
+      if (out.min.entity === entity.id) notes.push(`Coolest of ${out.station_count} stations at ${clock(out.observed_at)}.`);
+      else if (out.max.entity === entity.id) notes.push(`Warmest of ${out.station_count} stations at ${clock(out.observed_at)}.`);
       else {
         const own = out.values.find((v) => v.entity === entity.id);
-        if (own) notes.push(`${signed((Number(own.value) - Number(out.mean)).toFixed(1))} Grad gegenüber dem Mittel aller ${out.station_count} Stationen um ${clock(out.observed_at)} Uhr.`);
-        else if (out.not_aligned.includes(entity.id)) notes.push(`Kein Wert um ${clock(out.observed_at)} Uhr, deshalb nicht im Stadtvergleich.`);
+        if (own) notes.push(`${signed((Number(own.value) - Number(out.mean)).toFixed(1))} degrees against the mean of all ${out.station_count} stations at ${clock(out.observed_at)}.`);
+        else if (out.not_aligned.includes(entity.id)) notes.push(`No value at ${clock(out.observed_at)}, so not in the city comparison.`);
       }
     }
   }
   if (!notes.length) return null;
-  return h("section", {}, h("h3", {}, "Einordnung"), ...notes.map((n) => h("p", { class: "derived-note" }, n)));
+  return h("section", {}, h("h3", {}, "Context"), ...notes.map((n) => h("p", { class: "derived-note" }, n)));
 }
 
 function relationList(entity) {
@@ -1492,9 +1492,9 @@ function relationList(entity) {
         h(
           "li",
           { class: derived ? "derived" : "" },
-          h("span", { class: "pred" }, PREDICATE[a.predicate] || a.predicate, derived ? ", abgeleitet" : ", laut Quelle"),
+          h("span", { class: "pred" }, PREDICATE[a.predicate] || a.predicate, derived ? ", derived" : ", according to the source"),
           target ? entityButton(object) : rel.object_label || a.object.entity_id,
-          rel.distance_km !== null ? ` in ${num(rel.distance_km, 1)} km` : "",
+          rel.distance_km !== null ? ` at ${num(rel.distance_km, 1)} km` : "",
         ),
       );
     } else if (object === entity.id && a.predicate !== "located_in") {
@@ -1502,15 +1502,15 @@ function relationList(entity) {
         h(
           "li",
           { class: derived ? "derived" : "" },
-          h("span", { class: "pred" }, INVERSE[a.predicate] || a.predicate, derived ? ", abgeleitet" : ", laut Quelle"),
+          h("span", { class: "pred" }, INVERSE[a.predicate] || a.predicate, derived ? ", derived" : ", according to the source"),
           entityButton(subject),
-          rel.distance_km !== null ? ` in ${num(rel.distance_km, 1)} km` : "",
+          rel.distance_km !== null ? ` at ${num(rel.distance_km, 1)} km` : "",
         ),
       );
     }
   }
   if (!items.length) return null;
-  return h("section", {}, h("h3", {}, "Beziehungen"), h("ul", { class: "relations" }, items));
+  return h("section", {}, h("h3", {}, "Relationships"), h("ul", { class: "relations" }, items));
 }
 
 function historySection(entity) {
@@ -1522,8 +1522,8 @@ function historySection(entity) {
   if (!hasDaily) return chart;
   const toggle = h(
     "div",
-    { class: "range", role: "group", "aria-label": "Zeitraum" },
-    [["day", "24 Stunden"], ["month", `${entity.daily.length} Tage`]].map(([key, label]) =>
+    { class: "range", role: "group", "aria-label": "Period" },
+    [["day", "24 hours"], ["month", `${entity.daily.length} days`]].map(([key, label]) =>
       h("button", { type: "button", "aria-pressed": String(range === key), onclick: () => { state.chartRange = key; renderDetail(); } }, label),
     ),
   );
@@ -1548,17 +1548,17 @@ function dailyChart(entity) {
   return h(
     "section",
     {},
-    h("h3", {}, "Verlauf"),
+    h("h3", {}, "History"),
     svg(
       "svg",
-      { class: "spark", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `Tageswerte vom ${date(entity.daily[0].day)} bis ${date(entity.daily[entity.daily.length - 1].day)}, zwischen ${num(y0, digits)} und ${num(y1, digits)} ${unit}` },
+      { class: "spark", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `Daily values from ${date(entity.daily[0].day)} to ${date(entity.daily[entity.daily.length - 1].day)}, between ${num(y0, digits)} and ${num(y1, digits)} ${unit}` },
       svg("path", { class: "band", d: band }),
       svg("path", { class: "line", d: mean, "vector-effect": "non-scaling-stroke" }),
-      svg("text", { x: 2, y: 11 }, `Tagesspanne und Tagesmittel, ${num(y0, digits)} bis ${num(y1, digits)} ${unit}`),
+      svg("text", { x: 2, y: 11 }, `Daily range and daily mean, ${num(y0, digits)} to ${num(y1, digits)} ${unit}`),
       svg("text", { x: 2, y: H - 3 }, date(entity.daily[0].day)),
       svg("text", { x: W - 2, y: H - 3, "text-anchor": "end" }, date(entity.daily[entity.daily.length - 1].day)),
     ),
-    h("p", { class: "hint" }, "Aus dem stündlichen Archiv dieser Seite, nicht aus der Quelle."),
+    h("p", { class: "hint" }, "From this site's hourly archive, not from the source."),
   );
 }
 
@@ -1578,13 +1578,13 @@ function sparkline(entity) {
   return h(
     "section",
     {},
-    h("h3", {}, "Verlauf"),
+    h("h3", {}, "History"),
     svg(
       "svg",
-      { class: "spark", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `Verlauf von ${num(Math.min(...ys), digits)} bis ${num(Math.max(...ys), digits)} ${unit} zwischen ${clock(entity.series[0][0])} und ${clock(entity.series[entity.series.length - 1][0])} Uhr` },
+      { class: "spark", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `History from ${num(Math.min(...ys), digits)} to ${num(Math.max(...ys), digits)} ${unit} between ${clock(entity.series[0][0])} and ${clock(entity.series[entity.series.length - 1][0])}` },
       svg("path", { class: "area", d: area }),
       svg("path", { class: "line", d: line, "vector-effect": "non-scaling-stroke" }),
-      svg("text", { x: 2, y: 11 }, `höchster Wert ${num(Math.max(...ys), digits)} ${unit}, niedrigster ${num(Math.min(...ys), digits)} ${unit}`),
+      svg("text", { x: 2, y: 11 }, `highest value ${num(Math.max(...ys), digits)} ${unit}, lowest ${num(Math.min(...ys), digits)} ${unit}`),
       svg("text", { x: 2, y: H - 3 }, dateTime(entity.series[0][0])),
       svg("text", { x: W - 2, y: H - 3, "text-anchor": "end" }, dateTime(entity.series[entity.series.length - 1][0])),
     ),
@@ -1607,7 +1607,7 @@ function renderGraph() {
     const o = rel.assertion.object;
     add(canonical(o), o.entity_type, rel.object_label || o.entity_id, ENTITY_KIND[o.entity_type]);
   }
-  const columns = [["weather_station", "Wetterstationen"], ["river_gauge", "Pegel"], ["water_body", "Gewässer"]];
+  const columns = [["weather_station", "Weather stations"], ["river_gauge", "River gauges"], ["water_body", "Water bodies"]];
   const area = [...nodes.values()].find((n) => n.kind === "discovery_area");
   const layout = new Map();
   const colX = (c) => W * [0.06, 0.38, 0.7][c];
@@ -1674,7 +1674,7 @@ function renderGraph() {
       shape,
       svg("title", {}, n.label),
       svg("text", { x: right ? 14 : -14, y: -1, "text-anchor": right ? "start" : "end" }, n.label.length > 26 ? n.label.slice(0, 25) + "…" : n.label),
-      n.sub ? svg("text", { class: "sub", x: right ? 14 : -14, y: 14, "text-anchor": right ? "start" : "end" }, n.kind === "discovery_area" ? "alle Messstellen liegen darin" : n.sub) : null,
+      n.sub ? svg("text", { class: "sub", x: right ? 14 : -14, y: 14, "text-anchor": right ? "start" : "end" }, n.kind === "discovery_area" ? "all measuring sites lie in it" : n.sub) : null,
     );
   });
   const heads = columns.map(([, title], c) => svg("text", { class: "column", x: colX(c) - 8, y: 36 }, title));
@@ -1699,19 +1699,19 @@ function renderCompare() {
           const twin = caps.get(c.id);
           const declared = twin ? twin.city.capabilities.find((x) => x.id === cap) : null;
           const layer = c.layers.find((l) => l.capability_id === cap);
-          if (!declared) return h("td", {}, h("span", { class: "cell-main off" }, "nicht angegeben"));
+          if (!declared) return h("td", {}, h("span", { class: "cell-main off" }, "not declared"));
           const sources = twin.city.sources.filter((src) => src.capabilities.includes(cap));
           return h(
             "td",
             {},
             h("span", { class: "cell-main" + (declared.support === "configured" ? "" : " off") }, SUPPORT[declared.support] || declared.support),
-            layer ? h("span", { class: "cell-sub" }, `${layer.entity_count} ${cap === "realtime_transport" ? "Haltestellen in Meldungen" : cap === "transit_delays" ? "Stationen" : cap === "weather_warnings" ? "Warngebiete" : "Messstellen"}, ${AVAILABILITY[layer.availability]}`) : declared.support === "configured" ? h("span", { class: "cell-sub" }, "nicht im Twin-Snapshot") : null,
+            layer ? h("span", { class: "cell-sub" }, `${layer.entity_count} ${cap === "realtime_transport" ? "stops in alerts" : cap === "transit_delays" ? "stations" : cap === "weather_warnings" ? "warning areas" : "measuring sites"}, ${AVAILABILITY[layer.availability]}`) : declared.support === "configured" ? h("span", { class: "cell-sub" }, "not in the twin snapshot") : null,
             sources.length || declared.notes
               ? h(
                   "details",
                   { class: "cell-more" },
-                  h("summary", {}, "Quellen und Hinweise"),
-                  sources.map((src) => h("span", { class: "cell-sub" }, `${src.provider} (${src.status === "verified" ? "geprüft" : "Kandidat"})`)),
+                  h("summary", {}, "Sources and notes"),
+                  sources.map((src) => h("span", { class: "cell-sub" }, `${src.provider} (${src.status === "verified" ? "verified" : "candidate"})`)),
                   declared.notes ? h("span", { class: "cell-sub" }, declared.notes) : null,
                 )
               : null,
@@ -1719,37 +1719,37 @@ function renderCompare() {
         }),
       );
     host.replaceChildren(
-      h("h2", {}, "Gleiche Plattform, unterschiedliche Städte"),
-      h("p", {}, "Jede Stadt gibt an, welche Fähigkeiten sie hat. Was fehlt, bleibt sichtbar fehlend und wird nicht aufgefüllt. Auswertungen laufen nur dort, wo ihre Eingaben vorhanden sind."),
+      h("h2", {}, "Same platform, different cities"),
+      h("p", {}, "Each city declares which capabilities it has. What is missing stays visibly missing and is not filled in. Analyses run only where their inputs exist."),
       h(
         "table",
         { class: "matrix" },
-        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Fähigkeit"), cities.map((c) => h("th", { scope: "col" }, h("button", { type: "button", onclick: () => loadCity(c.id).then(() => setView("map")) }, c.name))))),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Capability"), cities.map((c) => h("th", { scope: "col" }, h("button", { type: "button", onclick: () => loadCity(c.id).then(() => setView("map")) }, c.name))))),
         h(
           "tbody",
           {},
           capabilities.map(row),
-          h("tr", {}, h("th", { scope: "row" }, "Beantwortbare Auswertungen"), cities.map((c) => h("td", {}, h("span", { class: "cell-main" }, `${c.agents_answered} von ${c.agents_total}`)))),
+          h("tr", {}, h("th", { scope: "row" }, "Answerable analyses"), cities.map((c) => h("td", {}, h("span", { class: "cell-main" }, `${c.agents_answered} of ${c.agents_total}`)))),
         ),
       ),
       h(
         "p",
         { class: "export-row" },
-        h("button", { type: "button", class: "action", onclick: () => exportComparison(cities, caps, capabilities) }, "Vergleich als JSON speichern"),
-        h("span", { class: "hint" }, " Enthält Fähigkeiten, Quellen, Hinweise und die Abdeckung dieses Stands."),
+        h("button", { type: "button", class: "action", onclick: () => exportComparison(cities, caps, capabilities) }, "Save comparison as JSON"),
+        h("span", { class: "hint" }, " Contains capabilities, sources, notes and the coverage of this build."),
       ),
       h(
         "section",
         {},
-        h("h2", {}, "Eine Stadt hinzufügen"),
-        h("p", {}, "Hamburg, Köln, Dresden, Frankfurt und München kamen ohne eine Zeile Code dazu. Eine Stadt braucht ein Suchgebiet und die Quellen, die sie nutzt. Bundesweite Quellen finden ihre Messstellen darin selbst."),
+        h("h2", {}, "Add a city"),
+        h("p", {}, "Hamburg, Cologne, Dresden, Frankfurt and Munich were added without a line of code. A city needs a search area and the sources it uses. Nationwide sources find their measuring sites in it themselves."),
         h("pre", { class: "yaml" }, yamlExample(caps.get("koeln") || state.twin)),
         h(
           "ol",
           { class: "steps" },
-          h("li", {}, "Ordner cities/<stadt>/ mit dieser city.yaml anlegen."),
-          h("li", {}, "In providers/ die Bindungen dwd_air_temperature_area.yaml, pegelonline.yaml und uba_air_quality.yaml ablegen."),
-          h("li", {}, "urbanium-twin build ausführen. Die Stadt erscheint hier mit allem, was die Quellen in ihrem Gebiet hergeben."),
+          h("li", {}, "Create the folder cities/<city>/ with this city.yaml."),
+          h("li", {}, "Put the bindings dwd_air_temperature_area.yaml, pegelonline.yaml and uba_air_quality.yaml in providers/."),
+          h("li", {}, "Run urbanium-twin build. The city appears here with everything the sources offer in its area."),
         ),
       ),
     );
@@ -1788,7 +1788,7 @@ function comparisonDocument(cities, twins, capabilities) {
 function exportComparison(cities, twins, capabilities) {
   const blob = new Blob([JSON.stringify(comparisonDocument(cities, twins, capabilities), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const link = h("a", { href: url, download: `urbanium-staedtevergleich-${state.index.generated_at.slice(0, 10)}.json` });
+  const link = h("a", { href: url, download: `urbanium-city-comparison-${state.index.generated_at.slice(0, 10)}.json` });
   document.body.append(link);
   link.click();
   link.remove();
