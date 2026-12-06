@@ -76,3 +76,13 @@ def test_a_degraded_source_is_carried_into_the_run() -> None:
 
     assert result is not None and result.status.value == "degraded"
     assert [problem.code for problem in result.problems] == ["source_degraded"]
+
+
+def test_values_outside_the_published_classes_are_ignored() -> None:
+    result = run(
+        obs("uba_a", "air_quality_index", "1", 0), obs("uba_b", "air_quality_index", "9", 0)
+    )
+
+    assert result is not None
+    payload = result.outputs[0].payload
+    assert isinstance(payload, dict) and payload["station_count"] == 1

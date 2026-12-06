@@ -26,6 +26,7 @@ from urbanium.core.provider import Availability, Observation
 INDEX = "air_quality_index"
 CLASSES = ("very_good", "good", "moderate", "poor", "very_poor")
 COMPARED_POLLUTANT = "no2"
+CLASS_VALUES = frozenset(Decimal(value) for value in range(len(CLASSES)))
 
 
 class AirQualityOverviewAgent:
@@ -66,7 +67,11 @@ class AirQualityOverviewAgent:
         pollutant: dict[datetime, dict[str, Decimal]] = defaultdict(dict)
         for observation in result.observations:
             entity = observation.entity.canonical_id
-            if observation.quantity_id == INDEX and observation.unit == "class":
+            if (
+                observation.quantity_id == INDEX
+                and observation.unit == "class"
+                and observation.value in CLASS_VALUES
+            ):
                 by_hour[observation.observed_at][entity] = observation
             elif observation.quantity_id == COMPARED_POLLUTANT:
                 pollutant[observation.observed_at][entity] = observation.value
