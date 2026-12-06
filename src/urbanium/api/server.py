@@ -38,7 +38,10 @@ def create_runtime_app(cities_root: Path | None = None) -> FastAPI:
         vbb_config = load_vbb_gtfs_rt_config(config_path)
         providers.append(VbbGtfsRtProvider(vbb_config))
 
-    app = create_app(registry, providers=providers)
+    snapshots = os.environ.get("URBANIUM_SNAPSHOTS")
+    app = create_app(
+        registry, providers=providers, snapshots=Path(snapshots) if snapshots else None
+    )
     dashboard = Path(__file__).with_name("dashboard") / "index.html"
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
