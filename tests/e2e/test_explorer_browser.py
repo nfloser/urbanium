@@ -118,6 +118,10 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert "Die 6 Stationen mit der größten mittleren Verspätung" in page.inner_text("#layers")
         assert "Luftqualität" in page.inner_text("#layers")
         assert "(3 Meldungen im Feed)" in page.inner_text("#layers")
+        situation = page.inner_text(".situation")
+        assert "Gerade jetzt" in situation.title() or "GERADE JETZT" in situation
+        assert "Glätte (Wetterwarnung, DWD)" in situation
+        assert "Abfahrten im Median" in situation
         insights = page.inner_text("#insights")
         assert "Hochwasser und Störungsmeldungen" in insights
         assert "Beispielhaltestelle Mühlendamm" in insights
