@@ -20,3 +20,6 @@ venv/
 # Twin snapshots are build output, never committed data.
 demo/explorer/data/
 .urbanium-site/
+
+# Impeccable fetches its engine binary per platform; never commit it.
+.claude/skills/impeccable/scripts/bin/
