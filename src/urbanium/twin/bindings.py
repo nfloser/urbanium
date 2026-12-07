@@ -17,6 +17,11 @@ from urbanium.providers.datagovsg.readings import (
     DataGovSgStationDiscovery,
     load_datagovsg_config,
 )
+from urbanium.providers.datagovsg.regions import (
+    DataGovSgRegionDiscovery,
+    DataGovSgRegionProvider,
+    load_datagovsg_regions_config,
+)
 from urbanium.providers.dwd.discovery import (
     DwdAreaConfig,
     DwdStationDiscovery,
@@ -223,6 +228,19 @@ def area_bindings(
                 provider_for=_datagovsg(sg_discovery),
             )
         )
+    for region_path in sorted(providers.glob("regions_datagovsg_*.yaml")):
+        regions = load_datagovsg_regions_config(region_path)
+        region_discovery = DataGovSgRegionDiscovery(regions, fetcher=fetcher, clock=clock)
+        bindings.append(
+            AreaBinding(
+                capability_id=regions.capability_id,
+                source_id=regions.source_id,
+                quantity_id=regions.readings[0].quantity_id,
+                freshness_minutes=regions.freshness_minutes,
+                discovery=region_discovery,
+                provider_for=_regions(region_discovery),
+            )
+        )
     for grid_path in sorted(providers.glob("point_grid_*.yaml")):
         grid = load_point_grid_config(grid_path)
         grid_discovery = PointGridDiscovery(grid, fetcher=fetcher, clock=clock)
@@ -326,6 +344,13 @@ def _gbfs(discovery: GbfsStationDiscovery) -> ProviderFactory:
 def _datagovsg(discovery: DataGovSgStationDiscovery) -> ProviderFactory:
     def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return DataGovSgReadingsProvider(discovery, stations)
+
+    return make
+
+
+def _regions(discovery: DataGovSgRegionDiscovery) -> ProviderFactory:
+    def make(regions: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return DataGovSgRegionProvider(discovery, regions)
 
     return make
 

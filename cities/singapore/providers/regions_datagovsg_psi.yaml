@@ -1,0 +1,16 @@
+schema_version: "1"
+city_id: singapore
+source_id: nea_realtime_weather
+capability_id: regional_air_quality
+endpoint: https://api-open.data.gov.sg/v2/real-time/api/psi
+entity_type: air_quality_region
+# The first reading is the region's value; the rest are kept as companions.
+readings:
+  - {key: psi_twenty_four_hourly, quantity_id: psi_24h, unit: "1"}
+  - {key: pm25_twenty_four_hourly, quantity_id: pm2_5_24h, unit: "ug/m3"}
+  - {key: pm10_twenty_four_hourly, quantity_id: pm10_24h, unit: "ug/m3"}
+  - {key: no2_one_hour_max, quantity_id: no2_1h_max, unit: "ug/m3"}
+  - {key: o3_eight_hour_max, quantity_id: o3_8h_max, unit: "ug/m3"}
+  - {key: so2_twenty_four_hourly, quantity_id: so2_24h, unit: "ug/m3"}
+  - {key: co_eight_hour_max, quantity_id: co_8h_max, unit: "mg/m3"}
+freshness_minutes: 90

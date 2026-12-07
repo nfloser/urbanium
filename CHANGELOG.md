@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **Regional air quality in Singapore**: NEA's 24-hour PSI for five regions with the pollutant values behind it, hourly, from a generic data.gov.sg regions adapter. New capability `regional_air_quality`, kept apart from the station-based `air_quality`.
 - **Taxi availability in Singapore**: a generic adapter counts the points of any GeoJSON point feed per grid cell; Singapore shows its available taxis (LTA, every minute) as 2 km cells, keeping counts only. New capability `taxi_availability`, entity type `taxi_cell`.
 - **Singapore**, the first city outside Germany: a generic adapter for data.gov.sg real-time station readings brings NEA air temperature (every minute) and rainfall (5-minute totals added into 10-minute sums, gaps kept). The weather agents run unchanged; everything Singapore does not publish openly is declared as `candidate` or `unknown` with the reason.
 - **Flood areas and a heavy-rain rule**: sourced reference areas (polygons) as a new snapshot concept (`areas`, `area_layers`), read by a generic WFS adapter; Berlin binds its five designated flood areas (§ 76 WHG, Umweltatlas, dl-de/zero-2.0). Entities get `in_reference_area`/`near_reference_area` relations, and `flood_area_exposure@1` marks areas for attention on a DWD rain warning or ≥ 15 mm measured nearby in the last hour. New capability `flood_areas`, entity type `flood_area`.

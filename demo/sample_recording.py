@@ -532,9 +532,48 @@ def _taxis() -> bytes:
     return json.dumps({"type": "FeatureCollection", "features": [feature]}).encode("utf-8")
 
 
+def _psi() -> bytes:
+    """Invented regional PSI values for the last six hours, a little higher in the west."""
+
+    regions = {
+        "west": (1.35735, 103.7, 58),
+        "north": (1.41803, 103.82, 47),
+        "east": (1.35735, 103.94, 44),
+        "south": (1.29587, 103.82, 51),
+        "central": (1.35735, 103.82, 49),
+    }
+    items = []
+    for hour in range(6):
+        moment = (RECORDED_AT - timedelta(hours=hour)).astimezone(SGT)
+        psi = {name: base - hour for name, (_, _, base) in regions.items()}
+        psi["national"] = max(psi.values())
+        items.append(
+            {
+                "date": moment.date().isoformat(),
+                "updatedTimestamp": moment.isoformat(),
+                "timestamp": moment.isoformat(),
+                "readings": {
+                    "psi_twenty_four_hourly": psi,
+                    "pm25_twenty_four_hourly": {k: round(v / 4) for k, v in psi.items()},
+                    "pm10_twenty_four_hourly": {k: round(v / 2) for k, v in psi.items()},
+                    "no2_one_hour_max": {k: 20 + i for i, k in enumerate(psi)},
+                },
+            }
+        )
+    metadata = [
+        {"name": name, "labelLocation": {"latitude": lat, "longitude": lon}}
+        for name, (lat, lon, _) in regions.items()
+    ]
+    return json.dumps(
+        {"code": 0, "errorMsg": "", "data": {"regionMetadata": metadata, "items": items}}
+    ).encode("utf-8")
+
+
 def _datagovsg(kind: str) -> bytes:
     """A synthetic data.gov.sg page, newest first: a shower crossing the island from the west."""
 
+    if kind == "psi":
+        return _psi()
     rainfall = kind == "rainfall"
     step = timedelta(minutes=5 if rainfall else 1)
     readings = []
