@@ -134,3 +134,9 @@ new_york:weather_station:nws_knyc,air_temperature,2026-12-07T05:51:00Z,13.3,Cel
 new_york:weather_station:nws_knyc,air_temperature,2026-12-07T06:51:00Z,14.4,Cel
 new_york:weather_station:nws_kteb,air_temperature,2026-12-07T03:51:00Z,11.7,Cel
 new_york:weather_station:nws_kteb,air_temperature,2026-12-07T08:01:00Z,15.6,Cel
+new_york:river_gauge:usgs_01376534,water_level,2026-12-07T09:00:00Z,38.7,cm
+new_york:river_gauge:usgs_01376558,water_level,2026-12-07T10:00:00Z,47.9,cm
+new_york:river_gauge:usgs_01389534,water_level,2026-12-07T10:00:00Z,24.1,cm
+new_york:river_gauge:usgs_01389550,water_level,2026-12-07T10:00:00Z,71.0,cm
+new_york:river_gauge:usgs_01391500,water_level,2026-12-07T09:00:00Z,101.2,cm
+new_york:river_gauge:usgs_01392170,water_level,2026-12-07T10:00:00Z,93.0,cm
