@@ -236,6 +236,7 @@ class CitySummary(BaseModel):
 
     id: Identifier
     name: str
+    country_code: str | None = None
     area: CityArea | None
     entity_count: int
     layers: list[TwinLayer]
@@ -500,6 +501,7 @@ def build_index(
         CitySummary(
             id=twin.city.id,
             name=twin.city.name,
+            country_code=twin.city.country_code,
             area=twin.city.area,
             entity_count=len(twin.entities),
             layers=twin.layers,

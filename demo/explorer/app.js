@@ -393,9 +393,8 @@ async function loadCity(cityId) {
   state.twin = twin;
   state.cityId = cityId;
   state.selected = null;
-  for (const button of document.querySelectorAll("#cities button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.city === cityId));
-  }
+  const citySelect = document.getElementById("city-select");
+  if (citySelect) citySelect.value = cityId;
   syncUrl();
   document.title = `${twin.city.name}: Urbanium Twin Explorer`;
   document.getElementById("stamp").textContent = `As of ${timeFormat({ day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(twin.generated_at))}`;
@@ -416,13 +415,24 @@ function syncUrl() {
 
 /* Header ----------------------------------------------------------- */
 
+/* One select for any number of cities, grouped by country. */
+const COUNTRY = { DE: "Germany", SG: "Singapore", US: "United States", GB: "United Kingdom" };
 function renderCitySwitch() {
   const nav = document.getElementById("cities");
-  nav.replaceChildren(
-    ...state.index.cities.map((city) =>
-      h("button", { type: "button", "data-city": city.id, "aria-pressed": "false", onclick: () => loadCity(city.id) }, city.name),
+  const byCountry = new Map();
+  for (const city of state.index.cities) {
+    const code = city.country_code || "";
+    if (!byCountry.has(code)) byCountry.set(code, []);
+    byCountry.get(code).push(city);
+  }
+  const select = h(
+    "select",
+    { id: "city-select", "aria-label": "City", onchange: (e) => loadCity(e.target.value) },
+    [...byCountry.entries()].map(([code, cities]) =>
+      h("optgroup", { label: COUNTRY[code] || code || "Other" }, cities.map((city) => h("option", { value: city.id }, city.name))),
     ),
   );
+  nav.replaceChildren(select);
 }
 
 function bindViewButtons() {

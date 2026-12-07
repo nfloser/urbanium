@@ -28,6 +28,7 @@ from urbanium.providers.gbfs.stations import fetch_gbfs_json
 from urbanium.providers.geojson.point_grid import fetch_point_feed
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL, fetch_json_bytes
 from urbanium.providers.uba.air_quality import UBA_BASE_URL, fetch_uba_json
+from urbanium.providers.usgs.water_level import USGS_IV_URL, fetch_usgs_json
 from urbanium.providers.vbb.alert_stops import fetch_gtfs_zip
 from urbanium.providers.vbb.gtfs_rt import _fetch_bytes as fetch_vbb_feed
 from urbanium.providers.wfs.areas import fetch_wfs_json
@@ -39,7 +40,7 @@ VBB_STATIC_PREFIX = (
 )
 MANIFEST = "manifest.json"
 # Hosts of the GBFS feeds bound in cities/*/providers/gbfs_*.yaml.
-GBFS_PREFIXES = ("https://gbfs.nextbike.net/",)
+GBFS_PREFIXES = ("https://gbfs.nextbike.net/", "https://gbfs.citibikenyc.com/")
 # WFS services bound in cities/*/providers/wfs_areas_*.yaml.
 WFS_AREA_PREFIXES = ("https://gdi.berlin.de/services/wfs/",)
 # Point feeds bound in cities/*/providers/point_grid_*.yaml.
@@ -65,6 +66,8 @@ def live_fetch(url: str, timeout: float) -> bytes:
         return fetch_gbfs_json(url, timeout)
     if url.startswith(f"{DATAGOVSG_BASE_URL}/"):
         return fetch_datagovsg_json(url, timeout)
+    if url.startswith(f"{USGS_IV_URL}?"):
+        return fetch_usgs_json(url, timeout)
     if url.startswith(POINT_FEED_PREFIXES):
         return fetch_point_feed(url, timeout)
     if url.startswith(WFS_AREA_PREFIXES):

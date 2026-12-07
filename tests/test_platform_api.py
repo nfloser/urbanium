@@ -146,6 +146,7 @@ def test_runtime_composition_loads_reference_provider_bindings_without_network()
         "koeln",
         "mainz",
         "muenchen",
+        "new_york",
         "singapore",
     ]
 
@@ -164,6 +165,7 @@ def test_versioned_city_capability_and_source_discovery() -> None:
         "koeln",
         "mainz",
         "muenchen",
+        "new_york",
         "singapore",
     ]
 

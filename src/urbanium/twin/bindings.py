@@ -63,6 +63,11 @@ from urbanium.providers.uba.air_quality import (
     UbaStationDiscovery,
     load_uba_air_quality_config,
 )
+from urbanium.providers.usgs.water_level import (
+    UsgsSiteDiscovery,
+    UsgsWaterLevelProvider,
+    load_usgs_config,
+)
 from urbanium.providers.vbb.alert_stops import (
     VbbAlertStopDiscovery,
     VbbAlertStopProvider,
@@ -149,6 +154,20 @@ def area_bindings(
                 freshness_minutes=pegel.freshness_minutes,
                 discovery=PegelonlineGaugeDiscovery(pegel, fetcher=fetcher, clock=clock),
                 provider_for=_pegel_provider(pegel, fetcher, clock),
+            )
+        )
+    usgs_path = providers / "usgs_water_level.yaml"
+    if usgs_path.is_file():
+        usgs = load_usgs_config(usgs_path)
+        usgs_discovery = UsgsSiteDiscovery(usgs, fetcher=fetcher, clock=clock)
+        bindings.append(
+            AreaBinding(
+                capability_id="river_level",
+                source_id=usgs.source_id,
+                quantity_id="water_level",
+                freshness_minutes=usgs.freshness_minutes,
+                discovery=usgs_discovery,
+                provider_for=_usgs(usgs_discovery),
             )
         )
     warnings_path = providers / "dwd_warnings.yaml"
@@ -351,6 +370,13 @@ def _datagovsg(discovery: DataGovSgStationDiscovery) -> ProviderFactory:
 def _regions(discovery: DataGovSgRegionDiscovery) -> ProviderFactory:
     def make(regions: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return DataGovSgRegionProvider(discovery, regions)
+
+    return make
+
+
+def _usgs(discovery: UsgsSiteDiscovery) -> ProviderFactory:
+    def make(sites: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return UsgsWaterLevelProvider(discovery, sites)
 
     return make
 
