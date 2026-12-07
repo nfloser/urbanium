@@ -71,21 +71,29 @@ def load_usgs_config(path: Path) -> UsgsConfig:
         raise ValueError(f"invalid USGS config {path}: {details}") from exc
 
 
-def area_url(city: CityDefinition, hours: int) -> str:
+def area_url(
+    city: CityDefinition, hours: int, *, period: tuple[datetime, datetime] | None = None
+) -> str:
     assert city.area is not None
     envelope = city.area.search_envelope
     box = ",".join(
         f"{value:.4f}" for value in (envelope.west, envelope.south, envelope.east, envelope.north)
     )
+    window: dict[str, str] = {"period": f"PT{hours}H"}
+    if period is not None:
+        window = {
+            "startDT": period[0].astimezone(UTC).strftime("%Y-%m-%dT%H:%MZ"),
+            "endDT": period[1].astimezone(UTC).strftime("%Y-%m-%dT%H:%MZ"),
+        }
     query = urlencode(
         {
             "format": "json",
             "bBox": box,
             "parameterCd": GAGE_HEIGHT,
             "siteStatus": "active",
-            "period": f"PT{hours}H",
+            **window,
         },
-        safe=",",
+        safe=",:",
     )
     return f"{USGS_IV_URL}?{query}"
 
@@ -189,6 +197,35 @@ class UsgsSiteDiscovery:
             entities=tuple(entities),
         )
 
+    def read_period(
+        self,
+        city: CityDefinition,
+        sites: tuple[DiscoveredEntity, ...],
+        start: datetime,
+        end: datetime,
+    ) -> ProviderResult:
+        """Gage heights of the given sites between two instants (USGS keeps 120 days here)."""
+
+        try:
+            payload = self._fetcher(
+                area_url(city, self.config.hours, period=(start, end)), self._timeout
+            )
+            series = _series(payload)
+        except (OSError, UnicodeError, ValueError):
+            return ProviderResult(
+                availability=Availability.UNAVAILABLE,
+                freshness=Freshness.UNKNOWN,
+                error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="USGS unavailable"),
+            )
+        read = UsgsRead(
+            received_at=self._clock(),
+            by_site={
+                site["code"]: SiteSeries(values=site["values"], dropped=site["dropped"])
+                for site in series
+            },
+        )
+        return _result(self.config, read, sites, check_freshness=False)
+
     def _unavailable(self, code: ProviderErrorCode, message: str) -> DiscoveryResult:
         return DiscoveryResult(
             city_id=self.city_id,
@@ -216,68 +253,78 @@ class UsgsWaterLevelProvider:
 
     def read(self) -> ProviderResult:
         read = self._discovery.read
-        config = self._discovery.config
         if read is None:
             return ProviderResult(
                 availability=Availability.UNAVAILABLE,
                 freshness=Freshness.UNKNOWN,
                 error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="USGS unavailable"),
             )
-        observations: list[Observation] = []
-        silent = dropped = 0
-        for site in self.sites:
-            series = read.by_site.get(str(site.attributes["site_number"]))
-            if series is None or not series.values:
-                silent += 1
+        return _result(self._discovery.config, read, self.sites, check_freshness=True)
+
+
+def _result(
+    config: UsgsConfig,
+    read: UsgsRead,
+    sites: tuple[DiscoveredEntity, ...],
+    *,
+    check_freshness: bool,
+) -> ProviderResult:
+    observations: list[Observation] = []
+    silent = dropped = 0
+    for site in sites:
+        series = read.by_site.get(str(site.attributes["site_number"]))
+        if series is None or not series.values:
+            silent += 1
+            continue
+        dropped += series.dropped
+        for moment, feet in series.values:
+            if moment > read.received_at:
                 continue
-            dropped += series.dropped
-            for moment, feet in series.values:
-                if moment > read.received_at:
-                    continue
-                observations.append(
-                    Observation(
-                        city_id=config.city_id,
-                        source_id=config.source_id,
-                        capability_id=CAPABILITY,
-                        entity=site.location.entity,
-                        quantity_id=QUANTITY,
-                        value=(feet * CM_PER_FOOT).quantize(Decimal("0.1")),
-                        unit="cm",
-                        observed_at=moment,
-                        received_at=read.received_at,
-                    )
+            observations.append(
+                Observation(
+                    city_id=config.city_id,
+                    source_id=config.source_id,
+                    capability_id=CAPABILITY,
+                    entity=site.location.entity,
+                    quantity_id=QUANTITY,
+                    value=(feet * CM_PER_FOOT).quantize(Decimal("0.1")),
+                    unit="cm",
+                    observed_at=moment,
+                    received_at=read.received_at,
                 )
-        newest = max((o.observed_at for o in observations), default=None)
-        freshness = (
-            Freshness.UNKNOWN
-            if newest is None
-            else Freshness.FRESH
-            if read.received_at - newest <= timedelta(minutes=config.freshness_minutes)
-            else Freshness.STALE
-        )
-        problems = []
-        if silent:
-            problems.append(f"{silent} of {len(self.sites)} gauges returned no water levels")
-        if dropped:
-            problems.append(f"dropped {dropped} values marked as no data or malfunction")
-        if not observations and self.sites:
-            return ProviderResult(
-                availability=Availability.UNAVAILABLE,
-                freshness=Freshness.UNKNOWN,
-                error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
             )
-        if problems:
-            return ProviderResult(
-                availability=Availability.DEGRADED,
-                freshness=freshness,
-                observations=tuple(observations),
-                error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
-            )
+    newest = max((o.observed_at for o in observations), default=None)
+    freshness = (
+        Freshness.UNKNOWN
+        if newest is None
+        else Freshness.FRESH
+        if not check_freshness
+        or read.received_at - newest <= timedelta(minutes=config.freshness_minutes)
+        else Freshness.STALE
+    )
+    problems = []
+    if silent:
+        problems.append(f"{silent} of {len(sites)} gauges returned no water levels")
+    if dropped:
+        problems.append(f"dropped {dropped} values marked as no data or malfunction")
+    if not observations and sites:
         return ProviderResult(
-            availability=Availability.AVAILABLE,
+            availability=Availability.UNAVAILABLE,
+            freshness=Freshness.UNKNOWN,
+            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+        )
+    if problems:
+        return ProviderResult(
+            availability=Availability.DEGRADED,
             freshness=freshness,
             observations=tuple(observations),
+            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
         )
+    return ProviderResult(
+        availability=Availability.AVAILABLE,
+        freshness=freshness,
+        observations=tuple(observations),
+    )
 
 
 def _series(payload: bytes) -> list[dict]:  # type: ignore[type-arg]

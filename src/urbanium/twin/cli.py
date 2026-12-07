@@ -6,11 +6,12 @@ import sys
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from urbanium.core.provider import Observation
 from urbanium.registry import CityRegistry
 from urbanium.twin.bindings import area_bindings, reference_area_sources
 from urbanium.twin.fetching import (
@@ -22,7 +23,9 @@ from urbanium.twin.fetching import (
 )
 from urbanium.twin.history import (
     append_history,
+    append_rows,
     attach_history,
+    backfill_rows,
     daily_stats,
     fill_from_archive,
 )
@@ -70,6 +73,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     source.add_argument("--record", type=Path, help="fetch live and keep every response here")
     source.add_argument("--replay", type=Path, help="serve responses from a recording")
 
+    backfill = commands.add_parser(
+        "backfill",
+        help="fill the observation archive with past values from sources that keep a history",
+    )
+    _common(backfill)
+    backfill.add_argument("--history", type=Path, required=True, help="archive directory")
+    backfill.add_argument("--days", type=int, default=30, help="how far back (default 30)")
+    backfill.add_argument("--only", action="append", default=[], help="limit to these city ids")
+
     serve = commands.add_parser(
         "serve", help="build snapshots and serve the Twin Explorer, refreshing in the background"
     )
@@ -108,6 +120,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                 replay=args.replay,
             ),
             registry,
+        )
+        return 0
+    if args.command == "backfill":
+        unknown = set(args.only) - {city.id for city in registry.cities}
+        if unknown:
+            parser.error(f"unknown city id(s): {', '.join(sorted(unknown))}")
+        if not 1 <= args.days <= 120:
+            parser.error("--days must be between 1 and 120")
+        backfill_archive(
+            registry,
+            cities=args.cities,
+            history=args.history,
+            days=args.days,
+            only=tuple(args.only),
+            cache=args.cache,
         )
         return 0
     if not (args.explorer / "index.html").is_file():
@@ -212,6 +239,63 @@ def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapsh
     if recorder is not None:
         recorder.write_manifest(index.generated_at)
     return snapshots
+
+
+def backfill_archive(
+    registry: CityRegistry,
+    *,
+    cities: Path,
+    history: Path,
+    days: int,
+    only: tuple[str, ...] = (),
+    cache: Path | None = None,
+    fetcher: FetchBytes | None = None,
+    clock: Callable[[], datetime] | None = None,
+) -> dict[str, int]:
+    """Read past days from every binding that can, and add hourly values to the archive.
+
+    Entities come from a live discovery, so only sites that exist today are
+    filled. Each day is read on its own; a day that fails is reported and
+    skipped, nothing is filled in. Returns the rows added per city.
+    """
+
+    fetch = SharedFetcher(fetcher or live_fetch)
+    now = clock or (lambda: datetime.now(UTC))
+    added: dict[str, int] = {}
+    for city in registry.cities:
+        if city.area is None or (only and city.id not in only):
+            continue
+        rows = []
+        for binding in area_bindings(cities / city.id, fetcher=fetch, clock=now, cache_dir=cache):
+            if binding.history_for is None:
+                continue
+            found = binding.discovery.discover(city)
+            if not found.entities:
+                print(f"{city.id} {binding.capability_id}: nothing discovered", file=sys.stderr)
+                continue
+            end = now().replace(minute=0, second=0, microsecond=0)
+            observations: list[Observation] = []
+            failed = 0
+            for day in range(days, 0, -1):
+                start = end - timedelta(days=day)
+                # A quarter of an hour of overlap lets the last hour of each day close.
+                result = binding.history_for(
+                    city, found.entities, start, start + timedelta(days=1, minutes=15)
+                )
+                if result.availability.value == "unavailable":
+                    failed += 1
+                observations.extend(result.observations)
+            new = backfill_rows(city.id, binding.quantity_id, observations)
+            rows.extend(new)
+            note = f", {failed} of {days} days unavailable" if failed else ""
+            print(
+                f"{city.id} {binding.capability_id}: {len(new)} hourly values "
+                f"for {len(found.entities)} entities{note}",
+                file=sys.stderr,
+            )
+        added[city.id] = append_rows(history, city.id, rows)
+        print(f"{city.id}: archived {added[city.id]} new hourly values", file=sys.stderr)
+    return added
 
 
 def refresh_site(site: Path, options: BuildOptions, registry: CityRegistry) -> None:

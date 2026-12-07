@@ -63,3 +63,15 @@ With `--history`, a live build also fills discovered entities that got no value 
 `areas` lists sourced outlines such as designated flood areas, each with label, attributes, evidence and a simplified GeoJSON `MultiPolygon` in WGS84; `area_layers` says per source whether it answered, how many areas it gave and, after a failed read, how many outlines were kept from the earlier snapshot (`carried_over_from` on the area). Outlines change by ordinance, so they are kept without the 48-hour window that applies to measurements. `overlays` lists published WMS layers a deployment names in `cities/<id>/map_overlays.yaml` (for Berlin the heavy-rain hazard map and the river-flood hazard map). Clients draw them for context; no agent reads them. All three fields are additive and default to empty.
 
 Each layer also records `newest_observation_at`, the time of the newest value the source returned in this read. Together with `freshness` it lets a client say how old the source's own state is, for example a realtime feed that has served the same snapshot for days.
+
+## Backfilling the archive
+
+`urbanium-twin backfill --history DIR --days N` reads past days into the observation archive from every binding whose source keeps a history:
+
+| Source | History |
+|---|---|
+| USGS Instantaneous Values | 120 days, one request per day for the whole area |
+| PEGELONLINE | about 30 days, one request per gauge and day |
+| NWS station observations | about 7 days, one request per station and day |
+
+Entities come from a live discovery, so only sites that exist today are filled. Each day is read on its own; a day that fails is counted and skipped, never filled in. Rows go through the same hourly rule as a build: per full hour, the value nearest to it within 10 minutes, taken only once that window has closed, and an entity's hour is never written twice. The Pages workflow runs a three-day backfill once a day and accepts `backfill_days` when started by hand.

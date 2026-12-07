@@ -185,3 +185,50 @@ def test_archive_values_of_another_quantity_or_too_old_are_ignored(tmp_path: Pat
     twin = fill_from_archive(tmp_path, snapshot(fetch=silent))
     entity = next(e for e in twin.entities if e.id == gauge)
     assert entity.latest is None and entity.freshness == "no_data"
+
+
+def test_hourly_values_take_the_nearest_value_once_its_window_has_closed() -> None:
+    from datetime import UTC, datetime
+
+    from urbanium.twin.history import hourly_values
+
+    def at(hour: int, minute: int) -> datetime:
+        return datetime(2026, 11, 23, hour, minute, tzinfo=UTC)
+
+    # Hourly reports at :51 stand for the next full hour; the newest one's window is still open.
+    metar = [(at(6, 51), "1.0"), (at(7, 51), "2.0"), (at(8, 51), "3.0")]
+    assert hourly_values(metar) == [(at(6, 51), "1.0"), (at(7, 51), "2.0")]
+    # An exact full-hour value always counts and beats a nearer-looking neighbour.
+    minutes = [(at(8, 55), "a"), (at(9, 0), "b"), (at(9, 5), "c")]
+    assert hourly_values(minutes) == [(at(9, 0), "b")]
+
+
+def test_backfill_reads_past_days_from_sources_that_keep_a_history(tmp_path: Path) -> None:
+    from urbanium.twin.cli import backfill_archive
+
+    first = backfill_archive(
+        REGISTRY,
+        cities=ROOT / "cities",
+        history=tmp_path,
+        days=2,
+        only=("new_york", "berlin"),
+        fetcher=upstream(),
+        clock=lambda: NOW,
+    )
+    again = backfill_archive(
+        REGISTRY,
+        cities=ROOT / "cities",
+        history=tmp_path,
+        days=2,
+        only=("new_york",),
+        fetcher=upstream(),
+        clock=lambda: NOW,
+    )
+
+    assert first["new_york"] > 0 and first["berlin"] > 0
+    assert again == {"new_york": 0}
+    archived = rows(tmp_path / "new_york" / "2026-11.csv")
+    entities = {row["entity"] for row in archived}
+    assert "new_york:river_gauge:usgs_01302020" in entities
+    assert "new_york:weather_station:nws_knyc" in entities
+    assert {row["quantity"] for row in archived} == {"water_level", "air_temperature"}

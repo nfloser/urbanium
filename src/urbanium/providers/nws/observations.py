@@ -75,9 +75,12 @@ def stations_url(city: CityDefinition) -> str:
     return f"{NWS_BASE_URL}/points/{centre.latitude:.4f},{centre.longitude:.4f}/stations"
 
 
-def observations_url(station: str, start: datetime) -> str:
-    stamp = start.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    return f"{NWS_BASE_URL}/stations/{quote(station)}/observations?{urlencode({'start': stamp})}"
+def observations_url(station: str, start: datetime, end: datetime | None = None) -> str:
+    def stamp(moment: datetime) -> str:
+        return moment.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+    query = {"start": stamp(start)} | ({"end": stamp(end)} if end is not None else {})
+    return f"{NWS_BASE_URL}/stations/{quote(station)}/observations?{urlencode(query)}"
 
 
 class NwsRead(BaseModel):
@@ -181,6 +184,33 @@ class NwsStationDiscovery:
             entities=tuple(entities),
         )
 
+    def read_period(
+        self,
+        city: CityDefinition,
+        stations: tuple[DiscoveredEntity, ...],
+        start: datetime,
+        end: datetime,
+    ) -> ProviderResult:
+        """Observations of the given stations between two instants (NWS keeps about a week)."""
+
+        by_station: dict[str, list[tuple[datetime, Decimal]]] = {}
+        failed = rejected = 0
+        for station in stations:
+            station_id = str(station.attributes["station_id"])
+            try:
+                values, dropped = _observations(
+                    self._fetcher(observations_url(station_id, start, end), self._timeout)
+                )
+            except (OSError, UnicodeError, ValueError):
+                failed += 1
+                continue
+            rejected += dropped
+            by_station[station_id] = values
+        read = NwsRead(
+            received_at=self._clock(), by_station=by_station, failed=failed, rejected=rejected
+        )
+        return _result(self.config, read, stations, check_freshness=False)
+
     def _unavailable(self, code: ProviderErrorCode, message: str) -> DiscoveryResult:
         return DiscoveryResult(
             city_id=self.city_id,
@@ -208,67 +238,75 @@ class NwsTemperatureProvider:
 
     def read(self) -> ProviderResult:
         read = self._discovery.read
-        config = self._discovery.config
         if read is None:
             return ProviderResult(
                 availability=Availability.UNAVAILABLE,
                 freshness=Freshness.UNKNOWN,
                 error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="NWS unavailable"),
             )
-        observations: list[Observation] = []
-        silent = 0
-        for station in self.stations:
-            values = read.by_station.get(str(station.attributes["station_id"]), [])
-            values = [(moment, value) for moment, value in values if moment <= read.received_at]
-            if not values:
-                silent += 1
-            observations += [
-                Observation(
-                    city_id=config.city_id,
-                    source_id=config.source_id,
-                    capability_id=CAPABILITY,
-                    entity=station.location.entity,
-                    quantity_id=QUANTITY,
-                    value=value,
-                    unit="Cel",
-                    observed_at=moment,
-                    received_at=read.received_at,
-                )
-                for moment, value in values
-            ]
-        newest = max((o.observed_at for o in observations), default=None)
-        freshness = (
-            Freshness.UNKNOWN
-            if newest is None
-            else Freshness.FRESH
-            if read.received_at - newest <= timedelta(minutes=config.freshness_minutes)
-            else Freshness.STALE
-        )
-        problems = []
-        if silent:
-            problems.append(
-                f"{silent} of {len(self.stations)} stations returned no air temperature"
+        return _result(self._discovery.config, read, self.stations, check_freshness=True)
+
+
+def _result(
+    config: NwsConfig,
+    read: NwsRead,
+    stations: tuple[DiscoveredEntity, ...],
+    *,
+    check_freshness: bool,
+) -> ProviderResult:
+    observations: list[Observation] = []
+    silent = 0
+    for station in stations:
+        values = read.by_station.get(str(station.attributes["station_id"]), [])
+        values = [(moment, value) for moment, value in values if moment <= read.received_at]
+        if not values:
+            silent += 1
+        observations += [
+            Observation(
+                city_id=config.city_id,
+                source_id=config.source_id,
+                capability_id=CAPABILITY,
+                entity=station.location.entity,
+                quantity_id=QUANTITY,
+                value=value,
+                unit="Cel",
+                observed_at=moment,
+                received_at=read.received_at,
             )
-        if read.rejected:
-            problems.append(f"dropped {read.rejected} values rejected by NWS quality control")
-        if not observations and self.stations:
-            return ProviderResult(
-                availability=Availability.UNAVAILABLE,
-                freshness=Freshness.UNKNOWN,
-                error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
-            )
-        if problems:
-            return ProviderResult(
-                availability=Availability.DEGRADED,
-                freshness=freshness,
-                observations=tuple(observations),
-                error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
-            )
+            for moment, value in values
+        ]
+    newest = max((o.observed_at for o in observations), default=None)
+    freshness = (
+        Freshness.UNKNOWN
+        if newest is None
+        else Freshness.FRESH
+        if not check_freshness
+        or read.received_at - newest <= timedelta(minutes=config.freshness_minutes)
+        else Freshness.STALE
+    )
+    problems = []
+    if silent:
+        problems.append(f"{silent} of {len(stations)} stations returned no air temperature")
+    if read.rejected:
+        problems.append(f"dropped {read.rejected} values rejected by NWS quality control")
+    if not observations and stations:
         return ProviderResult(
-            availability=Availability.AVAILABLE,
+            availability=Availability.UNAVAILABLE,
+            freshness=Freshness.UNKNOWN,
+            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+        )
+    if problems:
+        return ProviderResult(
+            availability=Availability.DEGRADED,
             freshness=freshness,
             observations=tuple(observations),
+            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
         )
+    return ProviderResult(
+        availability=Availability.AVAILABLE,
+        freshness=freshness,
+        observations=tuple(observations),
+    )
 
 
 def _stations(payload: bytes) -> list[tuple[str, str, Wgs84Point]]:

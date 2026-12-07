@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **Backfill**: `urbanium-twin backfill --days N` reads past days into the observation archive from USGS (120 days), PEGELONLINE (30 days) and NWS (7 days); the Pages workflow fills the last three days once a day and takes `backfill_days` on manual runs. The archive keeps per hour the value nearest to the full hour within ten minutes, so hourly airport reports at :51 are archived too.
 - **NWS temperatures for New York City**: a National Weather Service adapter reads the stations nearest to the area centre (Central Park, LaGuardia, JFK and more) with their recent observations; rejected values are dropped and counted.
 - **New York City**: USGS gage heights of every active stream and tidal-creek site in the area (feet converted to centimetres, faults dropped) and Citi Bike stations through the existing GBFS adapter. Everything else is declared with its status and reason.
 - **City select**: the explorer chooses cities from one select grouped by country, so the header stays usable with many cities; the index now carries each city's `country_code`.

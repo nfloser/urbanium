@@ -1,7 +1,10 @@
 """Append-only observation archive and daily summaries for twin snapshots.
 
-The archive keeps one value per entity and full hour, in monthly CSV files
-per city (`<root>/<city>/<YYYY-MM>.csv`). It is written by the build and
+The archive keeps one value per entity and hour, in monthly CSV files per city
+(`<root>/<city>/<YYYY-MM>.csv`). For each full hour it takes the value nearest
+to it within HOUR_TOLERANCE (the value at the full hour when the source has
+one; the METAR report at :51 for hourly airport stations), and only once that
+window is closed, so a later, better value cannot be missed. It is written by the build and
 stored on the repository's `data` branch, so trends can reach beyond what the
 sources themselves keep (one day at DWD `now`, 31 days at PEGELONLINE).
 """
@@ -13,45 +16,72 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from urbanium.core.provider import Observation
 from urbanium.twin.snapshot import CARRY_WINDOW, DailyStat, LatestValue, TwinSnapshot
 
 COLUMNS = ("entity", "quantity", "observed_at", "value", "unit")
 WINDOW_DAYS = 30
+HOUR_TOLERANCE = timedelta(minutes=10)
+Row = tuple[str, str, str, str, str]
 
 
-def _iso(moment: datetime) -> str:
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+def hourly_values(series: list[tuple[datetime, str]]) -> list[tuple[datetime, str]]:
+    """One value per full hour: the one nearest to it within HOUR_TOLERANCE, earlier on a tie.
 
-
-def append_history(root: Path, twin: TwinSnapshot) -> int:
-    """Add this snapshot's full-hour values; returns the number of new rows.
-
-    Carried-over (last known) values were archived when they were measured and
-    are skipped here.
+    An hour counts only when the series reaches past its window, so a value
+    still to come cannot be nearer.
     """
 
-    rows: dict[str, list[tuple[str, str, str, str, str]]] = defaultdict(list)
-    for entity in twin.entities:
-        if entity.carried_over_from is not None or entity.latest is None:
+    if not series:
+        return []
+    newest = max(moment for moment, _ in series)
+    best: dict[datetime, tuple[timedelta, datetime, str]] = {}
+    for moment, value in series:
+        moment = moment.astimezone(UTC)
+        hour = hour_of(moment)
+        distance = abs(moment - hour)
+        exact = distance == timedelta(0)
+        if not exact and (distance > HOUR_TOLERANCE or hour + HOUR_TOLERANCE > newest):
             continue
-        for moment, value in entity.series:
-            if moment.astimezone(UTC).minute != 0 or moment.second != 0:
-                continue
-            month = moment.astimezone(UTC).strftime("%Y-%m")
-            rows[month].append(
-                (entity.id, entity.latest.quantity_id, _iso(moment), value, entity.latest.unit)
-            )
+        current = best.get(hour)
+        if current is None or (distance, moment) < (current[0], current[1]):
+            best[hour] = (distance, moment, value)
+    return [(moment, value) for _, (_, moment, value) in sorted(best.items())]
 
+
+def hour_of(moment: datetime) -> datetime:
+    return (moment.astimezone(UTC) + timedelta(minutes=30)).replace(
+        minute=0, second=0, microsecond=0
+    )
+
+
+def append_rows(root: Path, city_id: str, new_rows: list[Row]) -> int:
+    """Add rows (entity, quantity, observed_at, value, unit) unless that entity's hour is known."""
+
+    by_month: dict[str, list[Row]] = defaultdict(list)
+    for row in new_rows:
+        moment = datetime.fromisoformat(row[2].replace("Z", "+00:00"))
+        by_month[hour_of(moment).strftime("%Y-%m")].append(row)
     added = 0
-    directory = root / twin.city.id
+    directory = root / city_id
     directory.mkdir(parents=True, exist_ok=True)
-    for month, new_rows in sorted(rows.items()):
+    for month, rows in sorted(by_month.items()):
         path = directory / f"{month}.csv"
-        known: set[tuple[str, str]] = set()
+        known: set[tuple[str, datetime]] = set()
         if path.is_file():
             with path.open(encoding="utf-8", newline="") as handle:
-                known = {(row["entity"], row["observed_at"]) for row in csv.DictReader(handle)}
-        fresh = [row for row in new_rows if (row[0], row[2]) not in known]
+                known = {
+                    (
+                        row["entity"],
+                        hour_of(datetime.fromisoformat(row["observed_at"].replace("Z", "+00:00"))),
+                    )
+                    for row in csv.DictReader(handle)
+                }
+        fresh: dict[tuple[str, datetime], Row] = {}
+        for row in sorted(set(rows)):
+            key = (row[0], hour_of(datetime.fromisoformat(row[2].replace("Z", "+00:00"))))
+            if key not in known and key not in fresh:
+                fresh[key] = row
         if not fresh:
             continue
         write_header = not path.is_file()
@@ -59,9 +89,31 @@ def append_history(root: Path, twin: TwinSnapshot) -> int:
             writer = csv.writer(handle, lineterminator="\n")
             if write_header:
                 writer.writerow(COLUMNS)
-            writer.writerows(sorted(set(fresh)))
-        added += len(set(fresh))
+            writer.writerows(sorted(fresh.values()))
+        added += len(fresh)
     return added
+
+
+def _iso(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def append_history(root: Path, twin: TwinSnapshot) -> int:
+    """Add this snapshot's hourly values; returns the number of new rows.
+
+    Carried-over (last known) values were archived when they were measured and
+    are skipped here.
+    """
+
+    rows: list[Row] = []
+    for entity in twin.entities:
+        if entity.carried_over_from is not None or entity.latest is None:
+            continue
+        for moment, value in hourly_values(list(entity.series)):
+            rows.append(
+                (entity.id, entity.latest.quantity_id, _iso(moment), value, entity.latest.unit)
+            )
+    return append_rows(root, twin.city.id, rows)
 
 
 def daily_stats(
@@ -213,3 +265,24 @@ def fill_from_archive(root: Path, twin: TwinSnapshot) -> TwinSnapshot:
             )
         layers.append(layer)
     return twin.model_copy(update={"entities": entities, "layers": layers})
+
+
+def backfill_rows(
+    city_id: str,
+    quantity_id: str,
+    observations: list[Observation],
+) -> list[Row]:
+    """Hourly archive rows from a past period read, for one binding's own quantity."""
+
+    by_entity: dict[str, list[tuple[datetime, str]]] = defaultdict(list)
+    units: dict[str, str] = {}
+    for item in observations:
+        if item.quantity_id != quantity_id or item.entity.city_id != city_id:
+            continue
+        by_entity[item.entity.canonical_id].append((item.observed_at, str(item.value)))
+        units[item.entity.canonical_id] = item.unit
+    rows: list[Row] = []
+    for entity, series in by_entity.items():
+        for moment, value in hourly_values(sorted(series)):
+            rows.append((entity, quantity_id, _iso(moment), value, units[entity]))
+    return rows
