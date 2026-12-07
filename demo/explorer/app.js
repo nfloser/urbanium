@@ -531,10 +531,10 @@ function renderLayers() {
         h(
           "label",
           {},
-          h("input", { type: "checkbox", checked: state.shown.has(key), onchange: (e) => toggleOverlay(key, e.target.checked) }),
+          h("input", { type: "checkbox", "data-overlay": key, checked: state.shown.has(key), onchange: (e) => toggleOverlay(key, e.target.checked) }),
           h("span", { class: "layer-name" }, h("span", { class: "swatch hazard" }), overlay.title),
           h("span", { class: "layer-meta" }, overlay.attribution),
-          overlay.description ? h("span", { class: "layer-meta" }, `The source's own map, for context only: ${overlay.description}`) : null,
+          state.shown.has(key) && overlay.description ? h("span", { class: "layer-meta" }, `The source's own map, for context only: ${overlay.description}`) : null,
         ),
       ),
     );
@@ -643,6 +643,10 @@ function sourceNote(message) {
 function toggleOverlay(key, visible) {
   if (visible) state.shown.add(key);
   else state.shown.delete(key);
+  renderLayers();
+  // Re-rendering replaced the checkbox; keep keyboard focus where it was.
+  const box = document.querySelector(`input[data-overlay="${CSS.escape(key)}"]`);
+  if (box) box.focus();
   if (state.view === "map") renderMap();
 }
 

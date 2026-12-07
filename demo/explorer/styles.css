@@ -8,10 +8,12 @@
   --paper: #e8edee;
   --sheet: #f6f8f8;
   --ink: #15263a;
-  --graphite: #5e6b78;
+  --graphite: #4d5966;
   --rule: #c5cfd4;
   --water: #1f6fb2;
   --derived: #b7791f;
+  /* Ochre dark enough for text (5.6:1 on --sheet); --derived stays for lines and marks. */
+  --derived-ink: #87570f;
   --derived-wash: #f3e7d2;
   --stale: #96a2ab;
   --warn: #8a5a00;
@@ -31,6 +33,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
+::selection { background: var(--derived-wash); color: var(--ink); }
+.rail, .detail { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 button { font: inherit; color: inherit; }
 a { color: var(--water); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -91,8 +97,12 @@ a { color: var(--water); }
   padding: var(--s5) var(--s4) var(--s4);
   display: flex; flex-direction: column; gap: var(--s6);
 }
-.rail h2, .detail h3 {
-  font: 600 1.05rem/1.2 var(--narrow);
+.rail h2 {
+  font: 600 1.3rem/1.15 var(--narrow);
+  margin-bottom: var(--s3);
+}
+.detail h3 {
+  font: 600 1.1rem/1.2 var(--narrow);
   margin-bottom: var(--s3);
 }
 .hint { color: var(--graphite); font-size: 0.85rem; margin-bottom: var(--s3); }
@@ -110,7 +120,7 @@ a { color: var(--water); }
 .swatch.rel { border-radius: 0; height: 0; border-top: 2px dashed var(--derived); width: 0.9rem; }
 
 .insight { border-left: 3px solid var(--derived); padding: var(--s1) 0 var(--s1) var(--s3); margin-bottom: var(--s4); }
-.insight h3 { font: 600 0.95rem/1.3 var(--narrow); margin: 0 0 var(--s1); }
+.insight h3 { font: 600 1.08rem/1.25 var(--narrow); margin: 0 0 var(--s1); }
 .insight p { font-size: 0.92rem; }
 .insight.unanswered { border-left-color: var(--rule); color: var(--graphite); }
 .more { margin-top: var(--s2); font-size: 0.9rem; }
@@ -122,7 +132,7 @@ a { color: var(--water); }
 }
 .entity-link:hover { text-decoration-color: var(--ink); }
 .how { margin-top: var(--s2); font-size: 0.85rem; color: var(--graphite); }
-.how summary { cursor: pointer; color: var(--derived); font-weight: 500; }
+.how summary { cursor: pointer; color: var(--derived-ink); font-weight: 500; }
 .how dl { display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s3); margin: var(--s2) 0 0; }
 .how dt { color: var(--graphite); }
 .how dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
@@ -137,6 +147,10 @@ a { color: var(--water); }
 .view[hidden] { display: none; }
 .map { position: absolute; inset: 0; background: #dfe5e7; }
 .leaflet-container { font: inherit; }
+/* Leaflet's 30 px zoom buttons are too small to hit with a finger. */
+@media (pointer: coarse) {
+  .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+}
 .leaflet-tile-pane { filter: saturate(0.35) contrast(0.95); }
 #map[data-basemap="pmtiles"] .leaflet-tile-pane { filter: saturate(0.45) contrast(0.92) brightness(1.02); }
 
@@ -225,7 +239,7 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 /* Detail ----------------------------------------------------------- */
 .detail { grid-area: detail; overflow-y: auto; background: var(--sheet); border-left: 1px solid var(--rule); padding: var(--s5) var(--s4); }
 .detail .kind { color: var(--graphite); font: 500 0.9rem var(--narrow); }
-.detail h2 { font: 600 1.4rem/1.15 var(--narrow); margin: var(--s1) 0 var(--s3); overflow-wrap: anywhere; }
+.detail h2 { font: 600 1.7rem/1.1 var(--narrow); margin: var(--s1) 0 var(--s3); overflow-wrap: anywhere; }
 .detail-head { display: flex; justify-content: space-between; gap: var(--s3); }
 .close { background: none; border: 1px solid var(--rule); border-radius: 3px; height: 2rem; padding: 0 var(--s2); cursor: pointer; color: var(--graphite); }
 .reading { display: flex; align-items: baseline; gap: var(--s2); }
