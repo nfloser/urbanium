@@ -25,6 +25,7 @@ const QUANTITY = {
   docks_available: { label: "Free docks", unit: "", short: "" },
   not_renting: { label: "Rental suspended at this station", unit: "", short: "" },
   active_warnings: { label: "Active warnings", unit: "", short: "" },
+  taxis_available: { label: "Available taxis in this cell", unit: "taxis", short: "" },
   expected_warnings: { label: "Pre-announcements", unit: "", short: "" },
 };
 /* DWD's four warning levels; 0 = no active warning. Colours are Urbanium's own. */
@@ -44,6 +45,7 @@ const LAYER_LABEL = {
   warning_level: "Weather warnings",
   precipitation: "Precipitation",
   bikes_available: "Bike sharing",
+  taxis_available: "Available taxis",
 };
 const CAPABILITY = {
   weather: "Weather",
@@ -55,6 +57,7 @@ const CAPABILITY = {
   precipitation: "Precipitation",
   bike_sharing: "Bike sharing",
   flood_areas: "Flood areas",
+  taxi_availability: "Taxi availability",
   open_data_catalog: "Open data catalogue",
 };
 const ENTITY_KIND = {
@@ -68,6 +71,7 @@ const ENTITY_KIND = {
   bike_station: "Bike sharing station",
   water_body: "Water body",
   flood_area: "Designated flood area",
+  taxi_cell: "Grid cell with available taxis",
   discovery_area: "Search area",
 };
 const SUPPORT = {
@@ -437,6 +441,8 @@ function renderLayers() {
         ? transitMeta(layer)
         : layer.capability_id === "bike_sharing"
           ? bikeMeta(layer)
+        : layer.capability_id === "taxi_availability"
+          ? taxiMeta(layer)
         : layer.capability_id === "transit_delays"
           ? delayMeta(layer)
           : layer.capability_id === "weather_warnings"
@@ -459,7 +465,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ taxi_availability: "taxi", river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
       ),
@@ -536,6 +542,13 @@ function bikeMeta(layer) {
   return `${shown < total ? `The ${shown} stations nearest the centre of ${total} in the search area` : `${total} stations in the search area`}, with ${s.bikes_at_shown_stations} bikes available`;
 }
 
+function taxiMeta(layer) {
+  const s = layer.summary || {};
+  if (s.points_in_area === undefined) return `${layer.entity_count} cells`;
+  const stated = s.total_stated_by_source !== undefined ? ` (the source counts ${s.total_stated_by_source})` : "";
+  return `${s.points_in_area} available taxis in ${s.cells_with_points} cells of 2 km${stated}; only counts per cell are kept`;
+}
+
 function warnMeta(layer) {
   const s = layer.summary || {};
   const cells = Number(s.cells_in_area ?? layer.entity_count);
@@ -587,6 +600,8 @@ function sourceNote(message) {
     const detail = noDelay[2] !== undefined ? ` The feed carries ${noDelay[2]} trip updates and is ${noDelay[4]} minutes old.` : "";
     return `The feed publishes no delay for the next 30 minutes (${noDelay[1]} departures without one); that does not mean everything is on time.${detail}`;
   }
+  const invalidPoints = /ignored (\d+) invalid points/.exec(message);
+  if (invalidPoints) return `${invalidPoints[1]} positions in the feed were unusable and are not counted`;
   const silent = /(\d+) of (\d+) stations reported nothing/.exec(message);
   if (silent) return `${silent[1]} of ${silent[2]} air quality stations reported nothing in the window`;
   const rainGauges = /(\d+) of (\d+) rain gauges returned no values/.exec(message);
@@ -1061,7 +1076,18 @@ function renderMap() {
     }
   }
 
-  for (const group of siteGroups(twin.entities.filter((e) => !state.hidden.has(e.capability_id)))) {
+  const taxiCells = twin.entities.filter((e) => e.entity_type === "taxi_cell" && e.latest && !state.hidden.has(e.capability_id));
+  const most = Math.max(1, ...taxiCells.map((e) => Number(e.latest.value)));
+  for (const cell of taxiCells) {
+    const a = cell.attributes;
+    const share = Math.sqrt(Number(cell.latest.value) / most);
+    const shape = L.rectangle([[a.south, a.west], [a.north, a.east]], { color: "#b8860b", weight: 0.5, fillColor: "#e0a419", fillOpacity: 0.08 + 0.55 * share, dashArray: cell.freshness === "stale" ? "3 3" : null });
+    shape.bindTooltip(() => h("div", {}, h("strong", {}, `${cell.latest.value} available ${Number(cell.latest.value) === 1 ? "taxi" : "taxis"}`), h("div", {}, `${a.cell_km} km cell, ${clock(cell.latest.observed_at)}`)), { className: "tip", sticky: true, opacity: 1 });
+    shape.on("click", () => select(cell.id, { toggle: false }));
+    shape.addTo(state.overlays);
+  }
+
+  for (const group of siteGroups(twin.entities.filter((e) => e.entity_type !== "taxi_cell" && !state.hidden.has(e.capability_id)))) {
     const lead = group[0];
     const lat = group.reduce((sum, e) => sum + e.latitude, 0) / group.length;
     const lon = group.reduce((sum, e) => sum + e.longitude, 0) / group.length;
@@ -1415,7 +1441,9 @@ function entityLink(text, id) {
 
 function emptyDetail() {
   const twin = state.twin;
-  const withData = twin.entities.filter((e) => e.latest).length;
+  // Grid cells are derived counts, not measuring sites.
+  const sites = twin.entities.filter((e) => e.attributes.position !== "cell_centre");
+  const withData = sites.filter((e) => e.latest).length;
   const answered = twin.agents.filter((a) => a.run && a.run.status !== "unavailable").length;
   return h(
     "div",
@@ -1426,7 +1454,7 @@ function emptyDetail() {
     h(
       "dl",
       {},
-      h("dt", {}, h("span", { class: "count" }, twin.entities.length)),
+      h("dt", {}, h("span", { class: "count" }, sites.length)),
       h("dd", {}, `measuring sites discovered in the search area, ${withData} of them with values`),
       h("dt", {}, h("span", { class: "count" }, twin.relations.length)),
       h("dd", {}, "statements in the knowledge graph, each with provenance"),

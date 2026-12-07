@@ -37,6 +37,9 @@ capabilities:
   - id: bike_sharing
     support: unknown
     notes: Singapore's licensed bike-sharing operators are dockless; no public GBFS feed has been verified.
+  - id: taxi_availability
+    support: configured
+    notes: LTA publishes the position of every available taxi each minute; Urbanium counts them per 2 km cell.
   - id: open_data_catalog
     support: configured
     notes: data.gov.sg is the government's central open-data catalogue with a public API.
@@ -69,3 +72,17 @@ sources:
       terms_url: https://data.gov.sg/open-data-licence
       redistribution: permitted
       notes: Individual datasets name their agency; the licence applies unless a dataset says otherwise.
+  - id: lta_taxi_availability
+    provider: Land Transport Authority (LTA), via data.gov.sg
+    domain: mobility
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [taxi_availability]
+    endpoint: https://api.data.gov.sg/v1/transport/taxi-availability
+    update_frequency: every minute
+    license:
+      identifier: Singapore Open Data Licence 1.0
+      terms_url: https://data.gov.sg/open-data-licence
+      redistribution: permitted
+      notes: Positions of available taxis as published; Urbanium keeps only counts per grid cell, no individual vehicle.

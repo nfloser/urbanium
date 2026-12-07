@@ -298,3 +298,4 @@ pre.yaml { background: var(--ink); color: #dfe8ee; padding: var(--s4); border-ra
 
 .swatch.area { border-radius: 2px; background: rgba(47, 127, 200, 0.25); box-shadow: inset 0 0 0 1.5px #1f5f9e; }
 .swatch.hazard { border-radius: 2px; background: repeating-linear-gradient(135deg, #2f7fc8 0 2px, #cfe2f3 2px 4px); }
+.swatch.taxi { border-radius: 1px; background: linear-gradient(90deg, rgba(224, 164, 25, 0.2), #e0a419); }

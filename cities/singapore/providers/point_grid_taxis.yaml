@@ -1,0 +1,11 @@
+schema_version: "1"
+city_id: singapore
+source_id: lta_taxi_availability
+capability_id: taxi_availability
+url: https://api.data.gov.sg/v1/transport/taxi-availability
+quantity_id: taxis_available
+counted: available taxis
+entity_type: taxi_cell
+cell_km: 2
+freshness_minutes: 10
+total_property: taxi_count

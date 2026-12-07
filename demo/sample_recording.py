@@ -476,6 +476,8 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
                 if f"latitude={city.area.center.latitude:.5f}" in url:
                     return json.dumps(stations_json[city.id]).encode("utf-8")
             return b"[]"
+        if url.startswith("https://api.data.gov.sg/v1/transport/taxi-availability"):
+            return _taxis()
         if url.startswith(f"{DATAGOVSG_BASE_URL}/"):
             return _datagovsg(url.rsplit("/", 1)[1].split("?", 1)[0])
         uuid = url.split("/stations/", 1)[1].split("/", 1)[0]
@@ -495,6 +497,39 @@ SG_STATIONS = [
     ("S115", "Example Tuas South Avenue 3", 1.2938, 103.6184, 29.3),
     ("S116", "Example West Coast Highway", 1.2810, 103.7540, 29.7),
 ]
+
+
+def _taxis() -> bytes:
+    """Invented taxi positions clustered around a few hubs, sparse elsewhere."""
+
+    # (longitude, latitude, spread in degrees, taxis)
+    hubs = [
+        (103.851, 1.284, 0.012, 420),
+        (103.989, 1.357, 0.010, 260),
+        (103.832, 1.304, 0.010, 240),
+        (103.742, 1.333, 0.012, 160),
+        (103.786, 1.437, 0.010, 90),
+        (103.90, 1.35, 0.06, 230),
+    ]
+    points = []
+    for hx, hy, spread, count in hubs:
+        for i in range(count):
+            angle = i * 2.399963  # golden-angle spiral
+            radius = spread * math.sqrt(i / count) * 2
+            points.append(
+                [round(hx + radius * math.cos(angle), 5), round(hy + radius * math.sin(angle), 5)]
+            )
+    stamp = RECORDED_AT.astimezone(SGT).isoformat()
+    feature = {
+        "type": "Feature",
+        "geometry": {"type": "MultiPoint", "coordinates": points},
+        "properties": {
+            "timestamp": stamp,
+            "taxi_count": len(points),
+            "api_info": {"status": "healthy"},
+        },
+    }
+    return json.dumps({"type": "FeatureCollection", "features": [feature]}).encode("utf-8")
 
 
 def _datagovsg(kind: str) -> bytes:
