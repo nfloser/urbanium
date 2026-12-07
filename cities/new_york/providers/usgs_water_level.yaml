@@ -1,0 +1,6 @@
+schema_version: "1"
+city_id: new_york
+source_id: usgs_water_services
+hours: 7
+freshness_minutes: 60
+max_sites: 60

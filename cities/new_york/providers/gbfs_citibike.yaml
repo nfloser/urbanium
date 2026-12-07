@@ -1,0 +1,9 @@
+schema_version: "1"
+city_id: new_york
+source_id: citibike_gbfs
+operator: Citi Bike (Lyft)
+station_information: https://gbfs.citibikenyc.com/gbfs/en/station_information.json
+station_status: https://gbfs.citibikenyc.com/gbfs/en/station_status.json
+freshness_minutes: 15
+# Stations nearest to the area centre; the layer reports how many lie in the area.
+max_stations: 250

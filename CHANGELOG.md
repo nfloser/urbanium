@@ -6,6 +6,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **New York City**: USGS gage heights of every active stream and tidal-creek site in the area (feet converted to centimetres, faults dropped) and Citi Bike stations through the existing GBFS adapter. Everything else is declared with its status and reason.
+- **City select**: the explorer chooses cities from one select grouped by country, so the header stays usable with many cities; the index now carries each city's `country_code`.
 - **Regional air quality in Singapore**: NEA's 24-hour PSI for five regions with the pollutant values behind it, hourly, from a generic data.gov.sg regions adapter. New capability `regional_air_quality`, kept apart from the station-based `air_quality`.
 - **Taxi availability in Singapore**: a generic adapter counts the points of any GeoJSON point feed per grid cell; Singapore shows its available taxis (LTA, every minute) as 2 km cells, keeping counts only. New capability `taxi_availability`, entity type `taxi_cell`.
 - **Singapore**, the first city outside Germany: a generic adapter for data.gov.sg real-time station readings brings NEA air temperature (every minute) and rainfall (5-minute totals added into 10-minute sums, gaps kept). The weather agents run unchanged; everything Singapore does not publish openly is declared as `candidate` or `unknown` with the reason.

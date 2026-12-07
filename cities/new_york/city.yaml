@@ -1,0 +1,80 @@
+schema_version: "1"
+id: new_york
+name: New York City
+country_code: US
+timezone: America/New_York
+# Search envelope for source discovery, not an administrative boundary.
+area:
+  south: 40.49
+  west: -74.26
+  north: 40.92
+  east: -73.70
+capabilities:
+  - id: river_level
+    support: configured
+    notes: USGS publishes gage height of streams and tidal creeks every 5 to 15 minutes; every active site in the area is discovered in one request.
+  - id: bike_sharing
+    support: configured
+    notes: Citi Bike publishes stations and available bikes as GBFS.
+  - id: weather
+    support: candidate
+    notes: The National Weather Service publishes hourly observations of the airport and Central Park stations through api.weather.gov; an adapter is still to be built.
+  - id: weather_warnings
+    support: candidate
+    notes: NWS publishes active alerts by forecast zone through api.weather.gov; zones are areas, a binding is still to be built.
+  - id: precipitation
+    support: unknown
+    notes: NWS hourly observations carry precipitation only irregularly; no open rain-gauge network with 10-minute values has been verified.
+  - id: air_quality
+    support: unknown
+    notes: AirNow publishes hourly AQI but requires an API key and uses another scale than the station-based agents expect.
+  - id: realtime_transport
+    support: candidate
+    notes: MTA publishes GTFS-Realtime for subway and bus, including service alerts; the bus feeds require a key.
+  - id: flood_areas
+    support: candidate
+    notes: FEMA flood hazard zones and NYC's stormwater flood maps are published as GIS layers; a binding is still to be verified.
+  - id: open_data_catalog
+    support: configured
+    notes: NYC Open Data is the city's central catalogue with a public API.
+sources:
+  - id: usgs_water_services
+    provider: U.S. Geological Survey, Water Data for the Nation
+    domain: water
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [river_level]
+    endpoint: https://waterservices.usgs.gov/nwis/iv/
+    update_frequency: every 5 to 15 minutes
+    license:
+      identifier: Public domain (U.S. Government work)
+      terms_url: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+      redistribution: permitted
+      notes: Recent values are provisional and subject to revision. USGS asks to be credited as the source.
+  - id: citibike_gbfs
+    provider: Lyft Bikes and Scooters (Citi Bike)
+    domain: mobility
+    protocol: gbfs
+    status: verified
+    authority: authoritative
+    capabilities: [bike_sharing]
+    endpoint: https://gbfs.citibikenyc.com/gbfs/gbfs.json
+    update_frequency: realtime
+    license:
+      terms_url: https://citibikenyc.com/data-sharing-policy
+      redistribution: permitted
+      notes: Citi Bike Data License Agreement; the feed may be used and shown with attribution, subject to its terms.
+  - id: nyc_open_data
+    provider: City of New York, NYC Open Data
+    domain: open_data
+    protocol: socrata
+    status: verified
+    authority: authoritative
+    capabilities: [open_data_catalog]
+    endpoint: https://opendata.cityofnewyork.us/
+    update_frequency: dataset-specific
+    license:
+      terms_url: https://opendata.cityofnewyork.us/overview/#termsofuse
+      redistribution: permitted
+      notes: Datasets are free to use under the NYC Open Data terms of use.

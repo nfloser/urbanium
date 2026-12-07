@@ -440,6 +440,7 @@ def test_refresh_swaps_in_a_complete_build_and_keeps_the_last_one_as_previous(
         "koeln",
         "mainz",
         "muenchen",
+        "new_york",
         "singapore",
     ]
     assert sorted(path.name for path in site.iterdir()) == [".history", "data"]

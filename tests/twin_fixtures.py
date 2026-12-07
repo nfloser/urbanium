@@ -233,6 +233,46 @@ def psi_page(*, end: datetime = NOW, hours: int = 3) -> bytes:
     ).encode("utf-8")
 
 
+def usgs_answer(*, end: datetime = NOW) -> bytes:
+    """Invented USGS IV answer: a rising creek, a site with a malfunction, one outside the area."""
+
+    def site(
+        code: str, name: str, lat: float, lon: float, values: list[tuple[str, list[str]]]
+    ) -> dict:  # type: ignore[type-arg]
+        moments = [end - timedelta(minutes=15 * (len(values) - 1 - i)) for i in range(len(values))]
+        return {
+            "sourceInfo": {
+                "siteName": name,
+                "siteCode": [{"value": code, "agencyCode": "USGS"}],
+                "geoLocation": {"geogLocation": {"latitude": lat, "longitude": lon}},
+            },
+            "variable": {"unit": {"unitCode": "ft"}, "noDataValue": -999999.0},
+            "values": [
+                {
+                    "value": [
+                        {
+                            "value": value,
+                            "qualifiers": flags,
+                            "dateTime": moment.astimezone(
+                                timezone(timedelta(hours=-5))
+                            ).isoformat(),
+                        }
+                        for moment, (value, flags) in zip(moments, values, strict=True)
+                    ]
+                }
+            ],
+        }
+
+    rising = [(f"{1.0 + 0.05 * i:.2f}", ["P"]) for i in range(25)]
+    broken = [("1.20", ["P"])] * 24 + [("-999999", ["P", "Eqp"])]
+    series = [
+        site("01302020", "Example Bronx River", 40.8623, -73.8744, rising),
+        site("01311143", "Example Alley Creek", 40.7564, -73.7464, broken),
+        site("01390000", "Example Outside Creek", 41.2, -74.5, rising),
+    ]
+    return json.dumps({"value": {"timeSeries": series}}).encode("utf-8")
+
+
 def taxi_feed(*, at: datetime = NOW) -> bytes:
     stamp = at.astimezone(timezone(timedelta(hours=8))).isoformat()
     return json.dumps(
@@ -346,6 +386,10 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith("https://waterservices.usgs.gov/nwis/iv/?"):
+            return usgs_answer()
+        if url.startswith("https://gbfs.citibikenyc.com/"):
+            return (GBFS_FIXTURES / url.rsplit("/", 1)[1]).read_bytes()
         if url.startswith("https://api.data.gov.sg/v1/transport/taxi-availability"):
             return taxi_feed()
         if url.startswith("https://api-open.data.gov.sg/v2/real-time/api/"):

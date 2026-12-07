@@ -187,7 +187,7 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert weather["sources"][0]["provider"] == "Deutscher Wetterdienst"
         assert weather["snapshot"]["entity_count"] == 6
 
-        page.click("#cities button[data-city=mainz]")
+        page.select_option("#city-select", "mainz")
         page.click("button[data-view=map]")
         # Mainz reaches three stations only with its surroundings, and says so.
         page.wait_for_selector(".mk.ring")

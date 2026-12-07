@@ -11,7 +11,7 @@ manifest is marked `synthetic`, snapshots built from it carry
 import argparse
 import json
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -24,6 +24,7 @@ from urbanium.providers.dwd.precipitation import DWD_RR_NOW_BASE_URL, DWD_RR_STA
 from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
 from urbanium.providers.uba.air_quality import CET, STATIONS_URL, UBA_BASE_URL
+from urbanium.providers.usgs.water_level import USGS_IV_URL
 from urbanium.registry import CityRegistry
 from urbanium.twin.bindings import area_bindings
 from urbanium.twin.fetching import RecordingFetcher
@@ -332,8 +333,10 @@ def _warnings(registry: CityRegistry) -> dict[str, tuple[bytes, bytes]]:
     return out
 
 
-def _gbfs() -> tuple[bytes, bytes]:
-    """Invented nextbike-like stations around Berlin's centre in GBFS 2.3 layout."""
+def _gbfs(
+    centre: tuple[float, float] = (52.515, 13.40), name: str = "Beispiel-Radstation"
+) -> tuple[bytes, bytes]:
+    """Invented stations around a city centre in GBFS 2.3 layout."""
 
     stamp = int((RECORDED_AT - timedelta(minutes=1)).timestamp())
     stations, status = [], []
@@ -344,9 +347,9 @@ def _gbfs() -> tuple[bytes, bytes]:
         stations.append(
             {
                 "station_id": sid,
-                "name": f"Beispiel-Radstation {i + 1}",
-                "lat": round(52.515 + radius * math.sin(angle), 5),
-                "lon": round(13.40 + 1.6 * radius * math.cos(angle), 5),
+                "name": f"{name} {i + 1}",
+                "lat": round(centre[0] + radius * math.sin(angle), 5),
+                "lon": round(centre[1] + 1.6 * radius * math.cos(angle), 5),
                 "capacity": 10,
             }
         )
@@ -438,6 +441,7 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
     air_stations, air_quality = _air_quality(registry)
     warn = _warnings(registry)
     gbfs_info, gbfs_status = _gbfs()
+    nyc_info, nyc_status = _gbfs((40.735, -73.99), "Example bike station")
     cell_ids = {f"9{i:02d}000000": city.id for i, city in enumerate(registry.cities)}
 
     def fetch(url: str, timeout: float) -> bytes:
@@ -449,6 +453,10 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
             return vbb_feed
         if url.startswith("https://unternehmen.vbb.de/"):
             return gtfs_zip
+        if url.startswith("https://gbfs.citibikenyc.com/"):
+            return nyc_info if url.endswith("station_information.json") else nyc_status
+        if url.startswith(f"{USGS_IV_URL}?"):
+            return _usgs()
         if url.startswith("https://gbfs.nextbike.net/"):
             return gbfs_info if url.endswith("station_information.json") else gbfs_status
         if url.startswith(f"{DWD_GEOSERVER_URL}?"):
@@ -497,6 +505,45 @@ SG_STATIONS = [
     ("S115", "Example Tuas South Avenue 3", 1.2938, 103.6184, 29.3),
     ("S116", "Example West Coast Highway", 1.2810, 103.7540, 29.7),
 ]
+
+
+# Invented USGS sites (number, name, latitude, longitude, level in ft, change per hour).
+USGS_SITES = [
+    ("01302020", "Example Bronx River at Botanical Garden", 40.8623, -73.8744, 1.1, 0.02),
+    ("01311143", "Example Alley Creek near Oakland Gardens", 40.7564, -73.7464, 0.5, 0.35),
+    ("01376520", "Example Richmond Creek at Richmond", 40.5737, -74.1413, 1.2, -0.2),
+    ("01376800", "Example Lemon Creek at Pleasant Plains", 40.5254, -74.2094, 1.8, 0.0),
+]
+
+
+def _usgs() -> bytes:
+    """A synthetic USGS IV answer: 15-minute gage heights for the last seven hours."""
+
+    series = []
+    for code, name, lat, lon, level, change in USGS_SITES:
+        values = []
+        for step in range(28, -1, -1):
+            moment = RECORDED_AT - timedelta(minutes=15 * step)
+            hours = (28 - step) / 4
+            values.append(
+                {
+                    "value": f"{level + change * hours:.2f}",
+                    "qualifiers": ["P"],
+                    "dateTime": moment.astimezone(timezone(timedelta(hours=-5))).isoformat(),
+                }
+            )
+        series.append(
+            {
+                "sourceInfo": {
+                    "siteName": name,
+                    "siteCode": [{"value": code, "agencyCode": "USGS"}],
+                    "geoLocation": {"geogLocation": {"latitude": lat, "longitude": lon}},
+                },
+                "variable": {"unit": {"unitCode": "ft"}, "noDataValue": -999999.0},
+                "values": [{"value": values}],
+            }
+        )
+    return json.dumps({"value": {"timeSeries": series}}).encode("utf-8")
 
 
 def _taxis() -> bytes:
