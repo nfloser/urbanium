@@ -370,3 +370,9 @@ frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-07T05:00:00Z
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-07T06:00:00Z,-2.7,Cel
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-07T07:00:00Z,-2.5,Cel
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-07T08:00:00Z,-2.9,Cel
+frankfurt:air_quality_station:uba_dehe005,air_quality_index,2026-12-07T08:00:00Z,1,class
+frankfurt:air_quality_station:uba_dehe008,air_quality_index,2026-12-07T08:00:00Z,1,class
+frankfurt:air_quality_station:uba_dehe041,air_quality_index,2026-12-07T08:00:00Z,1,class
+frankfurt:air_quality_station:uba_dehe116,air_quality_index,2026-12-07T08:00:00Z,1,class
+frankfurt:air_quality_station:uba_dehe135,air_quality_index,2026-12-07T08:00:00Z,1,class
+frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-07T09:00:00Z,149.0,cm

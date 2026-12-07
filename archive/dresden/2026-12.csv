@@ -283,3 +283,8 @@ dresden:weather_station:dwd_station_01050,air_temperature,2026-12-07T05:00:00Z,-
 dresden:weather_station:dwd_station_01050,air_temperature,2026-12-07T06:00:00Z,-1.0,Cel
 dresden:weather_station:dwd_station_01050,air_temperature,2026-12-07T07:00:00Z,-0.9,Cel
 dresden:weather_station:dwd_station_01050,air_temperature,2026-12-07T08:00:00Z,-0.8,Cel
+dresden:air_quality_station:uba_desn051,air_quality_index,2026-12-07T08:00:00Z,0,class
+dresden:air_quality_station:uba_desn061,air_quality_index,2026-12-07T08:00:00Z,1,class
+dresden:air_quality_station:uba_desn084,air_quality_index,2026-12-07T08:00:00Z,1,class
+dresden:air_quality_station:uba_desn092,air_quality_index,2026-12-07T08:00:00Z,1,class
+dresden:river_gauge:pegelonline_501060,water_level,2026-12-07T09:00:00Z,71.0,cm
