@@ -24,7 +24,6 @@ from urbanium.providers.datagovsg.regions import (
     load_datagovsg_regions_config,
 )
 from urbanium.providers.dwd.discovery import (
-    DwdAreaConfig,
     DwdStationDiscovery,
     load_dwd_area_config,
 )
@@ -58,14 +57,12 @@ from urbanium.providers.nws.observations import (
     load_nws_config,
 )
 from urbanium.providers.pegelonline.water_level import (
-    PegelonlineConfig,
     PegelonlineGaugeDiscovery,
     PegelonlineWaterLevelProvider,
     load_pegelonline_config,
 )
 from urbanium.providers.uba.air_quality import (
     INDEX_QUANTITY,
-    UbaAirQualityConfig,
     UbaAirQualityProvider,
     UbaStationDiscovery,
     load_uba_air_quality_config,
@@ -112,6 +109,28 @@ class AreaBinding:
     history_for: HistoryReader | None = None
 
 
+@dataclass(frozen=True)
+class BuildContext:
+    """What every binding is built with: the build's fetcher, clock and cache."""
+
+    fetcher: FetchBytes
+    clock: Clock
+    cache_dir: Path | None = None
+
+    def cache_for(self, city_id: str) -> Path | None:
+        return self.cache_dir / city_id if self.cache_dir else None
+
+
+@dataclass(frozen=True)
+class SourceKind:
+    """One kind of source a city can bind: which config files it reads and how it binds them."""
+
+    name: str
+    # Glob below `cities/<id>/providers/`; one binding per matching file.
+    config_glob: str
+    bind: Callable[[Path, BuildContext], AreaBinding]
+
+
 def area_bindings(
     city_dir: Path,
     *,
@@ -119,211 +138,19 @@ def area_bindings(
     clock: Clock,
     cache_dir: Path | None = None,
 ) -> tuple[AreaBinding, ...]:
-    """Bindings declared in `cities/<id>/providers/`, in a stable order.
+    """Bindings declared in `cities/<id>/providers/`, in the order of SOURCE_KINDS.
 
     `cache_dir` keeps large, slowly changing inputs (the static GTFS archive)
     between builds.
     """
 
+    context = BuildContext(fetcher=fetcher, clock=clock, cache_dir=cache_dir)
     providers = city_dir / "providers"
-    bindings: list[AreaBinding] = []
-
-    dwd_path = providers / "dwd_air_temperature_area.yaml"
-    if dwd_path.is_file():
-        dwd = load_dwd_area_config(dwd_path)
-        bindings.append(
-            AreaBinding(
-                capability_id="weather",
-                source_id=dwd.source_id,
-                quantity_id="air_temperature",
-                freshness_minutes=dwd.freshness_minutes,
-                discovery=DwdStationDiscovery(dwd, fetcher=fetcher, clock=clock),
-                provider_for=_dwd_network(dwd, fetcher, clock),
-                history_for=DwdTemperatureHistory(dwd, fetcher=fetcher, clock=clock),
-            )
-        )
-
-    rain_path = providers / "dwd_precipitation_area.yaml"
-    if rain_path.is_file():
-        rain = load_dwd_area_config(rain_path)
-        bindings.append(
-            AreaBinding(
-                capability_id="precipitation",
-                source_id=rain.source_id,
-                quantity_id="precipitation",
-                freshness_minutes=rain.freshness_minutes,
-                discovery=DwdRainGaugeDiscovery(rain, fetcher=fetcher, clock=clock),
-                provider_for=_rain(rain, fetcher, clock),
-            )
-        )
-
-    pegel_path = providers / "pegelonline.yaml"
-    if pegel_path.is_file():
-        pegel = load_pegelonline_config(pegel_path)
-        bindings.append(
-            AreaBinding(
-                capability_id="river_level",
-                source_id=pegel.source_id,
-                quantity_id="water_level",
-                freshness_minutes=pegel.freshness_minutes,
-                discovery=PegelonlineGaugeDiscovery(pegel, fetcher=fetcher, clock=clock),
-                provider_for=_pegel_provider(pegel, fetcher, clock),
-                history_for=_pegel_history(pegel, fetcher, clock),
-            )
-        )
-    nws_path = providers / "nws_air_temperature.yaml"
-    if nws_path.is_file():
-        nws = load_nws_config(nws_path)
-        nws_discovery = NwsStationDiscovery(nws, fetcher=fetcher, clock=clock)
-        bindings.append(
-            AreaBinding(
-                capability_id="weather",
-                source_id=nws.source_id,
-                quantity_id="air_temperature",
-                freshness_minutes=nws.freshness_minutes,
-                discovery=nws_discovery,
-                provider_for=_nws(nws_discovery),
-                history_for=nws_discovery.read_period,
-            )
-        )
-    usgs_path = providers / "usgs_water_level.yaml"
-    if usgs_path.is_file():
-        usgs = load_usgs_config(usgs_path)
-        usgs_discovery = UsgsSiteDiscovery(usgs, fetcher=fetcher, clock=clock)
-        bindings.append(
-            AreaBinding(
-                capability_id="river_level",
-                source_id=usgs.source_id,
-                quantity_id="water_level",
-                freshness_minutes=usgs.freshness_minutes,
-                discovery=usgs_discovery,
-                provider_for=_usgs(usgs_discovery),
-                history_for=usgs_discovery.read_period,
-            )
-        )
-    warnings_path = providers / "dwd_warnings.yaml"
-    if warnings_path.is_file():
-        warnings = load_dwd_warnings_config(warnings_path)
-        warn_discovery = DwdWarnCellDiscovery(
-            warnings,
-            fetcher=fetcher,
-            clock=clock,
-            cache_dir=cache_dir / warnings.city_id if cache_dir else None,
-        )
-        bindings.append(
-            AreaBinding(
-                capability_id="weather_warnings",
-                source_id=warnings.source_id,
-                quantity_id=WARNING_QUANTITY,
-                freshness_minutes=warnings.freshness_minutes,
-                discovery=warn_discovery,
-                provider_for=_warnings(warn_discovery),
-            )
-        )
-    uba_path = providers / "uba_air_quality.yaml"
-    if uba_path.is_file():
-        uba = load_uba_air_quality_config(uba_path)
-        bindings.append(
-            AreaBinding(
-                capability_id="air_quality",
-                source_id=uba.source_id,
-                quantity_id=INDEX_QUANTITY,
-                freshness_minutes=uba.freshness_minutes,
-                discovery=UbaStationDiscovery(uba, fetcher=fetcher, clock=clock),
-                provider_for=_uba_provider(uba, fetcher, clock),
-            )
-        )
-    alerts_path = providers / "vbb_alert_stops.yaml"
-    if alerts_path.is_file():
-        alerts = load_vbb_alert_stops_config(alerts_path)
-        discovery = VbbAlertStopDiscovery(
-            alerts,
-            fetcher=fetcher,
-            clock=clock,
-            cache_dir=cache_dir / alerts.city_id if cache_dir else None,
-        )
-        bindings.append(
-            AreaBinding(
-                capability_id="realtime_transport",
-                source_id=alerts.source_id,
-                quantity_id="alert_mentions",
-                freshness_minutes=max(1, alerts.freshness_seconds // 60),
-                discovery=discovery,
-                provider_for=_alert_stops(discovery),
-            )
-        )
-    for gbfs_path in sorted(providers.glob("gbfs_*.yaml")):
-        gbfs = load_gbfs_config(gbfs_path)
-        gbfs_discovery = GbfsStationDiscovery(gbfs, fetcher=fetcher, clock=clock)
-        bindings.append(
-            AreaBinding(
-                capability_id="bike_sharing",
-                source_id=gbfs.source_id,
-                quantity_id="bikes_available",
-                freshness_minutes=gbfs.freshness_minutes,
-                discovery=gbfs_discovery,
-                provider_for=_gbfs(gbfs_discovery),
-            )
-        )
-    for sg_path in sorted(providers.glob("datagovsg_*.yaml")):
-        sg = load_datagovsg_config(sg_path)
-        sg_discovery = DataGovSgStationDiscovery(sg, fetcher=fetcher, clock=clock)
-        bindings.append(
-            AreaBinding(
-                capability_id=sg.capability_id,
-                source_id=sg.source_id,
-                quantity_id=sg.quantity_id,
-                freshness_minutes=sg.freshness_minutes,
-                discovery=sg_discovery,
-                provider_for=_datagovsg(sg_discovery),
-            )
-        )
-    for region_path in sorted(providers.glob("regions_datagovsg_*.yaml")):
-        regions = load_datagovsg_regions_config(region_path)
-        region_discovery = DataGovSgRegionDiscovery(regions, fetcher=fetcher, clock=clock)
-        bindings.append(
-            AreaBinding(
-                capability_id=regions.capability_id,
-                source_id=regions.source_id,
-                quantity_id=regions.readings[0].quantity_id,
-                freshness_minutes=regions.freshness_minutes,
-                discovery=region_discovery,
-                provider_for=_regions(region_discovery),
-            )
-        )
-    for grid_path in sorted(providers.glob("point_grid_*.yaml")):
-        grid = load_point_grid_config(grid_path)
-        grid_discovery = PointGridDiscovery(grid, fetcher=fetcher, clock=clock)
-        bindings.append(
-            AreaBinding(
-                capability_id=grid.capability_id,
-                source_id=grid.source_id,
-                quantity_id=grid.quantity_id,
-                freshness_minutes=grid.freshness_minutes,
-                discovery=grid_discovery,
-                provider_for=_point_grid(grid_discovery),
-            )
-        )
-    delays_path = providers / "vbb_stop_delays.yaml"
-    if delays_path.is_file():
-        delays = load_vbb_stop_delays_config(delays_path)
-        delay_discovery = VbbDelayStationDiscovery(
-            delays,
-            fetcher=fetcher,
-            clock=clock,
-            cache_dir=cache_dir / delays.city_id if cache_dir else None,
-        )
-        bindings.append(
-            AreaBinding(
-                capability_id="transit_delays",
-                source_id=delays.source_id,
-                quantity_id=DELAY_QUANTITY,
-                freshness_minutes=max(1, delays.freshness_seconds // 60),
-                discovery=delay_discovery,
-                provider_for=_stop_delays(delay_discovery),
-            )
-        )
-    return tuple(bindings)
+    return tuple(
+        kind.bind(path, context)
+        for kind in SOURCE_KINDS
+        for path in sorted(providers.glob(kind.config_glob))
+    )
 
 
 def reference_area_sources(
@@ -336,7 +163,10 @@ def reference_area_sources(
     """Sources of sourced outlines (e.g. designated flood areas), in a stable order."""
 
     sources: list[ReferenceAreaSource] = []
-    for path in sorted((city_dir / "providers").glob("wfs_areas_*.yaml")):
+    paths = sorted(
+        path for pattern in AREA_SOURCE_GLOBS for path in (city_dir / "providers").glob(pattern)
+    )
+    for path in paths:
         config = load_wfs_area_config(path)
         sources.append(
             WfsAreaSource(
@@ -349,109 +179,224 @@ def reference_area_sources(
     return tuple(sources)
 
 
-ProviderFactory = Callable[[tuple[DiscoveredEntity, ...]], ObservationProvider]
+def _dwd_air_temperature(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_dwd_area_config(path)
+
+    def provider(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return DwdAirTemperatureNetworkProvider(
+            config, stations, fetcher=ctx.fetcher, clock=ctx.clock
+        )
+
+    return AreaBinding(
+        capability_id="weather",
+        source_id=config.source_id,
+        quantity_id="air_temperature",
+        freshness_minutes=config.freshness_minutes,
+        discovery=DwdStationDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock),
+        provider_for=provider,
+        history_for=DwdTemperatureHistory(config, fetcher=ctx.fetcher, clock=ctx.clock),
+    )
 
 
-def _dwd_network(config: DwdAreaConfig, fetcher: FetchBytes, clock: Clock) -> ProviderFactory:
-    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return DwdAirTemperatureNetworkProvider(config, stations, fetcher=fetcher, clock=clock)
+def _dwd_precipitation(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_dwd_area_config(path)
 
-    return make
+    def provider(gauges: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return DwdPrecipitationNetworkProvider(config, gauges, fetcher=ctx.fetcher, clock=ctx.clock)
 
-
-def _rain(config: DwdAreaConfig, fetcher: FetchBytes, clock: Clock) -> ProviderFactory:
-    def make(gauges: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return DwdPrecipitationNetworkProvider(config, gauges, fetcher=fetcher, clock=clock)
-
-    return make
-
-
-def _pegel_provider(
-    config: PegelonlineConfig, fetcher: FetchBytes, clock: Clock
-) -> ProviderFactory:
-    def make(gauges: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return PegelonlineWaterLevelProvider(config, gauges, fetcher=fetcher, clock=clock)
-
-    return make
+    return AreaBinding(
+        capability_id="precipitation",
+        source_id=config.source_id,
+        quantity_id="precipitation",
+        freshness_minutes=config.freshness_minutes,
+        discovery=DwdRainGaugeDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock),
+        provider_for=provider,
+    )
 
 
-def _pegel_history(config: PegelonlineConfig, fetcher: FetchBytes, clock: Clock) -> HistoryReader:
-    def read(
+def _pegelonline(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_pegelonline_config(path)
+
+    def provider(gauges: tuple[DiscoveredEntity, ...]) -> PegelonlineWaterLevelProvider:
+        return PegelonlineWaterLevelProvider(config, gauges, fetcher=ctx.fetcher, clock=ctx.clock)
+
+    def history(
         city: CityDefinition, gauges: tuple[DiscoveredEntity, ...], start: datetime, end: datetime
     ) -> ProviderResult:
-        provider = PegelonlineWaterLevelProvider(config, gauges, fetcher=fetcher, clock=clock)
-        return provider.read_period(start, end)
+        return provider(gauges).read_period(start, end)
 
-    return read
-
-
-def _uba_provider(
-    config: UbaAirQualityConfig, fetcher: FetchBytes, clock: Clock
-) -> ProviderFactory:
-    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return UbaAirQualityProvider(config, stations, fetcher=fetcher, clock=clock)
-
-    return make
+    return AreaBinding(
+        capability_id="river_level",
+        source_id=config.source_id,
+        quantity_id="water_level",
+        freshness_minutes=config.freshness_minutes,
+        discovery=PegelonlineGaugeDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock),
+        provider_for=provider,
+        history_for=history,
+    )
 
 
-def _gbfs(discovery: GbfsStationDiscovery) -> ProviderFactory:
-    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return GbfsStationProvider(discovery, stations)
-
-    return make
-
-
-def _datagovsg(discovery: DataGovSgStationDiscovery) -> ProviderFactory:
-    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return DataGovSgReadingsProvider(discovery, stations)
-
-    return make
-
-
-def _regions(discovery: DataGovSgRegionDiscovery) -> ProviderFactory:
-    def make(regions: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return DataGovSgRegionProvider(discovery, regions)
-
-    return make
+def _nws(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_nws_config(path)
+    discovery = NwsStationDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
+    return AreaBinding(
+        capability_id="weather",
+        source_id=config.source_id,
+        quantity_id="air_temperature",
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda stations: NwsTemperatureProvider(discovery, stations),
+        history_for=discovery.read_period,
+    )
 
 
-def _nws(discovery: NwsStationDiscovery) -> ProviderFactory:
-    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return NwsTemperatureProvider(discovery, stations)
-
-    return make
-
-
-def _usgs(discovery: UsgsSiteDiscovery) -> ProviderFactory:
-    def make(sites: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return UsgsWaterLevelProvider(discovery, sites)
-
-    return make
-
-
-def _point_grid(discovery: PointGridDiscovery) -> ProviderFactory:
-    def make(cells: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return PointGridProvider(discovery, cells)
-
-    return make
+def _usgs(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_usgs_config(path)
+    discovery = UsgsSiteDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
+    return AreaBinding(
+        capability_id="river_level",
+        source_id=config.source_id,
+        quantity_id="water_level",
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda sites: UsgsWaterLevelProvider(discovery, sites),
+        history_for=discovery.read_period,
+    )
 
 
-def _warnings(discovery: DwdWarnCellDiscovery) -> ProviderFactory:
-    def make(cells: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return DwdWarningsProvider(discovery, cells)
+def _dwd_warnings(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_dwd_warnings_config(path)
+    discovery = DwdWarnCellDiscovery(
+        config, fetcher=ctx.fetcher, clock=ctx.clock, cache_dir=ctx.cache_for(config.city_id)
+    )
+    return AreaBinding(
+        capability_id="weather_warnings",
+        source_id=config.source_id,
+        quantity_id=WARNING_QUANTITY,
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda cells: DwdWarningsProvider(discovery, cells),
+    )
 
-    return make
+
+def _uba(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_uba_air_quality_config(path)
+
+    def provider(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return UbaAirQualityProvider(config, stations, fetcher=ctx.fetcher, clock=ctx.clock)
+
+    return AreaBinding(
+        capability_id="air_quality",
+        source_id=config.source_id,
+        quantity_id=INDEX_QUANTITY,
+        freshness_minutes=config.freshness_minutes,
+        discovery=UbaStationDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock),
+        provider_for=provider,
+    )
 
 
-def _stop_delays(discovery: VbbDelayStationDiscovery) -> ProviderFactory:
-    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return VbbStopDelayProvider(discovery, stations)
+def _vbb_alert_stops(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_vbb_alert_stops_config(path)
+    discovery = VbbAlertStopDiscovery(
+        config, fetcher=ctx.fetcher, clock=ctx.clock, cache_dir=ctx.cache_for(config.city_id)
+    )
+    return AreaBinding(
+        capability_id="realtime_transport",
+        source_id=config.source_id,
+        quantity_id="alert_mentions",
+        freshness_minutes=max(1, config.freshness_seconds // 60),
+        discovery=discovery,
+        provider_for=lambda stops: VbbAlertStopProvider(discovery, stops),
+    )
 
-    return make
+
+def _gbfs(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_gbfs_config(path)
+    discovery = GbfsStationDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
+    return AreaBinding(
+        capability_id="bike_sharing",
+        source_id=config.source_id,
+        quantity_id="bikes_available",
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda stations: GbfsStationProvider(discovery, stations),
+    )
 
 
-def _alert_stops(discovery: VbbAlertStopDiscovery) -> ProviderFactory:
-    def make(stops: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
-        return VbbAlertStopProvider(discovery, stops)
+def _datagovsg_readings(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_datagovsg_config(path)
+    discovery = DataGovSgStationDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
+    return AreaBinding(
+        capability_id=config.capability_id,
+        source_id=config.source_id,
+        quantity_id=config.quantity_id,
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda stations: DataGovSgReadingsProvider(discovery, stations),
+    )
 
-    return make
+
+def _datagovsg_regions(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_datagovsg_regions_config(path)
+    discovery = DataGovSgRegionDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
+    return AreaBinding(
+        capability_id=config.capability_id,
+        source_id=config.source_id,
+        quantity_id=config.readings[0].quantity_id,
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda regions: DataGovSgRegionProvider(discovery, regions),
+    )
+
+
+def _point_grid(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_point_grid_config(path)
+    discovery = PointGridDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
+    return AreaBinding(
+        capability_id=config.capability_id,
+        source_id=config.source_id,
+        quantity_id=config.quantity_id,
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda cells: PointGridProvider(discovery, cells),
+    )
+
+
+def _vbb_stop_delays(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_vbb_stop_delays_config(path)
+    discovery = VbbDelayStationDiscovery(
+        config, fetcher=ctx.fetcher, clock=ctx.clock, cache_dir=ctx.cache_for(config.city_id)
+    )
+    return AreaBinding(
+        capability_id="transit_delays",
+        source_id=config.source_id,
+        quantity_id=DELAY_QUANTITY,
+        freshness_minutes=max(1, config.freshness_seconds // 60),
+        discovery=discovery,
+        provider_for=lambda stations: VbbStopDelayProvider(discovery, stations),
+    )
+
+
+# Every kind of area source, in the order layers appear in a snapshot.
+SOURCE_KINDS: tuple[SourceKind, ...] = (
+    SourceKind("dwd_air_temperature", "dwd_air_temperature_area.yaml", _dwd_air_temperature),
+    SourceKind("dwd_precipitation", "dwd_precipitation_area.yaml", _dwd_precipitation),
+    SourceKind("pegelonline", "pegelonline.yaml", _pegelonline),
+    SourceKind("nws_air_temperature", "nws_air_temperature.yaml", _nws),
+    SourceKind("usgs_water_level", "usgs_water_level.yaml", _usgs),
+    SourceKind("dwd_warnings", "dwd_warnings.yaml", _dwd_warnings),
+    SourceKind("uba_air_quality", "uba_air_quality.yaml", _uba),
+    SourceKind("vbb_alert_stops", "vbb_alert_stops.yaml", _vbb_alert_stops),
+    SourceKind("gbfs", "gbfs_*.yaml", _gbfs),
+    SourceKind("datagovsg_readings", "datagovsg_*.yaml", _datagovsg_readings),
+    SourceKind("datagovsg_regions", "regions_datagovsg_*.yaml", _datagovsg_regions),
+    SourceKind("point_grid", "point_grid_*.yaml", _point_grid),
+    SourceKind("vbb_stop_delays", "vbb_stop_delays.yaml", _vbb_stop_delays),
+)
+# Reference-area sources (outlines, not measurements).
+AREA_SOURCE_GLOBS: tuple[str, ...] = ("wfs_areas_*.yaml",)
+# Provider files read by something other than a source kind (single-station legacy bindings).
+OTHER_PROVIDER_FILES: tuple[str, ...] = (
+    "dwd_air_temperature.yaml",
+    "vbb_gtfs_rt.yaml",
+)
