@@ -1080,7 +1080,7 @@ function renderMap() {
   for (const overlay of twin.overlays || []) {
     const key = "overlay:" + overlay.id;
     if (!state.shown.has(key) || state.wms.has(key)) continue;
-    const layer = L.tileLayer.wms(overlay.url, { layers: overlay.layers, format: "image/png", transparent: true, opacity: overlay.opacity, attribution: overlay.attribution, maxZoom: 19 });
+    const layer = L.tileLayer.wms(overlay.url, { layers: overlay.layers, format: "image/png", transparent: true, opacity: overlay.opacity, attribution: esc(overlay.attribution), maxZoom: 19 });
     layer.addTo(map);
     state.wms.set(key, layer);
   }
