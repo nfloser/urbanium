@@ -241,6 +241,10 @@ def build_site(options: BuildOptions, registry: CityRegistry) -> list[TwinSnapsh
     return snapshots
 
 
+# Sources keep 7 to 500 days; one read per month keeps requests few and answers bounded.
+BACKFILL_SPAN = timedelta(days=30)
+
+
 def backfill_archive(
     registry: CityRegistry,
     *,
@@ -255,8 +259,8 @@ def backfill_archive(
     """Read past days from every binding that can, and add hourly values to the archive.
 
     Entities come from a live discovery, so only sites that exist today are
-    filled. Each day is read on its own; a day that fails is reported and
-    skipped, nothing is filled in. Returns the rows added per city.
+    filled. The period is read in spans of up to 30 days; a span that fails is
+    reported and skipped, nothing is filled in. Returns the rows added per city.
     """
 
     fetch = SharedFetcher(fetcher or live_fetch)
@@ -275,19 +279,22 @@ def backfill_archive(
                 continue
             end = now().replace(minute=0, second=0, microsecond=0)
             observations: list[Observation] = []
-            failed = 0
-            for day in range(days, 0, -1):
-                start = end - timedelta(days=day)
-                # A quarter of an hour of overlap lets the last hour of each day close.
+            spans = failed = 0
+            start = end - timedelta(days=days)
+            while start < end:
+                stop = min(start + BACKFILL_SPAN, end)
+                # A quarter of an hour of overlap lets the last hour of each span close.
                 result = binding.history_for(
-                    city, found.entities, start, start + timedelta(days=1, minutes=15)
+                    city, found.entities, start, stop + timedelta(minutes=15)
                 )
+                spans += 1
                 if result.availability.value == "unavailable":
                     failed += 1
                 observations.extend(result.observations)
+                start = stop
             new = backfill_rows(city.id, binding.quantity_id, observations)
             rows.extend(new)
-            note = f", {failed} of {days} days unavailable" if failed else ""
+            note = f", {failed} of {spans} reads unavailable" if failed else ""
             print(
                 f"{city.id} {binding.capability_id}: {len(new)} hourly values "
                 f"for {len(found.entities)} entities{note}",
