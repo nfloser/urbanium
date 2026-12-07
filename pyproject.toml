@@ -51,6 +51,8 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Agent skills are vendored third-party files, kept as published.
+extend-exclude = [".claude/skills"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
