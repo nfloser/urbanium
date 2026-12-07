@@ -104,6 +104,7 @@ def test_degraded_read_keeps_observations_and_typed_error() -> None:
     assert read["error"] == {
         "code": "invalid_response",
         "message": "upstream quality flag missing",
+        "problems": [],
     }
 
 

@@ -33,6 +33,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.core.spatial import EntityPointLocation, Wgs84Point
 
@@ -302,23 +303,38 @@ def _result(
         or read.received_at - newest <= timedelta(minutes=config.freshness_minutes)
         else Freshness.STALE
     )
-    problems = []
+    problems: list[SourceProblem] = []
     if silent:
-        problems.append(f"{silent} of {len(sites)} gauges returned no water levels")
+        problems.append(
+            SourceProblem(
+                kind="entities_silent",
+                message=f"{silent} of {len(sites)} gauges returned no water levels",
+                count=silent,
+                total=len(sites),
+                subject="river_gauge",
+            )
+        )
     if dropped:
-        problems.append(f"dropped {dropped} values marked as no data or malfunction")
+        problems.append(
+            SourceProblem(
+                kind="values_dropped",
+                message=f"dropped {dropped} values marked as no data or malfunction",
+                count=dropped,
+                subject="no_data_or_malfunction",
+            )
+        )
     if not observations and sites:
         return ProviderResult(
             availability=Availability.UNAVAILABLE,
             freshness=Freshness.UNKNOWN,
-            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+            error=ProviderError.of(ProviderErrorCode.UPSTREAM, problems),
         )
     if problems:
         return ProviderResult(
             availability=Availability.DEGRADED,
             freshness=freshness,
             observations=tuple(observations),
-            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+            error=ProviderError.of(ProviderErrorCode.UPSTREAM, problems),
         )
     return ProviderResult(
         availability=Availability.AVAILABLE,

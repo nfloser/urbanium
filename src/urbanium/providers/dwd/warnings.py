@@ -37,6 +37,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.core.spatial import EntityPointLocation, Wgs84Point
 
@@ -424,17 +425,31 @@ class DwdWarningsProvider:
             if age.total_seconds() <= config.freshness_minutes * 60
             else Freshness.STALE
         )
-        problems = []
+        problems: list[SourceProblem] = []
         if read.failed_cells:
-            problems.append(f"{read.failed_cells} warn cell(s) could not be read")
+            problems.append(
+                SourceProblem(
+                    kind="entities_unreadable",
+                    message=f"{read.failed_cells} warn cell(s) could not be read",
+                    count=read.failed_cells,
+                    subject="warn_cell",
+                )
+            )
         if read.invalid:
-            problems.append(f"ignored {read.invalid} incomplete warning(s)")
+            problems.append(
+                SourceProblem(
+                    kind="invalid_values",
+                    message=f"ignored {read.invalid} incomplete warning(s)",
+                    count=read.invalid,
+                    subject="warning",
+                )
+            )
         if problems:
             return ProviderResult(
                 availability=Availability.DEGRADED,
                 freshness=freshness,
                 observations=tuple(observations),
-                error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+                error=ProviderError.of(ProviderErrorCode.UPSTREAM, problems),
             )
         return ProviderResult(
             availability=Availability.AVAILABLE,

@@ -37,3 +37,20 @@ def test_provider_contract() -> None:
         )
     )
 ```
+
+## Problems behind a degraded read
+
+A `ProviderError` keeps its plain `message` and may list `problems`: one `SourceProblem` per reason, each with a stable `kind`, the counts it is about (`count`, `total`), what they count (`subject`, such as `river_gauge` or `rejected_by_quality_control`) and further `figures`. The message is the problems' messages joined with "; ", so logs and older clients read the same text as before.
+
+| Kind | Meaning |
+|---|---|
+| `entities_silent` | `count` of `total` discovered entities returned nothing in this read |
+| `entities_unreadable` | `count` entities (e.g. warn cells) could not be read at all |
+| `invalid_values` | `count` values or records were unusable and skipped |
+| `values_dropped` | `count` values the source itself marked as missing, faulty or failing its quality control |
+| `references_unresolved` | `count` of `total` identifiers named by the source are not in its reference data |
+| `receipt_time_used` | the feed had no time stamp; the receipt time stands in |
+| `no_published_delay` | the feed answered but published no delay in the window (`figures` say what it did carry) |
+| `source_note` | anything else, in the source's words |
+
+Snapshot layers carry the problems of their read (`TwinLayer.problems`), and the Twin Explorer explains them by kind. A test checks that every kind an adapter emits has an explanation.

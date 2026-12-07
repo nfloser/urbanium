@@ -26,6 +26,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.core.spatial import EntityPointLocation, Wgs84Point, distance_km
 
@@ -345,11 +346,25 @@ class PegelonlineWaterLevelProvider:
                 code, f"{failed} of {len(self.gauges)} gauges returned no water levels"
             )
 
-        problems = []
+        problems: list[SourceProblem] = []
         if failed:
-            problems.append(f"{failed} of {len(self.gauges)} gauges returned no water levels")
+            problems.append(
+                SourceProblem(
+                    kind="entities_silent",
+                    message=f"{failed} of {len(self.gauges)} gauges returned no water levels",
+                    count=failed,
+                    total=len(self.gauges),
+                    subject="river_gauge",
+                )
+            )
         if invalid:
-            problems.append(f"ignored {invalid} invalid value(s)")
+            problems.append(
+                SourceProblem(
+                    kind="invalid_values",
+                    message=f"ignored {invalid} invalid value(s)",
+                    count=invalid,
+                )
+            )
         freshness = Freshness.STALE if stale else Freshness.FRESH
         if problems:
             return ProviderResult(
@@ -360,7 +375,8 @@ class PegelonlineWaterLevelProvider:
                     code=(
                         ProviderErrorCode.UPSTREAM if failed else ProviderErrorCode.INVALID_RESPONSE
                     ),
-                    message="; ".join(problems),
+                    message="; ".join(p.message for p in problems),
+                    problems=tuple(problems),
                 ),
             )
         return ProviderResult(

@@ -32,6 +32,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.providers.vbb.alert_stops import StaticGtfsLoader, fetch_gtfs_zip
 from urbanium.providers.vbb.gtfs_rt import MAX_FEED_BYTES, _fetch_bytes
@@ -413,23 +414,50 @@ class VbbStopDelayProvider:
                 ]
             )
 
-        problems = []
+        problems: list[SourceProblem] = []
         if read.timestamp_missing:
-            problems.append("feed header timestamp missing; receipt time used")
+            problems.append(
+                SourceProblem(
+                    kind="receipt_time_used",
+                    message="feed header timestamp missing; receipt time used",
+                )
+            )
         if read.unresolved_stops:
             problems.append(
-                f"{read.unresolved_stops} of {read.stop_ids} stop ids with departures are not in "
-                "the static GTFS"
+                SourceProblem(
+                    kind="references_unresolved",
+                    message=f"{read.unresolved_stops} of {read.stop_ids} stop ids with departures "
+                    "are not in the static GTFS",
+                    count=read.unresolved_stops,
+                    total=read.stop_ids,
+                    subject="departure_stop_id",
+                )
             )
         if read.invalid:
-            problems.append(f"ignored {read.invalid} implausible delay(s)")
+            problems.append(
+                SourceProblem(
+                    kind="invalid_values",
+                    message=f"ignored {read.invalid} implausible delay(s)",
+                    count=read.invalid,
+                    subject="delay",
+                )
+            )
         if not everything:
             # Not an outage: the feed answered, it just published no delay in the window.
             age = int((read.received_at - read.observed_at).total_seconds() // 60)
             problems.append(
-                f"no published departure delay in the window ({read.without_delay} departures "
-                f"without delay; {read.trip_updates} trip updates with {read.timed_events} timed "
-                f"stop events; feed {age} min old)"
+                SourceProblem(
+                    kind="no_published_delay",
+                    message=f"no published departure delay in the window ({read.without_delay} "
+                    f"departures without delay; {read.trip_updates} trip updates with "
+                    f"{read.timed_events} timed stop events; feed {age} min old)",
+                    figures={
+                        "departures_without_delay": read.without_delay,
+                        "trip_updates": read.trip_updates,
+                        "timed_stop_events": read.timed_events,
+                        "feed_age_minutes": age,
+                    },
+                )
             )
         if problems:
             return ProviderResult(
@@ -437,7 +465,9 @@ class VbbStopDelayProvider:
                 freshness=read.freshness,
                 observations=tuple(observations),
                 error=ProviderError(
-                    code=ProviderErrorCode.INVALID_RESPONSE, message="; ".join(problems)
+                    code=ProviderErrorCode.INVALID_RESPONSE,
+                    message="; ".join(p.message for p in problems),
+                    problems=tuple(problems),
                 ),
             )
         return ProviderResult(

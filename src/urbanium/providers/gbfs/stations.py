@@ -30,6 +30,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.core.spatial import EntityPointLocation, Wgs84Point, distance_km
 
@@ -296,18 +297,34 @@ class GbfsStationProvider:
             if age <= timedelta(minutes=config.freshness_minutes)
             else Freshness.STALE
         )
-        problems = []
+        problems: list[SourceProblem] = []
         if missing:
-            problems.append(f"{missing} of {len(self.stations)} stations have no status")
+            problems.append(
+                SourceProblem(
+                    kind="entities_silent",
+                    message=f"{missing} of {len(self.stations)} stations have no status",
+                    count=missing,
+                    total=len(self.stations),
+                    subject="bike_station",
+                )
+            )
         if read.invalid:
-            problems.append(f"ignored {read.invalid} invalid status entries")
+            problems.append(
+                SourceProblem(
+                    kind="invalid_values",
+                    message=f"ignored {read.invalid} invalid status entries",
+                    count=read.invalid,
+                )
+            )
         if problems:
             return ProviderResult(
                 availability=Availability.DEGRADED,
                 freshness=freshness,
                 observations=tuple(observations),
                 error=ProviderError(
-                    code=ProviderErrorCode.INVALID_RESPONSE, message="; ".join(problems)
+                    code=ProviderErrorCode.INVALID_RESPONSE,
+                    message="; ".join(p.message for p in problems),
+                    problems=tuple(problems),
                 ),
             )
         return ProviderResult(

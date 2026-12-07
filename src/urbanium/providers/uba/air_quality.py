@@ -33,6 +33,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.core.spatial import EntityPointLocation, Wgs84Point, distance_km
 
@@ -365,11 +366,25 @@ class UbaAirQualityProvider:
                 ProviderErrorCode.INVALID_RESPONSE if invalid else ProviderErrorCode.UPSTREAM,
                 f"none of {len(self.stations)} stations reported air quality in the window",
             )
-        problems = []
+        problems: list[SourceProblem] = []
         if silent:
-            problems.append(f"{silent} of {len(self.stations)} stations reported nothing")
+            problems.append(
+                SourceProblem(
+                    kind="entities_silent",
+                    message=f"{silent} of {len(self.stations)} stations reported nothing",
+                    count=silent,
+                    total=len(self.stations),
+                    subject="air_quality_station",
+                )
+            )
         if invalid:
-            problems.append(f"ignored {invalid} invalid value(s)")
+            problems.append(
+                SourceProblem(
+                    kind="invalid_values",
+                    message=f"ignored {invalid} invalid value(s)",
+                    count=invalid,
+                )
+            )
         freshness = Freshness.STALE if stale else Freshness.FRESH
         if problems:
             return ProviderResult(
@@ -380,7 +395,8 @@ class UbaAirQualityProvider:
                     code=(
                         ProviderErrorCode.UPSTREAM if silent else ProviderErrorCode.INVALID_RESPONSE
                     ),
-                    message="; ".join(problems),
+                    message="; ".join(p.message for p in problems),
+                    problems=tuple(problems),
                 ),
             )
         return ProviderResult(
