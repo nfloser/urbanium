@@ -531,10 +531,10 @@ function renderLayers() {
         h(
           "label",
           {},
-          h("input", { type: "checkbox", checked: state.shown.has(key), onchange: (e) => toggleOverlay(key, e.target.checked) }),
+          h("input", { type: "checkbox", "data-overlay": key, checked: state.shown.has(key), onchange: (e) => toggleOverlay(key, e.target.checked) }),
           h("span", { class: "layer-name" }, h("span", { class: "swatch hazard" }), overlay.title),
           h("span", { class: "layer-meta" }, overlay.attribution),
-          overlay.description ? h("span", { class: "layer-meta" }, `The source's own map, for context only: ${overlay.description}`) : null,
+          state.shown.has(key) && overlay.description ? h("span", { class: "layer-meta" }, `The source's own map, for context only: ${overlay.description}`) : null,
         ),
       ),
     );
@@ -643,6 +643,10 @@ function sourceNote(message) {
 function toggleOverlay(key, visible) {
   if (visible) state.shown.add(key);
   else state.shown.delete(key);
+  renderLayers();
+  // Re-rendering replaced the checkbox; keep keyboard focus where it was.
+  const box = document.querySelector(`input[data-overlay="${CSS.escape(key)}"]`);
+  if (box) box.focus();
   if (state.view === "map") renderMap();
 }
 
@@ -1010,13 +1014,6 @@ function ensureMap() {
     event.preventDefault();
     select(label.dataset.entity, { toggle: false });
   });
-  const legend = document.getElementById("legend");
-  legend.replaceChildren(
-    h("div", { class: "scale" }, "−10°", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[-10, 0, 10, 20, 30].map(tempColor).join(",")})` }), "30°"),
-    h("div", { class: "scale air-scale" }, "Air very good", AIR_CLASS.map((label, i) => h("span", { class: "air-step", style: `background:${AIR_COLOR[i]}`, title: label })), "very poor"),
-    h("div", { class: "scale" }, "Delay 0", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[0, 2, 5, 10].map(delayColor).join(",")})` }), "10 min"),
-    h("div", {}, "Dashed: stale or last known. Empty: no values."),
-  );
   return state.map;
 }
 
@@ -1049,6 +1046,19 @@ async function setBasemap(map, cityId) {
   document.getElementById("map-credit").textContent = vector ? "Base map © OpenStreetMap contributors, Protomaps, self-hosted." : "Base map © OpenStreetMap contributors, © CARTO.";
 }
 
+/* Only the scales of layers this city has, each naming its ends in words or numbers. */
+function renderLegend(taxiMost) {
+  const caps = new Set(state.twin.layers.map((l) => l.capability_id));
+  const rows = [];
+  if (caps.has("weather")) rows.push(h("div", { class: "scale" }, "−10°", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[-10, 0, 10, 20, 30].map(tempColor).join(",")})` }), "30°"));
+  if (caps.has("air_quality")) rows.push(h("div", { class: "scale air-scale" }, "Air very good", AIR_CLASS.map((label, i) => h("span", { class: "air-step", style: `background:${AIR_COLOR[i]}`, title: label })), "very poor"));
+  if (caps.has("regional_air_quality")) rows.push(h("div", { class: "scale air-scale" }, "PSI good", PSI_BANDS.map(([limit, label, color]) => h("span", { class: "air-step", style: `background:${color}`, title: `${label}${Number.isFinite(limit) ? ` up to ${limit}` : ""}` })), "hazardous"));
+  if (caps.has("transit_delays")) rows.push(h("div", { class: "scale" }, "Delay 0", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[0, 2, 5, 10].map(delayColor).join(",")})` }), "10 min"));
+  if (caps.has("taxi_availability") && taxiMost) rows.push(h("div", { class: "scale" }, "Taxis per 2 km cell 1", h("span", { class: "ramp", style: "background: linear-gradient(90deg, rgba(224,164,25,0.12), rgba(224,164,25,0.63))" }), String(taxiMost)));
+  rows.push(h("div", {}, "Dashed: stale or last known. Empty: no values."));
+  document.getElementById("legend").replaceChildren(...rows);
+}
+
 function renderMap() {
   const map = ensureMap();
   const twin = state.twin;
@@ -1076,7 +1086,7 @@ function renderMap() {
   for (const overlay of twin.overlays || []) {
     const key = "overlay:" + overlay.id;
     if (!state.shown.has(key) || state.wms.has(key)) continue;
-    const layer = L.tileLayer.wms(overlay.url, { layers: overlay.layers, format: "image/png", transparent: true, opacity: overlay.opacity, attribution: overlay.attribution, maxZoom: 19 });
+    const layer = L.tileLayer.wms(overlay.url, { layers: overlay.layers, format: "image/png", transparent: true, opacity: overlay.opacity, attribution: esc(overlay.attribution), maxZoom: 19 });
     layer.addTo(map);
     state.wms.set(key, layer);
   }
@@ -1107,6 +1117,7 @@ function renderMap() {
 
   const taxiCells = twin.entities.filter((e) => e.entity_type === "taxi_cell" && e.latest && !state.hidden.has(e.capability_id));
   const most = Math.max(1, ...taxiCells.map((e) => Number(e.latest.value)));
+  renderLegend(taxiCells.length ? most : 0);
   for (const cell of taxiCells) {
     const a = cell.attributes;
     const share = Math.sqrt(Number(cell.latest.value) / most);
