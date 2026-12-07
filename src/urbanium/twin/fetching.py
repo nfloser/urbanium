@@ -49,39 +49,35 @@ WFS_AREA_PREFIXES = ("https://gdi.berlin.de/services/wfs/",)
 POINT_FEED_PREFIXES = ("https://api.data.gov.sg/v1/transport/",)
 
 
+# (URL prefix, bounded fetcher of the adapter that owns it), most specific first.
+# Every upstream a binding may request appears here exactly once; anything else is refused.
+FETCH_ROUTES: tuple[tuple[str, FetchBytes], ...] = (
+    (DWD_STATION_LIST_URL, fetch_station_inventory),
+    (DWD_NOW_STATION_LIST_URL, fetch_station_inventory),
+    (DWD_RR_STATION_LIST_URL, fetch_station_inventory),
+    (f"{DWD_RR_NOW_BASE_URL}/", fetch_rr_archive),
+    (f"{DWD_TU_RECENT_BASE_URL}/", fetch_recent_archive),
+    (f"{DWD_NOW_BASE_URL}/", fetch_archive),
+    (f"{PEGELONLINE_BASE_URL}/", fetch_json_bytes),
+    (f"{DWD_GEOSERVER_URL}?", fetch_geoserver_json),
+    (f"{UBA_BASE_URL}/", fetch_uba_json),
+    *((prefix, fetch_gbfs_json) for prefix in GBFS_PREFIXES),
+    (f"{DATAGOVSG_BASE_URL}/", fetch_datagovsg_json),
+    (f"{NWS_BASE_URL}/", fetch_nws_json),
+    (f"{USGS_IV_URL}?", fetch_usgs_json),
+    *((prefix, fetch_point_feed) for prefix in POINT_FEED_PREFIXES),
+    *((prefix, fetch_wfs_json) for prefix in WFS_AREA_PREFIXES),
+    (VBB_RT_PREFIX, fetch_vbb_feed),
+    (VBB_STATIC_PREFIX, fetch_gtfs_zip),
+)
+
+
 def live_fetch(url: str, timeout: float) -> bytes:
     """Route a URL to the size-limited fetcher of its adapter."""
 
-    if url in (DWD_STATION_LIST_URL, DWD_NOW_STATION_LIST_URL, DWD_RR_STATION_LIST_URL):
-        return fetch_station_inventory(url, timeout)
-    if url.startswith(f"{DWD_RR_NOW_BASE_URL}/"):
-        return fetch_rr_archive(url, timeout)
-    if url.startswith(f"{DWD_TU_RECENT_BASE_URL}/"):
-        return fetch_recent_archive(url, timeout)
-    if url.startswith(f"{DWD_NOW_BASE_URL}/"):
-        return fetch_archive(url, timeout)
-    if url.startswith(f"{PEGELONLINE_BASE_URL}/"):
-        return fetch_json_bytes(url, timeout)
-    if url.startswith(f"{DWD_GEOSERVER_URL}?"):
-        return fetch_geoserver_json(url, timeout)
-    if url.startswith(f"{UBA_BASE_URL}/"):
-        return fetch_uba_json(url, timeout)
-    if url.startswith(GBFS_PREFIXES):
-        return fetch_gbfs_json(url, timeout)
-    if url.startswith(f"{DATAGOVSG_BASE_URL}/"):
-        return fetch_datagovsg_json(url, timeout)
-    if url.startswith(f"{NWS_BASE_URL}/"):
-        return fetch_nws_json(url, timeout)
-    if url.startswith(f"{USGS_IV_URL}?"):
-        return fetch_usgs_json(url, timeout)
-    if url.startswith(POINT_FEED_PREFIXES):
-        return fetch_point_feed(url, timeout)
-    if url.startswith(WFS_AREA_PREFIXES):
-        return fetch_wfs_json(url, timeout)
-    if url.startswith(VBB_RT_PREFIX):
-        return fetch_vbb_feed(url, timeout)
-    if url.startswith(VBB_STATIC_PREFIX):
-        return fetch_gtfs_zip(url, timeout)
+    for prefix, fetch in FETCH_ROUTES:
+        if url.startswith(prefix):
+            return fetch(url, timeout)
     raise ValueError(f"no adapter owns {url}")
 
 
