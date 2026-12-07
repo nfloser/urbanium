@@ -457,6 +457,8 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
             return nyc_info if url.endswith("station_information.json") else nyc_status
         if url.startswith(f"{USGS_IV_URL}?"):
             return _usgs()
+        if url.startswith("https://api.weather.gov/"):
+            return _nws(url)
         if url.startswith("https://gbfs.nextbike.net/"):
             return gbfs_info if url.endswith("station_information.json") else gbfs_status
         if url.startswith(f"{DWD_GEOSERVER_URL}?"):
@@ -514,6 +516,48 @@ USGS_SITES = [
     ("01376520", "Example Richmond Creek at Richmond", 40.5737, -74.1413, 1.2, -0.2),
     ("01376800", "Example Lemon Creek at Pleasant Plains", 40.5254, -74.2094, 1.8, 0.0),
 ]
+
+
+# Invented NWS stations (id, name, latitude, longitude, temperature in degC).
+NWS_STATIONS = [
+    ("KNYC", "Example Central Park", 40.7790, -73.9693, 3.9),
+    ("KLGA", "Example LaGuardia Airport", 40.7794, -73.8803, 4.4),
+    ("KJFK", "Example JFK Airport", 40.6392, -73.7639, 5.2),
+    ("KEWR", "Example Newark Airport", 40.6825, -74.1694, 3.1),
+    ("KTEB", "Example Teterboro Airport", 40.8501, -74.0608, 2.8),
+]
+
+
+def _nws(url: str) -> bytes:
+    """Synthetic api.weather.gov answers: station list or hourly observations at :51."""
+
+    if "/points/" in url:
+        features = [
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [lon, lat]},
+                "properties": {"stationIdentifier": sid, "name": name},
+            }
+            for sid, name, lat, lon, _ in NWS_STATIONS
+        ]
+        return json.dumps({"type": "FeatureCollection", "features": features}).encode("utf-8")
+    sid = url.split("/stations/", 1)[1].split("/", 1)[0]
+    base = next(item[4] for item in NWS_STATIONS if item[0] == sid)
+    last = RECORDED_AT.replace(minute=51) - timedelta(hours=1)
+    features = [
+        {
+            "properties": {
+                "timestamp": (last - timedelta(hours=hour)).isoformat(),
+                "temperature": {
+                    "unitCode": "wmoUnit:degC",
+                    "value": round(base - 0.4 * hour, 1),
+                    "qualityControl": "V",
+                },
+            }
+        }
+        for hour in range(7)
+    ]
+    return json.dumps({"type": "FeatureCollection", "features": features}).encode("utf-8")
 
 
 def _usgs() -> bytes:

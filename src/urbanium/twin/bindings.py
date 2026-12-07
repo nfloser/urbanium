@@ -50,6 +50,11 @@ from urbanium.providers.geojson.point_grid import (
     PointGridProvider,
     load_point_grid_config,
 )
+from urbanium.providers.nws.observations import (
+    NwsStationDiscovery,
+    NwsTemperatureProvider,
+    load_nws_config,
+)
 from urbanium.providers.pegelonline.water_level import (
     PegelonlineConfig,
     PegelonlineGaugeDiscovery,
@@ -154,6 +159,20 @@ def area_bindings(
                 freshness_minutes=pegel.freshness_minutes,
                 discovery=PegelonlineGaugeDiscovery(pegel, fetcher=fetcher, clock=clock),
                 provider_for=_pegel_provider(pegel, fetcher, clock),
+            )
+        )
+    nws_path = providers / "nws_air_temperature.yaml"
+    if nws_path.is_file():
+        nws = load_nws_config(nws_path)
+        nws_discovery = NwsStationDiscovery(nws, fetcher=fetcher, clock=clock)
+        bindings.append(
+            AreaBinding(
+                capability_id="weather",
+                source_id=nws.source_id,
+                quantity_id="air_temperature",
+                freshness_minutes=nws.freshness_minutes,
+                discovery=nws_discovery,
+                provider_for=_nws(nws_discovery),
             )
         )
     usgs_path = providers / "usgs_water_level.yaml"
@@ -370,6 +389,13 @@ def _datagovsg(discovery: DataGovSgStationDiscovery) -> ProviderFactory:
 def _regions(discovery: DataGovSgRegionDiscovery) -> ProviderFactory:
     def make(regions: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return DataGovSgRegionProvider(discovery, regions)
+
+    return make
+
+
+def _nws(discovery: NwsStationDiscovery) -> ProviderFactory:
+    def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return NwsTemperatureProvider(discovery, stations)
 
     return make
 

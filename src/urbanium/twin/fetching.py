@@ -26,6 +26,7 @@ from urbanium.providers.dwd.station_location import DWD_STATION_LIST_URL, fetch_
 from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL, fetch_geoserver_json
 from urbanium.providers.gbfs.stations import fetch_gbfs_json
 from urbanium.providers.geojson.point_grid import fetch_point_feed
+from urbanium.providers.nws.observations import NWS_BASE_URL, fetch_nws_json
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL, fetch_json_bytes
 from urbanium.providers.uba.air_quality import UBA_BASE_URL, fetch_uba_json
 from urbanium.providers.usgs.water_level import USGS_IV_URL, fetch_usgs_json
@@ -66,6 +67,8 @@ def live_fetch(url: str, timeout: float) -> bytes:
         return fetch_gbfs_json(url, timeout)
     if url.startswith(f"{DATAGOVSG_BASE_URL}/"):
         return fetch_datagovsg_json(url, timeout)
+    if url.startswith(f"{NWS_BASE_URL}/"):
+        return fetch_nws_json(url, timeout)
     if url.startswith(f"{USGS_IV_URL}?"):
         return fetch_usgs_json(url, timeout)
     if url.startswith(POINT_FEED_PREFIXES):

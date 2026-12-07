@@ -1,0 +1,6 @@
+schema_version: "1"
+city_id: new_york
+source_id: nws_api
+hours: 7
+max_stations: 10
+freshness_minutes: 90

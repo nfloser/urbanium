@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **NWS temperatures for New York City**: a National Weather Service adapter reads the stations nearest to the area centre (Central Park, LaGuardia, JFK and more) with their recent observations; rejected values are dropped and counted.
 - **New York City**: USGS gage heights of every active stream and tidal-creek site in the area (feet converted to centimetres, faults dropped) and Citi Bike stations through the existing GBFS adapter. Everything else is declared with its status and reason.
 - **City select**: the explorer chooses cities from one select grouped by country, so the header stays usable with many cities; the index now carries each city's `country_code`.
 - **Regional air quality in Singapore**: NEA's 24-hour PSI for five regions with the pollutant values behind it, hourly, from a generic data.gov.sg regions adapter. New capability `regional_air_quality`, kept apart from the station-based `air_quality`.
