@@ -233,6 +233,51 @@ def psi_page(*, end: datetime = NOW, hours: int = 3) -> bytes:
     ).encode("utf-8")
 
 
+# Invented NWS stations (id, name, latitude, longitude, temperature in degC); one outside.
+NWS_STATIONS = [
+    ("KNYC", "Example Central Park", 40.7790, -73.9693, 3.9),
+    ("KLGA", "Example LaGuardia Airport", 40.7794, -73.8803, 4.4),
+    ("KJFK", "Example JFK Airport", 40.6392, -73.7639, 5.0),
+    ("KHPN", "Example Westchester Airport", 41.0670, -73.7076, 2.2),
+]
+
+
+def nws_answer(url: str, *, end: datetime = NOW) -> bytes:
+    """Station list for the points request, else hourly observations at :51 for one station."""
+
+    if "/points/" in url:
+        features = [
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [lon, lat]},
+                "properties": {"stationIdentifier": sid, "name": name},
+            }
+            for sid, name, lat, lon, _ in NWS_STATIONS
+        ]
+        return json.dumps({"type": "FeatureCollection", "features": features}).encode("utf-8")
+    sid = url.split("/stations/", 1)[1].split("/", 1)[0]
+    base = next(item[4] for item in NWS_STATIONS if item[0] == sid)
+    last = end.replace(minute=51, second=0, microsecond=0)
+    if last > end:
+        last -= timedelta(hours=1)
+    features = []
+    for hour in range(6):
+        quality = "X" if sid == "KJFK" and hour == 0 else "V"
+        features.append(
+            {
+                "properties": {
+                    "timestamp": (last - timedelta(hours=hour)).isoformat(),
+                    "temperature": {
+                        "unitCode": "wmoUnit:degC",
+                        "value": base - 0.3 * hour,
+                        "qualityControl": quality,
+                    },
+                }
+            }
+        )
+    return json.dumps({"type": "FeatureCollection", "features": features}).encode("utf-8")
+
+
 def usgs_answer(*, end: datetime = NOW) -> bytes:
     """Invented USGS IV answer: a rising creek, a site with a malfunction, one outside the area."""
 
@@ -386,6 +431,8 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith("https://api.weather.gov/"):
+            return nws_answer(url)
         if url.startswith("https://waterservices.usgs.gov/nwis/iv/?"):
             return usgs_answer()
         if url.startswith("https://gbfs.citibikenyc.com/"):

@@ -17,8 +17,8 @@ capabilities:
     support: configured
     notes: Citi Bike publishes stations and available bikes as GBFS.
   - id: weather
-    support: candidate
-    notes: The National Weather Service publishes hourly observations of the airport and Central Park stations through api.weather.gov; an adapter is still to be built.
+    support: configured
+    notes: Air temperature of the NWS observation stations in the area (Central Park and the airports), mostly hourly METAR reports.
   - id: weather_warnings
     support: candidate
     notes: NWS publishes active alerts by forecast zone through api.weather.gov; zones are areas, a binding is still to be built.
@@ -52,6 +52,20 @@ sources:
       terms_url: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
       redistribution: permitted
       notes: Recent values are provisional and subject to revision. USGS asks to be credited as the source.
+  - id: nws_api
+    provider: U.S. National Weather Service (api.weather.gov)
+    domain: weather
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [weather]
+    endpoint: https://api.weather.gov/
+    update_frequency: hourly, with special reports in between
+    license:
+      identifier: Public domain (U.S. Government work)
+      terms_url: https://www.weather.gov/disclaimer
+      redistribution: permitted
+      notes: NWS asks clients to identify themselves in the User-Agent header.
   - id: citibike_gbfs
     provider: Lyft Bikes and Scooters (Citi Bike)
     domain: mobility
