@@ -117,6 +117,24 @@ def dwd_archive(station_id: str, values: list[float], *, end: datetime = NOW) ->
     return buffer.getvalue()
 
 
+def dwd_recent(station_id: str, *, end: datetime = NOW, days: int = 3) -> bytes:
+    """A `recent` archive: 10-minute values up to the day before `end`, 0.1 °C per hour warmer."""
+
+    last = end.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(minutes=10)
+    rows = ["STATIONS_ID;MESS_DATUM;  QN;PP_10;TT_10;TM5_10;RF_10;TD_10;eor"]
+    steps = days * 144
+    for index in range(steps):
+        moment = last - timedelta(minutes=10 * (steps - 1 - index))
+        value = "-999" if index == 5 else f"{index / 60:.1f}"
+        rows.append(f"{station_id};{moment:%Y%m%d%H%M};3;1010.0;{value};-999;80.0;1.0;eor")
+    buffer = BytesIO()
+    with ZipFile(buffer, "w", ZIP_DEFLATED) as target:
+        target.writestr(
+            f"produkt_zehn_min_tu_20250601_{last:%Y%m%d}_{station_id}.txt", "\n".join(rows) + "\n"
+        )
+    return buffer.getvalue()
+
+
 def rr_archive(station_id: str, values: list[float | None], *, end: datetime = NOW) -> bytes:
     """A precipitation `now` archive, one 10-minute sum per value; None is written as -999."""
 
@@ -425,6 +443,11 @@ def upstream(
             sid = url.rsplit("_nieder_", 1)[1][:5]
             if sid in RAIN:
                 return rr_archive(sid, RAIN[sid])
+            raise OSError("404")
+        if "/air_temperature/recent/" in url:
+            sid = url.rsplit("_TU_", 1)[1][:5]
+            if sid in archives:
+                return dwd_recent(sid)
             raise OSError("404")
         if url.startswith(DWD_NOW_BASE_URL):
             sid = url.rsplit("_TU_", 1)[1][:5]

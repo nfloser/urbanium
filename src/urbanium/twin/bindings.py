@@ -33,6 +33,7 @@ from urbanium.providers.dwd.precipitation import (
     DwdPrecipitationNetworkProvider,
     DwdRainGaugeDiscovery,
 )
+from urbanium.providers.dwd.recent import DwdTemperatureHistory
 from urbanium.providers.dwd.warnings import (
     QUANTITY as WARNING_QUANTITY,
 )
@@ -138,6 +139,7 @@ def area_bindings(
                 freshness_minutes=dwd.freshness_minutes,
                 discovery=DwdStationDiscovery(dwd, fetcher=fetcher, clock=clock),
                 provider_for=_dwd_network(dwd, fetcher, clock),
+                history_for=DwdTemperatureHistory(dwd, fetcher=fetcher, clock=clock),
             )
         )
 

@@ -73,5 +73,6 @@ Each layer also records `newest_observation_at`, the time of the newest value th
 | USGS Instantaneous Values | 120 days, one request per day for the whole area |
 | PEGELONLINE | about 30 days, one request per gauge and day |
 | NWS station observations | about 7 days, one request per station and day |
+| DWD air temperature (`recent` archives) | about 500 days up to yesterday, one download per station for the whole backfill |
 
 Entities come from a live discovery, so only sites that exist today are filled. Each day is read on its own; a day that fails is counted and skipped, never filled in. Rows go through the same hourly rule as a build: per full hour, the value nearest to it within 10 minutes, taken only once that window has closed, and an entity's hour is never written twice. The Pages workflow runs a three-day backfill once a day and accepts `backfill_days` when started by hand.

@@ -22,6 +22,7 @@ from urbanium.providers.dwd.precipitation import (
     DWD_RR_STATION_LIST_URL,
     fetch_rr_archive,
 )
+from urbanium.providers.dwd.recent import DWD_TU_RECENT_BASE_URL, fetch_recent_archive
 from urbanium.providers.dwd.station_location import DWD_STATION_LIST_URL, fetch_station_inventory
 from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL, fetch_geoserver_json
 from urbanium.providers.gbfs.stations import fetch_gbfs_json
@@ -55,6 +56,8 @@ def live_fetch(url: str, timeout: float) -> bytes:
         return fetch_station_inventory(url, timeout)
     if url.startswith(f"{DWD_RR_NOW_BASE_URL}/"):
         return fetch_rr_archive(url, timeout)
+    if url.startswith(f"{DWD_TU_RECENT_BASE_URL}/"):
+        return fetch_recent_archive(url, timeout)
     if url.startswith(f"{DWD_NOW_BASE_URL}/"):
         return fetch_archive(url, timeout)
     if url.startswith(f"{PEGELONLINE_BASE_URL}/"):
