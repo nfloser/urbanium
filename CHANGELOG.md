@@ -22,6 +22,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Changed
 
+- **Structured source problems**: provider errors list machine-readable problems (`kind`, counts, subject) next to their message, snapshot layers carry them, and the explorer explains them by kind instead of parsing English sentences.
 - **Source registry**: the composition root binds sources from one `SOURCE_KINDS` table and live fetches route through one `FETCH_ROUTES` table; a test checks that every provider file belongs to exactly one kind. Adding a source is documented in `docs/development/adding-a-source.md`.
 - **English throughout**: the Twin Explorer and the API dashboard now speak English (UI text, number and time formats); source data such as DWD event names stays as published.
 - Each upstream document is requested once per build and shared between bindings; UBA's own cache is gone.

@@ -66,3 +66,12 @@ def test_new_york_runs_the_water_level_trend_unchanged() -> None:
     assert isinstance(payload, dict)
     trends = {g["entity"]: g["trend"] for g in payload["gauges"]}  # type: ignore[index, union-attr]
     assert trends["new_york:river_gauge:usgs_01302020"] == "rising"
+
+
+def test_the_snapshot_layer_carries_machine_readable_problems() -> None:
+    bindings = area_bindings(ROOT / "cities" / "new_york", fetcher=upstream(), clock=lambda: NOW)
+    twin = build_city_snapshot(NEW_YORK, bindings, clock=lambda: NOW, data_mode=DataMode.LIVE)
+    layer = next(item for item in twin.layers if item.capability_id == "river_level")
+    [dropped] = [p for p in layer.problems if p.kind == "values_dropped"]
+    assert (dropped.count, dropped.subject) == (1, "no_data_or_malfunction")
+    assert dropped.message in (layer.error or "")

@@ -496,7 +496,7 @@ function renderLayers() {
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
         h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ regional_air_quality: "air", taxi_availability: "taxi", river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
-        h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
+        h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${layerNote(layer)}` : "")),
       ),
     );
   });
@@ -610,7 +610,35 @@ function transitMeta(layer) {
   return `${layer.entity_count} stops in the search area named in current alerts${alerts !== undefined ? ` (${alerts} alerts in the feed)` : ""}`;
 }
 
-/* Known provider diagnostics in plain German; anything else is shown as sent. */
+/* Plural nouns for what a problem counts, keyed by the problem's subject. */
+const SUBJECT = {
+  river_gauge: "gauges",
+  rain_gauge: "rain gauges",
+  weather_station: "weather stations",
+  air_quality_station: "air quality stations",
+  air_quality_region: "regions",
+  bike_station: "bike stations",
+  station: "stations",
+  warn_cell: "warning areas",
+};
+/* Each machine-readable problem in plain language; unknown kinds fall back to the source's text. */
+const PROBLEM_NOTE = {
+  entities_silent: (p) => `${p.count} of ${p.total} ${SUBJECT[p.subject] || "sites"} delivered no values this time`,
+  entities_unreadable: (p) => `${p.count} ${SUBJECT[p.subject] || "sites"} could not be read`,
+  invalid_values: (p) => `${p.count} unusable ${p.subject === "warning" ? "warning(s)" : p.subject === "delay" ? "delay value(s)" : "value(s)"} skipped`,
+  values_dropped: (p) => `${p.count} value(s) left out because the source marked them as ${p.subject === "rejected_by_quality_control" ? "failing its quality control" : "missing or faulty"}`,
+  references_unresolved: (p) => `${p.count} of ${p.total} ${p.subject === "alert_stop_id" ? "stop ids named in alerts" : "stop ids with departures"} are missing from the timetable data and ${p.subject === "alert_stop_id" ? "do not appear on the map" : "are not counted"}`,
+  receipt_time_used: () => "The feed carries no time stamp; the time it was received is used instead",
+  no_published_delay: (p) => `The feed publishes no delay for the next 30 minutes (${p.figures.departures_without_delay} departures without one); that does not mean everything is on time. The feed carries ${p.figures.trip_updates} trip updates and is ${p.figures.feed_age_minutes} minutes old`,
+};
+
+function layerNote(layer) {
+  const problems = layer.problems || [];
+  if (!problems.length) return sourceNote(layer.error);
+  return problems.map((p) => (PROBLEM_NOTE[p.kind] ? PROBLEM_NOTE[p.kind](p) : `Note from the source: ${p.message}`)).join(". ");
+}
+
+/* Older snapshots carry only the message; known phrasings are explained, anything else is shown as sent. */
 function sourceNote(message) {
   const unresolved = /(\d+) of (\d+) alert stop ids are not in the static GTFS inventory/.exec(message);
   if (unresolved) return `${unresolved[1]} of ${unresolved[2]} stop ids named in alerts are missing from the timetable data and do not appear on the map`;

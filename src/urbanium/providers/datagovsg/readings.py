@@ -39,6 +39,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.core.spatial import EntityPointLocation, Wgs84Point
 
@@ -279,17 +280,33 @@ class DataGovSgReadingsProvider:
             if read.received_at - newest <= timedelta(minutes=config.freshness_minutes)
             else Freshness.STALE
         )
-        problems = []
+        problems: list[SourceProblem] = []
         if silent:
-            problems.append(f"{silent} of {len(self.stations)} stations returned no values")
+            problems.append(
+                SourceProblem(
+                    kind="entities_silent",
+                    message=f"{silent} of {len(self.stations)} stations returned no values",
+                    count=silent,
+                    total=len(self.stations),
+                    subject="station",
+                )
+            )
         if read.invalid:
-            problems.append(f"ignored {read.invalid} invalid readings")
+            problems.append(
+                SourceProblem(
+                    kind="invalid_values",
+                    message=f"ignored {read.invalid} invalid readings",
+                    count=read.invalid,
+                )
+            )
         if not observations and self.stations:
             return ProviderResult(
                 availability=Availability.UNAVAILABLE,
                 freshness=Freshness.UNKNOWN,
                 error=ProviderError(
-                    code=ProviderErrorCode.UPSTREAM, message="; ".join(problems) or "no readings"
+                    code=ProviderErrorCode.UPSTREAM,
+                    message="; ".join(p.message for p in problems) or "no readings",
+                    problems=tuple(problems),
                 ),
             )
         if problems:
@@ -297,7 +314,7 @@ class DataGovSgReadingsProvider:
                 availability=Availability.DEGRADED,
                 freshness=freshness,
                 observations=tuple(observations),
-                error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+                error=ProviderError.of(ProviderErrorCode.UPSTREAM, problems),
             )
         return ProviderResult(
             availability=Availability.AVAILABLE,

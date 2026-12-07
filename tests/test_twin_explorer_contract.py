@@ -68,3 +68,20 @@ def test_explorer_does_not_shadow_browser_globals() -> None:
     }
 
     assert not declared & browser_globals
+
+
+def test_the_explorer_explains_every_problem_kind_an_adapter_emits() -> None:
+    root = Path(__file__).resolve().parents[1]
+    emitted = {
+        kind
+        for path in (root / "src" / "urbanium" / "providers").rglob("*.py")
+        for kind in re.findall(
+            r'SourceProblem\(\s*kind="([a-z_]+)"', path.read_text(encoding="utf-8")
+        )
+    }
+    app = (root / "demo" / "explorer" / "app.js").read_text(encoding="utf-8")
+    block = app.split("const PROBLEM_NOTE = {", 1)[1].split("\n};", 1)[0]
+    explained = set(re.findall(r"^  ([a-z_]+):", block, re.M))
+    # source_note carries the source's own text and needs no translation.
+    assert emitted - {"source_note"} <= explained
+    assert "entities_silent" in emitted

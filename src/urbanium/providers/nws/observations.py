@@ -32,6 +32,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.core.spatial import EntityPointLocation, Wgs84Point
 
@@ -284,23 +285,38 @@ def _result(
         or read.received_at - newest <= timedelta(minutes=config.freshness_minutes)
         else Freshness.STALE
     )
-    problems = []
+    problems: list[SourceProblem] = []
     if silent:
-        problems.append(f"{silent} of {len(stations)} stations returned no air temperature")
+        problems.append(
+            SourceProblem(
+                kind="entities_silent",
+                message=f"{silent} of {len(stations)} stations returned no air temperature",
+                count=silent,
+                total=len(stations),
+                subject="weather_station",
+            )
+        )
     if read.rejected:
-        problems.append(f"dropped {read.rejected} values rejected by NWS quality control")
+        problems.append(
+            SourceProblem(
+                kind="values_dropped",
+                message=f"dropped {read.rejected} values rejected by NWS quality control",
+                count=read.rejected,
+                subject="rejected_by_quality_control",
+            )
+        )
     if not observations and stations:
         return ProviderResult(
             availability=Availability.UNAVAILABLE,
             freshness=Freshness.UNKNOWN,
-            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+            error=ProviderError.of(ProviderErrorCode.UPSTREAM, problems),
         )
     if problems:
         return ProviderResult(
             availability=Availability.DEGRADED,
             freshness=freshness,
             observations=tuple(observations),
-            error=ProviderError(code=ProviderErrorCode.UPSTREAM, message="; ".join(problems)),
+            error=ProviderError.of(ProviderErrorCode.UPSTREAM, problems),
         )
     return ProviderResult(
         availability=Availability.AVAILABLE,

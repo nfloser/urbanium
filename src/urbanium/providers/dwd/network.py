@@ -11,6 +11,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.providers.dwd.air_temperature import (
     Clock,
@@ -83,7 +84,7 @@ class DwdAirTemperatureNetworkProvider:
 
         observations: list[Observation] = []
         failed: list[ProviderError] = []
-        notes: list[str] = []
+        notes: list[SourceProblem] = []
         stale = False
         for member in self._members:
             result = member.read_series()
@@ -94,7 +95,12 @@ class DwdAirTemperatureNetworkProvider:
             if result.freshness is not Freshness.FRESH:
                 stale = True
             if result.error is not None:
-                notes.append(f"station {member.config.station_id}: {result.error.message}")
+                notes.append(
+                    SourceProblem(
+                        kind="source_note",
+                        message=f"station {member.config.station_id}: {result.error.message}",
+                    )
+                )
             observations.extend(result.observations)
 
         total = len(self._members)
@@ -104,7 +110,16 @@ class DwdAirTemperatureNetworkProvider:
             return _unavailable(code, f"{total} of {total} stations returned no air temperature")
 
         if failed:
-            notes.insert(0, f"{len(failed)} of {total} stations returned no air temperature")
+            notes.insert(
+                0,
+                SourceProblem(
+                    kind="entities_silent",
+                    message=f"{len(failed)} of {total} stations returned no air temperature",
+                    count=len(failed),
+                    total=total,
+                    subject="weather_station",
+                ),
+            )
         freshness = Freshness.STALE if stale else Freshness.FRESH
         if notes:
             return ProviderResult(
@@ -115,7 +130,8 @@ class DwdAirTemperatureNetworkProvider:
                     code=ProviderErrorCode.UPSTREAM
                     if failed
                     else ProviderErrorCode.INVALID_RESPONSE,
-                    message="; ".join(notes),
+                    message="; ".join(p.message for p in notes),
+                    problems=tuple(notes),
                 ),
             )
         return ProviderResult(

@@ -1,5 +1,6 @@
 """City-independent contracts for providers of numeric observations."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -88,6 +89,24 @@ class Observation(BaseModel):
         return self
 
 
+class SourceProblem(BaseModel):
+    """One machine-readable reason behind a degraded or unavailable read.
+
+    `kind` is stable across wording changes, so clients can explain a problem
+    in their own language; `message` stays the plain English the adapter wrote.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: Identifier
+    message: str = Field(min_length=1)
+    count: int | None = Field(default=None, ge=0)
+    total: int | None = Field(default=None, ge=0)
+    # What the counts are about, e.g. an entity type or a reason such as `rejected_by_qc`.
+    subject: Identifier | None = None
+    figures: dict[Identifier, int] = Field(default_factory=dict)
+
+
 class ProviderError(BaseModel):
     """Categorized read failure without exposing raw provider payloads."""
 
@@ -95,6 +114,16 @@ class ProviderError(BaseModel):
 
     code: ProviderErrorCode
     message: str = Field(min_length=1)
+    problems: tuple[SourceProblem, ...] = ()
+
+    @classmethod
+    def of(
+        cls, code: ProviderErrorCode, problems: "Sequence[SourceProblem]", fallback: str = ""
+    ) -> "ProviderError":
+        """An error whose message lists the problems' messages, in order."""
+
+        message = "; ".join(item.message for item in problems) or fallback
+        return cls(code=code, message=message, problems=tuple(problems))
 
 
 class ProviderResult(BaseModel):

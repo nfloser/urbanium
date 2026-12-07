@@ -30,6 +30,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.providers.vbb.gtfs_rt import VbbAlertSnapshot, VbbGtfsRtConfig, VbbGtfsRtProvider
 from urbanium.providers.vbb.static_stops import (
@@ -320,13 +321,22 @@ class VbbAlertStopProvider:
             )
             for stop in self.stops
         )
-        problems = []
+        problems: list[SourceProblem] = []
         if snapshot.result.error is not None:
-            problems.append(snapshot.result.error.message)
+            problems.extend(
+                snapshot.result.error.problems
+                or (SourceProblem(kind="source_note", message=snapshot.result.error.message),)
+            )
         if self._discovery.unresolved:
             problems.append(
-                f"{self._discovery.unresolved} of {self._discovery.references} alert stop ids "
-                "are not in the static GTFS inventory"
+                SourceProblem(
+                    kind="references_unresolved",
+                    message=f"{self._discovery.unresolved} of {self._discovery.references} "
+                    "alert stop ids are not in the static GTFS inventory",
+                    count=self._discovery.unresolved,
+                    total=self._discovery.references,
+                    subject="alert_stop_id",
+                )
             )
         if problems:
             return ProviderResult(
@@ -334,7 +344,9 @@ class VbbAlertStopProvider:
                 freshness=snapshot.result.freshness,
                 observations=tuple(observations),
                 error=ProviderError(
-                    code=ProviderErrorCode.INVALID_RESPONSE, message="; ".join(problems)
+                    code=ProviderErrorCode.INVALID_RESPONSE,
+                    message="; ".join(p.message for p in problems),
+                    problems=tuple(problems),
                 ),
             )
         return ProviderResult(

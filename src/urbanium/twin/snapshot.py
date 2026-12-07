@@ -43,6 +43,7 @@ from urbanium.core.provider import (
     Observation,
     ProviderDescriptor,
     ProviderResult,
+    SourceProblem,
     validate_provider_descriptor,
     validate_provider_result,
 )
@@ -129,6 +130,8 @@ class TwinLayer(BaseModel):
     freshness_minutes: int
     entity_count: int
     error: str | None = None
+    # The machine-readable reasons behind `error`, when the source gave them.
+    problems: list[SourceProblem] = Field(default_factory=list)
     carried_over: int = 0
     carried_over_from: datetime | None = None
     # Latest values of observations about the source as a whole (not about a
@@ -624,6 +627,7 @@ def _layer(
         freshness_minutes=binding.freshness_minutes,
         entity_count=len(discovery.entities),
         error=result.error.message if result.error else None,
+        problems=list(result.error.problems) if result.error else [],
         newest_observation_at=max((item.observed_at for item in result.observations), default=None),
     )
 

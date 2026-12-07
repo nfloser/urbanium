@@ -23,6 +23,7 @@ from urbanium.core.provider import (
     ProviderError,
     ProviderErrorCode,
     ProviderResult,
+    SourceProblem,
 )
 from urbanium.providers.dwd.discovery import DwdAreaConfig, DwdStationDiscovery
 
@@ -126,11 +127,25 @@ class DwdPrecipitationNetworkProvider:
             return _unavailable(
                 ProviderErrorCode.UPSTREAM, f"{total} of {total} rain gauges returned no values"
             )
-        problems = []
+        problems: list[SourceProblem] = []
         if failed:
-            problems.append(f"{failed} of {total} rain gauges returned no values")
+            problems.append(
+                SourceProblem(
+                    kind="entities_silent",
+                    message=f"{failed} of {total} rain gauges returned no values",
+                    count=failed,
+                    total=total,
+                    subject="rain_gauge",
+                )
+            )
         if invalid:
-            problems.append(f"ignored {invalid} invalid DWD row(s)")
+            problems.append(
+                SourceProblem(
+                    kind="invalid_values",
+                    message=f"ignored {invalid} invalid DWD row(s)",
+                    count=invalid,
+                )
+            )
         freshness = Freshness.STALE if stale else Freshness.FRESH
         if problems:
             return ProviderResult(
@@ -141,7 +156,8 @@ class DwdPrecipitationNetworkProvider:
                     code=ProviderErrorCode.UPSTREAM
                     if failed
                     else ProviderErrorCode.INVALID_RESPONSE,
-                    message="; ".join(problems),
+                    message="; ".join(p.message for p in problems),
+                    problems=tuple(problems),
                 ),
             )
         return ProviderResult(
