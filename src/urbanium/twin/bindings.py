@@ -40,6 +40,11 @@ from urbanium.providers.gbfs.stations import (
     GbfsStationProvider,
     load_gbfs_config,
 )
+from urbanium.providers.geojson.point_grid import (
+    PointGridDiscovery,
+    PointGridProvider,
+    load_point_grid_config,
+)
 from urbanium.providers.pegelonline.water_level import (
     PegelonlineConfig,
     PegelonlineGaugeDiscovery,
@@ -218,6 +223,19 @@ def area_bindings(
                 provider_for=_datagovsg(sg_discovery),
             )
         )
+    for grid_path in sorted(providers.glob("point_grid_*.yaml")):
+        grid = load_point_grid_config(grid_path)
+        grid_discovery = PointGridDiscovery(grid, fetcher=fetcher, clock=clock)
+        bindings.append(
+            AreaBinding(
+                capability_id=grid.capability_id,
+                source_id=grid.source_id,
+                quantity_id=grid.quantity_id,
+                freshness_minutes=grid.freshness_minutes,
+                discovery=grid_discovery,
+                provider_for=_point_grid(grid_discovery),
+            )
+        )
     delays_path = providers / "vbb_stop_delays.yaml"
     if delays_path.is_file():
         delays = load_vbb_stop_delays_config(delays_path)
@@ -308,6 +326,13 @@ def _gbfs(discovery: GbfsStationDiscovery) -> ProviderFactory:
 def _datagovsg(discovery: DataGovSgStationDiscovery) -> ProviderFactory:
     def make(stations: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
         return DataGovSgReadingsProvider(discovery, stations)
+
+    return make
+
+
+def _point_grid(discovery: PointGridDiscovery) -> ProviderFactory:
+    def make(cells: tuple[DiscoveredEntity, ...]) -> ObservationProvider:
+        return PointGridProvider(discovery, cells)
 
     return make
 

@@ -191,6 +191,30 @@ def datagovsg_page(kind: str, *, end: datetime = NOW, blocks: int = 25) -> bytes
     return json.dumps(document).encode("utf-8")
 
 
+# Invented taxi positions: three in one cell, one in another, one outside the area.
+TAXIS = [[103.840, 1.285], [103.841, 1.286], [103.842, 1.284], [103.95, 1.35], [104.5, 1.6]]
+
+
+def taxi_feed(*, at: datetime = NOW) -> bytes:
+    stamp = at.astimezone(timezone(timedelta(hours=8))).isoformat()
+    return json.dumps(
+        {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "MultiPoint", "coordinates": TAXIS + [["x", 1]]},
+                    "properties": {
+                        "timestamp": stamp,
+                        "taxi_count": len(TAXIS),
+                        "api_info": {"status": "healthy"},
+                    },
+                }
+            ],
+        }
+    ).encode("utf-8")
+
+
 def gauge(
     uuid: str, number: str, name: str, lat: float, lon: float, water: str
 ) -> dict[str, object]:
@@ -284,6 +308,8 @@ def upstream(
             if sid in archives:
                 return archives[sid]
             raise OSError("404")
+        if url.startswith("https://api.data.gov.sg/v1/transport/taxi-availability"):
+            return taxi_feed()
         if url.startswith("https://api-open.data.gov.sg/v2/real-time/api/"):
             kind = url.rsplit("/", 1)[1].split("?", 1)[0]
             return datagovsg_page(kind)
