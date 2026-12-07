@@ -692,3 +692,16 @@ muenchen:air_quality_station:uba_deby089,air_quality_index,2026-12-07T08:00:00Z,
 muenchen:air_quality_station:uba_deby109,air_quality_index,2026-12-07T08:00:00Z,1,class
 muenchen:air_quality_station:uba_deby115,air_quality_index,2026-12-07T08:00:00Z,2,class
 muenchen:air_quality_station:uba_deby189,air_quality_index,2026-12-07T08:00:00Z,1,class
+muenchen:rain_gauge:dwd_rr_00933,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_01262,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_01366,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_01642,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_01844,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_01938,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_03379,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_03722,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_04413,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_05470,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_06280,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_06346,precipitation,2026-12-07T09:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_07431,precipitation,2026-12-07T09:00:00Z,0.00,mm

@@ -376,3 +376,7 @@ frankfurt:air_quality_station:uba_dehe041,air_quality_index,2026-12-07T08:00:00Z
 frankfurt:air_quality_station:uba_dehe116,air_quality_index,2026-12-07T08:00:00Z,1,class
 frankfurt:air_quality_station:uba_dehe135,air_quality_index,2026-12-07T08:00:00Z,1,class
 frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-07T09:00:00Z,149.0,cm
+frankfurt:rain_gauge:dwd_rr_01420,precipitation,2026-12-07T09:00:00Z,0.00,mm
+frankfurt:rain_gauge:dwd_rr_01424,precipitation,2026-12-07T09:00:00Z,0.00,mm
+frankfurt:rain_gauge:dwd_rr_05225,precipitation,2026-12-07T09:00:00Z,0.00,mm
+frankfurt:rain_gauge:dwd_rr_07341,precipitation,2026-12-07T09:00:00Z,0.00,mm

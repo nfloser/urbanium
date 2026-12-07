@@ -288,3 +288,6 @@ dresden:air_quality_station:uba_desn061,air_quality_index,2026-12-07T08:00:00Z,1
 dresden:air_quality_station:uba_desn084,air_quality_index,2026-12-07T08:00:00Z,1,class
 dresden:air_quality_station:uba_desn092,air_quality_index,2026-12-07T08:00:00Z,1,class
 dresden:river_gauge:pegelonline_501060,water_level,2026-12-07T09:00:00Z,71.0,cm
+dresden:rain_gauge:dwd_rr_01048,precipitation,2026-12-07T09:00:00Z,0.00,mm
+dresden:rain_gauge:dwd_rr_01050,precipitation,2026-12-07T09:00:00Z,0.00,mm
+dresden:rain_gauge:dwd_rr_16009,precipitation,2026-12-07T09:00:00Z,0.00,mm
