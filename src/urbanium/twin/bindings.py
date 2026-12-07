@@ -10,8 +10,9 @@ from datetime import datetime
 from pathlib import Path
 
 from urbanium.core.areas import ReferenceAreaSource
+from urbanium.core.city import CityDefinition
 from urbanium.core.discovery import DiscoveredEntity, SourceDiscovery
-from urbanium.core.provider import ObservationProvider
+from urbanium.core.provider import ObservationProvider, ProviderResult
 from urbanium.providers.datagovsg.readings import (
     DataGovSgReadingsProvider,
     DataGovSgStationDiscovery,
@@ -90,6 +91,10 @@ from urbanium.providers.wfs.areas import WfsAreaSource, load_wfs_area_config
 
 FetchBytes = Callable[[str, float], bytes]
 Clock = Callable[[], datetime]
+# Reads a past period for already discovered entities: (city, entities, start, end).
+HistoryReader = Callable[
+    [CityDefinition, tuple[DiscoveredEntity, ...], datetime, datetime], ProviderResult
+]
 
 
 @dataclass(frozen=True)
@@ -102,6 +107,8 @@ class AreaBinding:
     freshness_minutes: int
     discovery: SourceDiscovery
     provider_for: Callable[[tuple[DiscoveredEntity, ...]], ObservationProvider]
+    # Set when the source can be read for a past period (used by `urbanium-twin backfill`).
+    history_for: HistoryReader | None = None
 
 
 def area_bindings(
@@ -159,6 +166,7 @@ def area_bindings(
                 freshness_minutes=pegel.freshness_minutes,
                 discovery=PegelonlineGaugeDiscovery(pegel, fetcher=fetcher, clock=clock),
                 provider_for=_pegel_provider(pegel, fetcher, clock),
+                history_for=_pegel_history(pegel, fetcher, clock),
             )
         )
     nws_path = providers / "nws_air_temperature.yaml"
@@ -173,6 +181,7 @@ def area_bindings(
                 freshness_minutes=nws.freshness_minutes,
                 discovery=nws_discovery,
                 provider_for=_nws(nws_discovery),
+                history_for=nws_discovery.read_period,
             )
         )
     usgs_path = providers / "usgs_water_level.yaml"
@@ -187,6 +196,7 @@ def area_bindings(
                 freshness_minutes=usgs.freshness_minutes,
                 discovery=usgs_discovery,
                 provider_for=_usgs(usgs_discovery),
+                history_for=usgs_discovery.read_period,
             )
         )
     warnings_path = providers / "dwd_warnings.yaml"
@@ -361,6 +371,16 @@ def _pegel_provider(
         return PegelonlineWaterLevelProvider(config, gauges, fetcher=fetcher, clock=clock)
 
     return make
+
+
+def _pegel_history(config: PegelonlineConfig, fetcher: FetchBytes, clock: Clock) -> HistoryReader:
+    def read(
+        city: CityDefinition, gauges: tuple[DiscoveredEntity, ...], start: datetime, end: datetime
+    ) -> ProviderResult:
+        provider = PegelonlineWaterLevelProvider(config, gauges, fetcher=fetcher, clock=clock)
+        return provider.read_period(start, end)
+
+    return read
 
 
 def _uba_provider(

@@ -279,7 +279,27 @@ class PegelonlineWaterLevelProvider:
             f"/measurements.json?start={window}"
         )
 
+    def period_url(self, gauge: DiscoveredEntity, start: datetime, end: datetime) -> str:
+        """Measurements between two instants; PEGELONLINE keeps about 30 days."""
+
+        uuid = cast(str, gauge.attributes["uuid"])
+        query = urlencode(
+            {"start": start.astimezone(UTC).isoformat(), "end": end.astimezone(UTC).isoformat()}
+        )
+        return (
+            f"{PEGELONLINE_BASE_URL}/stations/{uuid}/{WATER_LEVEL_TIMESERIES}"
+            f"/measurements.json?{query}"
+        )
+
+    def read_period(self, start: datetime, end: datetime) -> ProviderResult:
+        return self._read(lambda gauge: self.period_url(gauge, start, end), check_freshness=False)
+
     def read(self) -> ProviderResult:
+        return self._read(self.measurement_url, check_freshness=True)
+
+    def _read(
+        self, url_for: Callable[[DiscoveredEntity], str], *, check_freshness: bool
+    ) -> ProviderResult:
         if not self.gauges:
             return _unavailable(ProviderErrorCode.INVALID_RESPONSE, "no gauges discovered")
 
@@ -287,7 +307,7 @@ class PegelonlineWaterLevelProvider:
         failures: list[ProviderErrorCode] = []
         for gauge in self.gauges:
             try:
-                raw = self._fetcher(self.measurement_url(gauge), self._timeout)
+                raw = self._fetcher(url_for(gauge), self._timeout)
                 payloads.append((gauge, json.loads(raw)))
             except TimeoutError:
                 failures.append(ProviderErrorCode.TIMEOUT)
@@ -308,7 +328,8 @@ class PegelonlineWaterLevelProvider:
                 empty += 1
                 continue
             latest = max(item.observed_at for item in series)
-            if received_at - latest > timedelta(minutes=self.config.freshness_minutes):
+            too_old = received_at - latest > timedelta(minutes=self.config.freshness_minutes)
+            if check_freshness and too_old:
                 stale = True
             observations.extend(series)
 

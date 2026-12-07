@@ -8,6 +8,10 @@ on:
     # Refresh the live twin snapshots twice an hour (off the hour to avoid peak load).
     - cron: "7,37 * * * *"
   workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: "Read this many past days into the archive before the build (0 = none, at most 120)"
+        default: "0"
 
 permissions:
   contents: read
@@ -59,6 +63,23 @@ jobs:
         with:
           path: .cache
           key: ${{ steps.week.outputs.key }}
+      - name: Backfill the observation archive
+        # On request, and once a day at 03:07 UTC for the last three days, so gaps between
+        # builds are filled from sources that keep a history (USGS, PEGELONLINE, NWS).
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          REQUESTED: ${{ github.event.inputs.backfill_days || '0' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          days="$REQUESTED"
+          if [ "$EVENT" = "schedule" ] && [ "$(date -u +%H)" = "03" ] && [ "$(date -u +%M)" -lt 30 ]; then
+            days=3
+          fi
+          if [ "$days" -gt 0 ]; then
+            mkdir -p history/archive
+            urbanium-twin backfill --history history/archive --days "$days" --cache .cache
+          fi
       - name: Build live twin snapshots
         run: |
           mkdir -p history/archive
