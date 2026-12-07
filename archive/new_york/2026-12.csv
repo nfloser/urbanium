@@ -2857,3 +2857,6 @@ new_york:river_gauge:usgs_01392500,water_level,2026-12-07T10:00:00Z,84.1,cm
 new_york:weather_station:nws_knyc,air_temperature,2026-12-07T09:03:00Z,16.1,Cel
 new_york:river_gauge:usgs_01389492,water_level,2026-12-07T10:00:00Z,281.0,cm
 new_york:river_gauge:usgs_01389890,water_level,2026-12-07T10:00:00Z,59.4,cm
+new_york:river_gauge:usgs_01302020,water_level,2026-12-07T10:00:00Z,49.4,cm
+new_york:river_gauge:usgs_01391500,water_level,2026-12-07T10:00:00Z,102.1,cm
+new_york:river_gauge:usgs_01393450,water_level,2026-12-07T10:00:00Z,561.1,cm

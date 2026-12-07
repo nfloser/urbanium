@@ -2730,3 +2730,10 @@ hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-03T20:00:00Z,3
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-03T21:00:00Z,3.4,Cel
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-03T22:00:00Z,3.3,Cel
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-03T23:00:00Z,2.9,Cel
+hamburg:rain_gauge:dwd_rr_01975,precipitation,2026-12-07T10:00:00Z,0.00,mm
+hamburg:rain_gauge:dwd_rr_01981,precipitation,2026-12-07T10:00:00Z,0.00,mm
+hamburg:rain_gauge:dwd_rr_02465,precipitation,2026-12-07T10:00:00Z,0.00,mm
+hamburg:rain_gauge:dwd_rr_04039,precipitation,2026-12-07T10:00:00Z,0.00,mm
+hamburg:weather_station:dwd_station_01975,air_temperature,2026-12-07T10:00:00Z,1.5,Cel
+hamburg:weather_station:dwd_station_01981,air_temperature,2026-12-07T10:00:00Z,1.9,Cel
+hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-07T10:00:00Z,1.5,Cel

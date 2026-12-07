@@ -638,3 +638,8 @@ dresden:weather_station:dwd_station_01050,air_temperature,2026-12-05T20:00:00Z,-
 dresden:weather_station:dwd_station_01050,air_temperature,2026-12-05T21:00:00Z,-1.8,Cel
 dresden:weather_station:dwd_station_01050,air_temperature,2026-12-05T22:00:00Z,-1.9,Cel
 dresden:weather_station:dwd_station_01050,air_temperature,2026-12-05T23:00:00Z,-1.9,Cel
+dresden:rain_gauge:dwd_rr_01048,precipitation,2026-12-07T10:00:00Z,0.00,mm
+dresden:rain_gauge:dwd_rr_01050,precipitation,2026-12-07T10:00:00Z,0.00,mm
+dresden:rain_gauge:dwd_rr_16009,precipitation,2026-12-07T10:00:00Z,0.00,mm
+dresden:weather_station:dwd_station_01048,air_temperature,2026-12-07T10:00:00Z,-0.9,Cel
+dresden:weather_station:dwd_station_01050,air_temperature,2026-12-07T10:00:00Z,-0.1,Cel
