@@ -26,6 +26,13 @@ const QUANTITY = {
   not_renting: { label: "Rental suspended at this station", unit: "", short: "" },
   active_warnings: { label: "Active warnings", unit: "", short: "" },
   taxis_available: { label: "Available taxis in this cell", unit: "taxis", short: "" },
+  psi_24h: { label: "Pollutant Standards Index, 24 hours (NEA)", unit: "PSI", short: "" },
+  pm2_5_24h: { label: "PM2.5, 24-hour mean", unit: "µg/m³", short: " µg/m³" },
+  pm10_24h: { label: "PM10, 24-hour mean", unit: "µg/m³", short: " µg/m³" },
+  no2_1h_max: { label: "NO₂, highest 1-hour value", unit: "µg/m³", short: " µg/m³" },
+  o3_8h_max: { label: "O₃, highest 8-hour mean", unit: "µg/m³", short: " µg/m³" },
+  so2_24h: { label: "SO₂, 24-hour mean", unit: "µg/m³", short: " µg/m³" },
+  co_8h_max: { label: "CO, highest 8-hour mean", unit: "mg/m³", short: " mg/m³" },
   expected_warnings: { label: "Pre-announcements", unit: "", short: "" },
 };
 /* DWD's four warning levels; 0 = no active warning. Colours are Urbanium's own. */
@@ -36,6 +43,11 @@ const DELAY_RAMP = [[0, [43, 156, 110]], [2, [227, 181, 59]], [5, [217, 101, 59]
 /* UBA's five index classes, 0 = very good. The colours are Urbanium's own sequential scale. */
 const AIR_CLASS = ["very good", "good", "moderate", "poor", "very poor"];
 const AIR_COLOR = ["#2b9c6e", "#8cc152", "#e3b53b", "#d9653b", "#9c2b45"];
+/* NEA's PSI bands: good, moderate, unhealthy, very unhealthy, hazardous. */
+const PSI_BANDS = [[50, "good", "#2b9c6e"], [100, "moderate", "#e3b53b"], [200, "unhealthy", "#d9653b"], [300, "very unhealthy", "#9c2b45"], [Infinity, "hazardous", "#5b1a3a"]];
+function psiBand(value) {
+  return PSI_BANDS.find(([limit]) => Number(value) <= limit) || PSI_BANDS[PSI_BANDS.length - 1];
+}
 const LAYER_LABEL = {
   air_temperature: "Air temperature",
   water_level: "Water level",
@@ -46,6 +58,7 @@ const LAYER_LABEL = {
   precipitation: "Precipitation",
   bikes_available: "Bike sharing",
   taxis_available: "Available taxis",
+  psi_24h: "Air quality by region (PSI)",
 };
 const CAPABILITY = {
   weather: "Weather",
@@ -58,6 +71,7 @@ const CAPABILITY = {
   bike_sharing: "Bike sharing",
   flood_areas: "Flood areas",
   taxi_availability: "Taxi availability",
+  regional_air_quality: "Air quality by region",
   open_data_catalog: "Open data catalogue",
 };
 const ENTITY_KIND = {
@@ -72,6 +86,7 @@ const ENTITY_KIND = {
   water_body: "Water body",
   flood_area: "Designated flood area",
   taxi_cell: "Grid cell with available taxis",
+  air_quality_region: "NEA air quality region, drawn at NEA's label location",
   discovery_area: "Search area",
 };
 const SUPPORT = {
@@ -125,6 +140,9 @@ const ATTRIBUTE = {
   operator: "Operator",
   capacity: "Docks in total",
   warncell_id: "Warn cell id",
+  region: "Region",
+  cell: "Cell",
+  cell_km: "Cell size (km)",
   position: "Map position",
   warning_events: "Active warnings",
   warning_text: "Headline",
@@ -242,6 +260,7 @@ function valueText(entity, withUnit = true) {
     return (n > 0 ? "+" : "") + num(n, 1) + (withUnit ? " min" : "");
   }
   if (entity.latest.quantity_id === "air_quality_index") return AIR_CLASS[Number(entity.latest.value)] || String(entity.latest.value);
+  if (entity.latest.quantity_id === "psi_24h") return withUnit ? `PSI ${num(entity.latest.value, 0)} (${psiBand(entity.latest.value)[1]})` : num(entity.latest.value, 0);
   if (entity.latest.quantity_id === "alert_mentions") {
     const n = Number(entity.latest.value);
     return withUnit ? `${n} ${n === 1 ? "alert" : "alerts"}` : String(n);
@@ -465,7 +484,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ taxi_availability: "taxi", river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ regional_air_quality: "air", taxi_availability: "taxi", river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${sourceNote(layer.error)}` : "")),
       ),
@@ -1201,7 +1220,7 @@ function canonical(ref) {
 
 function markerIcon(group) {
   const entity = group[0];
-  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", transit_station: "mk-delay", warn_cell: "mk-warn", rain_gauge: "mk-rain", bike_station: "mk-bike" }[entity.entity_type] || "mk-temp"];
+  const classes = ["mk", { river_gauge: "mk-gauge", transport_stop: "mk-transit", air_quality_station: "mk-air", air_quality_region: "mk-air", transit_station: "mk-delay", warn_cell: "mk-warn", rain_gauge: "mk-rain", bike_station: "mk-bike" }[entity.entity_type] || "mk-temp"];
   if (group.every((e) => e.freshness === "stale")) classes.push("stale");
   if (group.every((e) => e.freshness === "last_known")) classes.push("lastknown");
   if (group.every((e) => e.in_surroundings)) classes.push("ring");
@@ -1211,6 +1230,7 @@ function markerIcon(group) {
   let style = "";
   if (entity.entity_type === "weather_station" && entity.latest) style = ` style="--c:${tempColor(entity.latest.value)}"`;
   if (entity.entity_type === "air_quality_station" && entity.latest) style = ` style="--c:${airColor(entity.latest.value)}"`;
+  if (entity.entity_type === "air_quality_region" && entity.latest) style = ` style="--c:${psiBand(entity.latest.value)[2]}"`;
   if (entity.entity_type === "bike_station" && entity.latest) style = ` style="--c:${Number(entity.latest.value) >= 3 ? "#2b9c6e" : Number(entity.latest.value) > 0 ? "#8cc152" : "#c9ced3"}"`;
   if (entity.entity_type === "rain_gauge" && entity.latest) style = ` style="--c:${Number(entity.latest.value) > 0 ? "#2f6db5" : "#ffffff"}"`;
   if (entity.entity_type === "warn_cell" && entity.latest) style = ` style="--c:${WARN_COLOR[Number(entity.latest.value)] || "#9aa4ad"}"`;
@@ -1365,11 +1385,13 @@ function companionSection(entity) {
       { class: "facts" },
       entity.companions.flatMap((c) => {
         const q = QUANTITY[c.quantity_id];
-        const unit = c.unit === "1" ? "" : ` ${c.unit}`;
+        const unit = q && q.unit ? ` ${q.unit}` : c.unit === "1" ? "" : ` ${c.unit}`;
         return [h("dt", {}, q ? q.label : c.quantity_id), h("dd", {}, `${num(c.value)}${unit}, ${clock(c.observed_at)}`)];
       }),
     ),
-    entity.entity_type === "air_quality_station"
+    entity.entity_type === "air_quality_region"
+      ? h("p", { class: "hint" }, "As NEA publishes them for the region; NEA computes the PSI from the highest pollutant sub-index.")
+      : entity.entity_type === "air_quality_station"
       ? h("p", { class: "hint" }, "As the German Environment Agency uses them for the index. Current values are preliminary and are later replaced by checked ones.")
       : entity.entity_type === "transit_station"
         ? h("p", { class: "hint" }, "Departures from all platforms of this station from 5 minutes before to 30 minutes after the feed time, with the delay the VBB realtime feed publishes. Departures without one are not counted; nothing is estimated.")
@@ -1385,6 +1407,8 @@ function attributeText(key, value) {
   if (key === "inventory_until") return new Date(value).toLocaleDateString("de-DE");
   if (key === "warning_until") return dateTime(value);
   if (key === "position" && value === "bbox_centre") return "Centre of the published outline, not a measuring site";
+  if (key === "position" && value === "label_location") return "Label location given by the source, not a measuring site";
+  if (key === "position" && value === "cell_centre") return "Centre of the grid cell, not a measuring site";
   return String(value);
 }
 

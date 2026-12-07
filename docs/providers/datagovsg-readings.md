@@ -28,3 +28,18 @@ freshness_minutes: 20
 ## Licence
 
 Singapore Open Data Licence 1.0: free for personal and commercial use with attribution to the agency (NEA) and data.gov.sg.
+
+## Regional readings (PSI)
+
+`urbanium.providers.datagovsg.regions` reads endpoints that publish values per region rather than per station, such as NEA's `psi`. One binding per endpoint lives in `cities/<id>/providers/regions_datagovsg_<name>.yaml` and lists the reading keys to keep. The first is the region's value; the rest are kept as companions:
+
+```yaml
+readings:
+  - {key: psi_twenty_four_hourly, quantity_id: psi_24h, unit: "1"}
+  - {key: pm25_twenty_four_hourly, quantity_id: pm2_5_24h, unit: "ug/m3"}
+```
+
+- Regions are placed at the label location NEA gives (`position: label_location`). That says where to draw a region, not where anything was measured.
+- The hourly items of the day are the series. A value missing for one region in one hour stays missing.
+- The `national` value is not a region. Its newest value per reading is an observation about the source as a whole and appears in the layer summary as `national_<quantity>`.
+- The PSI is NEA's own index; Urbanium does not convert it to any other scale. The explorer colours it by NEA's bands (good ≤ 50, moderate ≤ 100, unhealthy ≤ 200, very unhealthy ≤ 300, hazardous above).

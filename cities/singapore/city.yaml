@@ -17,8 +17,11 @@ capabilities:
     support: configured
     notes: NEA rain gauges publish 5-minute totals; Urbanium adds two into each 10-minute total and keeps gaps as gaps.
   - id: air_quality
-    support: candidate
-    notes: NEA publishes hourly PM2.5 and the PSI for five regions, not per station and not on the UBA index scale; a regional binding is still to be built.
+    support: unknown
+    notes: NEA publishes no per-station air quality; the regional PSI is bound as regional_air_quality instead, because it is not on the scale the station-based agents expect.
+  - id: regional_air_quality
+    support: configured
+    notes: NEA's hourly 24-hour PSI and the pollutant values behind it for five regions, each placed at the label location NEA gives.
   - id: weather_warnings
     support: unknown
     notes: NEA issues heavy-rain warnings, but no machine-readable warning feed with areas has been verified yet.
@@ -50,7 +53,7 @@ sources:
     protocol: https
     status: verified
     authority: authoritative
-    capabilities: [weather, precipitation]
+    capabilities: [weather, precipitation, regional_air_quality]
     endpoint: https://api-open.data.gov.sg/v2/real-time/api/
     update_frequency: every 1 to 5 minutes
     license:

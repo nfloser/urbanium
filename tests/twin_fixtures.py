@@ -195,6 +195,44 @@ def datagovsg_page(kind: str, *, end: datetime = NOW, blocks: int = 25) -> bytes
 TAXIS = [[103.840, 1.285], [103.841, 1.286], [103.842, 1.284], [103.95, 1.35], [104.5, 1.6]]
 
 
+SG_REGIONS = {
+    "west": (1.35735, 103.7),
+    "north": (1.41803, 103.82),
+    "east": (1.35735, 103.94),
+    "south": (1.29587, 103.82),
+    "central": (1.35735, 103.82),
+}
+
+
+def psi_page(*, end: datetime = NOW, hours: int = 3) -> bytes:
+    """A data.gov.sg PSI page: hourly items, region values per reading; central misses PM10."""
+
+    items = []
+    for hour in range(hours):
+        moment = (end - timedelta(hours=hour)).astimezone(timezone(timedelta(hours=8)))
+        regions = [*SG_REGIONS, "national"]
+        readings = {
+            "psi_twenty_four_hourly": {r: 40 + i + hour for i, r in enumerate(regions)},
+            "pm25_twenty_four_hourly": {r: 10 + i for i, r in enumerate(regions)},
+            "pm10_twenty_four_hourly": {r: 20 + i for i, r in enumerate(regions) if r != "central"},
+        }
+        items.append(
+            {
+                "date": moment.date().isoformat(),
+                "updatedTimestamp": moment.isoformat(),
+                "timestamp": moment.isoformat(),
+                "readings": readings,
+            }
+        )
+    metadata = [
+        {"name": name, "labelLocation": {"latitude": lat, "longitude": lon}}
+        for name, (lat, lon) in SG_REGIONS.items()
+    ] + [{"name": "national", "labelLocation": {"latitude": 0, "longitude": 0}}]
+    return json.dumps(
+        {"code": 0, "errorMsg": "", "data": {"regionMetadata": metadata, "items": items}}
+    ).encode("utf-8")
+
+
 def taxi_feed(*, at: datetime = NOW) -> bytes:
     stamp = at.astimezone(timezone(timedelta(hours=8))).isoformat()
     return json.dumps(
@@ -312,7 +350,7 @@ def upstream(
             return taxi_feed()
         if url.startswith("https://api-open.data.gov.sg/v2/real-time/api/"):
             kind = url.rsplit("/", 1)[1].split("?", 1)[0]
-            return datagovsg_page(kind)
+            return psi_page() if kind == "psi" else datagovsg_page(kind)
         if url.startswith("https://gdi.berlin.de/services/wfs/"):
             return (WFS_AREA_FIXTURES / "flood_areas.json").read_bytes()
         if url.startswith("https://gbfs.nextbike.net/"):
