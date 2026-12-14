@@ -26,6 +26,8 @@ An architecture test enforces that `urbanium.agents` imports no provider, API or
 
 `observation_input(..., reference=entities)` adds the read's discovered entities with their attributes and evidence as `reference_entities`. This is sourced reference state (for example the characteristic values PEGELONLINE publishes per gauge), so agents can relate measurements to it without touching a provider. The class agent records the evidence of the values it used per gauge.
 
+An agent asks for a capability, not a source. When a city binds several sources to one capability (Berlin reads water levels from PEGELONLINE and from the Wasserportal), `combined_input` hands the agent one input with the observations and reference entities of all of them. Each observation keeps its own source id, and a source that failed is kept as a problem that names it, so the input is degraded rather than silently smaller. A merged input lists its sources under `providers` and has no single `provider` envelope; a capability with one source keeps exactly the envelope `observation_input` built.
+
 A degraded source makes the derived run degraded with a `source_degraded` problem that carries the source's own reason.
 
 ### Interpretation limits

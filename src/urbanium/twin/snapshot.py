@@ -21,7 +21,7 @@ from yaml import safe_load
 
 from urbanium.agents import DerivedRelation, default_agents, derive_relations
 from urbanium.agents.area_relations import area_input_payload, derive_area_relations
-from urbanium.analysis.observation_inputs import observation_input
+from urbanium.analysis.observation_inputs import combined_input, observation_input
 from urbanium.core.areas import (
     ReferenceArea,
     ReferenceAreaResult,
@@ -291,7 +291,8 @@ def build_city_snapshot(
     carry = _Carry(city, previous, data_mode, completed_at)
     layers: list[TwinLayer] = []
     entities: list[TwinEntity] = []
-    inputs: dict[str, CapabilityInput] = {}
+    # Every source of a capability, in binding order; combined once all are read.
+    by_capability: dict[str, list[CapabilityInput]] = {}
     for binding, discovery, descriptor, result in reads:
         views = _entities(city, binding, discovery, result, completed_at)
         if discovery.status is DiscoveryStatus.UNAVAILABLE:
@@ -314,13 +315,13 @@ def build_city_snapshot(
         layers.append(layer)
         entities.extend(views)
         if descriptor is not None and result is not None:
-            inputs.setdefault(
-                binding.capability_id,
+            by_capability.setdefault(binding.capability_id, []).append(
                 observation_input(
                     city, descriptor, result, prepared_at=completed_at, reference=discovery.entities
-                ),
+                )
             )
 
+    inputs = {capability: combined_input(items) for capability, items in by_capability.items()}
     area_relations = derive_area_relations(
         city, area_results, discoveries, asserted_at=completed_at
     )
