@@ -1,0 +1,7 @@
+entity,quantity,observed_at,value,unit
+berlin:groundwater_well:wasserportal_gw_17322,groundwater_level,2026-09-29T23:00:00Z,42.41,m
+berlin:groundwater_well:wasserportal_gw_552,groundwater_level,2026-09-30T23:00:00Z,30.70,m
+berlin:groundwater_well:wasserportal_gw_6080,groundwater_level,2026-09-16T23:00:00Z,31.10,m
+berlin:groundwater_well:wasserportal_gw_6102,groundwater_level,2026-09-16T23:00:00Z,35.15,m
+berlin:groundwater_well:wasserportal_gw_6119,groundwater_level,2026-09-16T23:00:00Z,34.17,m
+berlin:groundwater_well:wasserportal_gw_7678,groundwater_level,2026-09-24T23:00:00Z,56.56,m
