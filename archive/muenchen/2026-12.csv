@@ -4822,3 +4822,14 @@ muenchen:weather_station:dwd_station_06346,air_temperature,2026-12-14T16:00:00Z,
 muenchen:weather_station:dwd_station_06346,air_temperature,2026-12-14T17:00:00Z,5.2,Cel
 muenchen:weather_station:dwd_station_07431,air_temperature,2026-12-14T16:00:00Z,4.7,Cel
 muenchen:weather_station:dwd_station_07431,air_temperature,2026-12-14T17:00:00Z,4.4,Cel
+muenchen:rain_gauge:dwd_rr_01262,precipitation,2026-12-14T18:00:00Z,0.04,mm
+muenchen:rain_gauge:dwd_rr_01366,precipitation,2026-12-14T18:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_01844,precipitation,2026-12-14T18:00:00Z,0.07,mm
+muenchen:rain_gauge:dwd_rr_01938,precipitation,2026-12-14T18:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_03379,precipitation,2026-12-14T18:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_03722,precipitation,2026-12-14T18:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_04413,precipitation,2026-12-14T18:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_05470,precipitation,2026-12-14T18:00:00Z,0.03,mm
+muenchen:rain_gauge:dwd_rr_06280,precipitation,2026-12-14T18:00:00Z,0.05,mm
+muenchen:rain_gauge:dwd_rr_06346,precipitation,2026-12-14T18:00:00Z,0.00,mm
+muenchen:rain_gauge:dwd_rr_07431,precipitation,2026-12-14T18:00:00Z,0.01,mm

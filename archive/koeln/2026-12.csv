@@ -6252,3 +6252,16 @@ koeln:weather_station:dwd_station_03540,air_temperature,2026-12-14T16:00:00Z,7.6
 koeln:weather_station:dwd_station_03540,air_temperature,2026-12-14T17:00:00Z,7.6,Cel
 koeln:river_gauge:pegelonline_2710080,water_level,2026-12-14T18:00:00Z,327.0,cm
 koeln:river_gauge:pegelonline_2730010,water_level,2026-12-14T18:00:00Z,335.0,cm
+koeln:rain_gauge:dwd_rr_00603,precipitation,2026-12-14T18:00:00Z,0.01,mm
+koeln:rain_gauge:dwd_rr_01024,precipitation,2026-12-14T18:00:00Z,0.05,mm
+koeln:rain_gauge:dwd_rr_01327,precipitation,2026-12-14T18:00:00Z,0.05,mm
+koeln:rain_gauge:dwd_rr_02667,precipitation,2026-12-14T18:00:00Z,0.08,mm
+koeln:rain_gauge:dwd_rr_03540,precipitation,2026-12-14T18:00:00Z,0.05,mm
+koeln:rain_gauge:dwd_rr_04741,precipitation,2026-12-14T18:00:00Z,0.34,mm
+koeln:rain_gauge:dwd_rr_13671,precipitation,2026-12-14T18:00:00Z,0.06,mm
+koeln:rain_gauge:dwd_rr_19833,precipitation,2026-12-14T18:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19834,precipitation,2026-12-14T18:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19835,precipitation,2026-12-14T18:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19837,precipitation,2026-12-14T18:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19838,precipitation,2026-12-14T18:00:00Z,0.00,mm
+koeln:rain_gauge:dwd_rr_19839,precipitation,2026-12-14T18:00:00Z,0.00,mm
