@@ -5,4 +5,5 @@ source_id: wasserportal_berlin
 operators: ["Land Berlin"]
 freshness_minutes: 60
 history_hours: 24
-max_gauges: 40
+# 62 of the 65 state gauges were active in December 2026; the limit leaves room for more.
+max_gauges: 80

@@ -9,7 +9,7 @@ source_id: wasserportal_berlin
 operators: ["Land Berlin"]
 freshness_minutes: 60
 history_hours: 24
-max_gauges: 40
+max_gauges: 80
 ```
 
 ## Reads
