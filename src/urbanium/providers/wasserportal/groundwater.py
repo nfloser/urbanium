@@ -16,7 +16,9 @@ telemetry, so the latest value of many wells is weeks old: freshness is judged
 against `freshness_days` and stale values are reported as stale, never as
 current. The portal gives a date without a time, so the reading is placed at
 the start of that day in CET, the portal's time. The classification is the
-portal's statement about the reading and is kept as published, with its date.
+portal's statement about the reading: it is kept as published (`portal_class`)
+and mapped one to one to a source-neutral `level_class` for agents; anything
+else, such as "keine", becomes `unclassified`.
 """
 
 import json
@@ -68,6 +70,16 @@ QUANTITY = "groundwater_level"
 DEPTH_QUANTITY = "depth_to_groundwater"
 ENTITY_TYPE = "groundwater_well"
 WELL_CACHE_AGE = timedelta(days=30)
+# The portal's classes of a reading, dry to wet, mapped to Urbanium's source-neutral names.
+LEVEL_CLASSES = {
+    "extrem niedrig": "extremely_low",
+    "sehr niedrig": "very_low",
+    "niedrig": "low",
+    "normal": "normal",
+    "hoch": "high",
+    "sehr hoch": "very_high",
+    "extrem hoch": "extremely_high",
+}
 FetchBytes = Callable[[str, float], bytes]
 Clock = Callable[[], datetime]
 
@@ -200,6 +212,9 @@ class WasserportalWellDiscovery:
                 "aquifer": reading.aquifer,
                 "confinement": reading.confinement,
                 "portal_class": reading.classification,
+                "level_class": LEVEL_CLASSES.get(
+                    " ".join(reading.classification.lower().split()), "unclassified"
+                ),
                 "portal_class_date": reading.read_on.astimezone(PORTAL_TIME).date().isoformat(),
                 "vertical_datum": "NHN",
             }
