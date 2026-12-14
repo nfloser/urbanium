@@ -6,6 +6,7 @@ provider APIs and never name a city.
 
 from urbanium.agents.air_quality_overview import AirQualityOverviewAgent
 from urbanium.agents.flood_area_exposure import FloodAreaExposureAgent
+from urbanium.agents.groundwater_overview import GroundwaterOverviewAgent
 from urbanium.agents.precipitation_summary import PrecipitationSummaryAgent
 from urbanium.agents.rain_and_rising_water import RainAndRisingWaterAgent
 from urbanium.agents.relations import DerivedRelation, derive_relations
@@ -28,6 +29,7 @@ def default_agents() -> tuple[DeterministicComponent, ...]:
         PrecipitationSummaryAgent(),
         RainAndRisingWaterAgent(),
         FloodAreaExposureAgent(),
+        GroundwaterOverviewAgent(),
     )
 
 
@@ -37,6 +39,7 @@ __all__ = [
     "RainAndRisingWaterAgent",
     "DerivedRelation",
     "FloodAreaExposureAgent",
+    "GroundwaterOverviewAgent",
     "TemperatureSpreadAgent",
     "TransitNearHighWaterAgent",
     "WaterLevelClassAgent",

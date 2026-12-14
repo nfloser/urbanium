@@ -278,12 +278,12 @@ function valueText(entity, withUnit = true) {
   return withUnit && q ? text + q.short : text;
 }
 
-/* The Wasserportal's own classes of a groundwater reading, from dry to wet, as published. */
-const GW_CLASS = ["extrem niedrig", "sehr niedrig", "niedrig", "normal", "hoch", "sehr hoch", "extrem hoch"];
+/* The source's classes of a groundwater reading, from dry to wet (`level_class`). */
+const GW_CLASS = ["extremely_low", "very_low", "low", "normal", "high", "very_high", "extremely_high"];
 const GW_CLASS_EN = ["extremely low", "very low", "low", "normal", "high", "very high", "extremely high"];
 const GW_COLOR = ["#7a3b0f", "#b5651d", "#dba86b", "#c9d3c4", "#7fb3d5", "#2e78b7", "#173f7a"];
 function groundwaterClass(entity) {
-  const i = GW_CLASS.indexOf(String(entity.attributes.portal_class || "").toLowerCase());
+  const i = GW_CLASS.indexOf(entity.attributes.level_class);
   return i < 0 ? null : i;
 }
 
@@ -960,6 +960,35 @@ function renderInsights() {
       );
     } else {
       blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(floodRun))));
+    }
+  }
+  const gwRun = agent("groundwater_overview");
+  if (gwRun) {
+    const title = "Groundwater";
+    const out = payload(gwRun);
+    if (out) {
+      const day = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      const parts = GW_CLASS.filter((k) => out.counts[k]).map((k) => `${out.counts[k]} ${GW_CLASS_EN[GW_CLASS.indexOf(k)]}`);
+      const driest = out.districts.filter((d) => d.very_low_or_below).slice(0, 3);
+      blocks.push(
+        h(
+          "article",
+          { class: "insight" },
+          h("h3", {}, title),
+          h("p", {}, `${num(Number(out.very_low_or_below_share) * 100, 0)} % of ${out.well_count} wells read between ${day(out.period_start)} and ${day(out.period_end)} are very low or extremely low: ${parts.join(", ")}.`),
+          driest.length ? h("p", {}, "Most wells at very low or below: ", driest.map((d) => `${d.district} (${d.very_low_or_below} of ${d.wells})`).join(", "), ".") : null,
+          out.extremely_low.length ? h("p", {}, "Extremely low: ", out.extremely_low.slice(0, 5).flatMap((id, i) => [i ? ", " : "", entityButton(id)]), out.extremely_low.length > 5 ? ` and ${out.extremely_low.length - 5} more` : "", ".") : null,
+          out.older_readings ? h("p", { class: "hint" }, `${out.older_readings} wells with an older latest reading are left out, so the count describes one period.`) : null,
+          gwRun.run.problems.length ? h("p", { class: "hint" }, problemText(gwRun)) : null,
+          howBlock(gwRun, [
+            ["Rule", "The latest reading of every well read in the 14 days up to the newest reading, counted by the class the source publishes for it."],
+            ["Classes", "The Wasserportal Berlin's own classification of each reading, unchanged. Urbanium computes no class of its own."],
+            ["Limit", "Describes the monitoring network, not a drought index. Most wells are read out every few weeks, so the period can lie a while back."],
+          ]),
+        ),
+      );
+    } else {
+      blocks.push(h("article", { class: "insight unanswered" }, h("h3", {}, title), h("p", {}, problemText(gwRun))));
     }
   }
   const airRun = agent("air_quality_overview");

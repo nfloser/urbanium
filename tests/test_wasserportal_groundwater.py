@@ -123,3 +123,12 @@ def test_berlin_snapshot_shows_wells_with_level_and_depth() -> None:
     # Read in early October, so stale against a 14-day window.
     old = next(e for e in twin.entities if e.entity_id == "wasserportal_gw_3")
     assert old.freshness == "stale"
+
+
+def test_the_portal_class_is_kept_and_mapped_to_a_neutral_class() -> None:
+    found, _ = read()
+    first = found.entities[0]
+    assert (first.attributes["portal_class"], first.attributes["level_class"]) == (
+        "extrem niedrig",
+        "extremely_low",
+    )

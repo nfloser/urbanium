@@ -242,6 +242,8 @@ def test_groundwater_wells_are_drawn_on_canvas_with_the_portal_class(site: str) 
             "PEGELONLINE" in t and "19 measuring sites found, 19 with values" in t for t in layers
         )
         assert "Groundwater extremely low" in page.inner_text("#legend")
+        finding = page.locator("#insights article", has_text="Groundwater").first.inner_text()
+        assert "wells read between" in finding and "very low or extremely low" in finding
         # Wells are canvas circles, not labelled DOM markers.
         assert page.locator(".leaflet-overlay-pane canvas").count() >= 1
         assert not page.locator("[data-entity^='berlin:groundwater_well']").count()
