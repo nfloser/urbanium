@@ -7707,3 +7707,5 @@ hamburg:weather_station:dwd_station_01981,air_temperature,2026-12-14T16:00:00Z,5
 hamburg:weather_station:dwd_station_01981,air_temperature,2026-12-14T17:00:00Z,6.3,Cel
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-14T16:00:00Z,4.5,Cel
 hamburg:weather_station:dwd_station_04039,air_temperature,2026-12-14T17:00:00Z,5.0,Cel
+hamburg:river_gauge:pegelonline_5930070,water_level,2026-12-14T18:00:00Z,693.0,cm
+hamburg:river_gauge:pegelonline_5950082,water_level,2026-12-14T18:00:00Z,673.0,cm
