@@ -25,6 +25,7 @@ from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
 from urbanium.providers.uba.air_quality import CET, STATIONS_URL, UBA_BASE_URL
 from urbanium.providers.usgs.water_level import USGS_IV_URL
+from urbanium.providers.wasserportal.water_level import PORTAL_URL as WASSERPORTAL_URL
 from urbanium.registry import CityRegistry
 from urbanium.twin.bindings import area_bindings
 from urbanium.twin.fetching import RecordingFetcher
@@ -486,6 +487,8 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
                 if f"latitude={city.area.center.latitude:.5f}" in url:
                     return json.dumps(stations_json[city.id]).encode("utf-8")
             return b"[]"
+        if url.startswith(WASSERPORTAL_URL):
+            return _wasserportal(url)
         if url.startswith("https://api.data.gov.sg/v1/transport/taxi-availability"):
             return _taxis()
         if url.startswith(f"{DATAGOVSG_BASE_URL}/"):
@@ -494,6 +497,64 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
         return series[uuid]
 
     return fetch
+
+
+# Berlin state gauges with their published master data (number, name, water, UTM 33N easting,
+# northing, gauge zero in m+NHN); levels and their course are invented (cm above gauge zero,
+# change over the last hour).
+WASSERPORTAL_GAUGES = [
+    ("5819900", "Am Freibad", "Tegeler Fließ", 386939, 5831193, 32.31, 97, 9),
+    ("5865900", "Allee der Kosmonauten", "M.-H.-Grenzgr.", 399364, 5820530, 45.61, 21, 0),
+]
+
+
+def _wasserportal(url: str) -> bytes:
+    """Overview, master-data pages and single values in the portal's formats (Latin-1)."""
+
+    if "messwerte.php" in url:
+        rows = "".join(
+            f"<tr><td>{n}</td><td>{name}</td><td>{water}</td><td>Land Berlin</td>"
+            f"<td>23.11.2026 10:00</td><td>{zero + level / 100:.2f}</td><td>m+NHN</td>"
+            "<td></td><td>normal</td></tr>"
+            for n, name, water, _, _, zero, level, _ in WASSERPORTAL_GAUGES
+        )
+        header = "".join(
+            f"<th>{c}</th>"
+            for c in (
+                "Messstellennummer",
+                "Messstellenname",
+                "Gewässer",
+                "Betreiber",
+                "Datum",
+                "Wasserstand",
+                "Einheit",
+                "Ganglinien",
+                "Klassifikation",
+            )
+        )
+        page = f'<table id="pegeltab"><thead><tr>{header}</tr></thead><tbody>{rows}</tbody></table>'
+        return page.encode("cp1252")
+    number = url.split("station=", 1)[1].split("&", 1)[0]
+    _, name, water, east, north, zero, level, change = next(
+        g for g in WASSERPORTAL_GAUGES if g[0] == number
+    )
+    if "anzeige=i" in url:
+        cells = (
+            ("Gewässer", water),
+            ("Pegelnullpunkt (m +NHN)", f"{zero:.2f}"),
+            ("Rechtswert (UTM 33 N)", str(east)),
+            ("Hochwert (UTM 33 N)", str(north)),
+        )
+        rows = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in cells)
+        return f"<table><caption>Pegel Berlin</caption>{rows}</table>".encode("cp1252")
+    cet = timezone(timedelta(hours=1))
+    lines = [f'Datum;Einzelwert;"Stationsnummer: {number}";"Wasserstand in m+NHN"']
+    for step in range(96, -1, -1):
+        moment = (RECORDED_AT - timedelta(minutes=15 * step)).astimezone(cet)
+        cm = level - change * min(step, 4) / 4 + 2 * math.sin(step / 16)
+        value = f"{zero + cm / 100:.2f}".replace(".", ",")
+        lines.append(f'"{moment:%d.%m.%Y %H:%M}";{value}')
+    return ("\n".join(lines) + "\n").encode("cp1252")
 
 
 # Invented NEA stations (name, latitude, longitude, base temperature) for Singapore.

@@ -1,0 +1,8 @@
+schema_version: "1"
+city_id: berlin
+source_id: wasserportal_berlin
+# Federal gauges (WSA) are read through PEGELONLINE; only the state network is read here.
+operators: ["Land Berlin"]
+freshness_minutes: 60
+history_hours: 24
+max_gauges: 40

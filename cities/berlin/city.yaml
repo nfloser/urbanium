@@ -21,7 +21,10 @@ capabilities:
     notes: Departure delays published in VBB GTFS-Realtime trip updates, grouped by station.
   - id: river_level
     support: configured
-    notes: Federal waterway gauges inside the city area are discovered through PEGELONLINE.
+    notes: >-
+      Federal waterway gauges inside the city area are discovered through PEGELONLINE; the state
+      network on smaller rivers and canals (Panke, Wuhle, Erpe, Tegeler Fließ and others) is read
+      from the Wasserportal Berlin.
   - id: open_data_catalog
     support: configured
     notes: Berlin operates a central open-data catalogue with machine-readable metadata.
@@ -83,6 +86,23 @@ sources:
       terms_url: https://www.pegelonline.wsv.de/gast/nutzungsbedingungen
       redistribution: permitted
       notes: Raw, unchecked gauge values; WSV excludes liability for accuracy and timeliness.
+  - id: wasserportal_berlin
+    provider: Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt (Wasserportal Berlin)
+    domain: water
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [river_level]
+    endpoint: https://wasserportal.berlin.de/
+    update_frequency: near-realtime
+    license:
+      identifier: DL-DE->BY-2.0
+      terms_url: https://wasserportal.berlin.de/download/wasserportal_berlin_getting_data.pdf
+      redistribution: permitted
+      notes: >-
+        Unchecked raw values of the state gauge network, every 15 minutes, in m+NHN with times in
+        CET without daylight saving time. Attribution to the Senate Department is required; the
+        portal excludes liability for correctness.
   - id: vbb_gtfs_static
     provider: Verkehrsverbund Berlin-Brandenburg
     domain: mobility
