@@ -1,6 +1,6 @@
 """Dependency-free WGS84 geometry primitives shared by core contracts."""
 
-from math import asin, cos, radians, sin, sqrt
+from math import asin, atan, atan2, atanh, cos, cosh, degrees, radians, sin, sinh, sqrt
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -91,3 +91,65 @@ class CityArea(BaseModel):
             for lat in (self.south, self.north)
             for lon in (self.west, self.east)
         )
+
+
+# GRS80, the ellipsoid of ETRS89; ETRS89 and WGS84 differ by well under a metre in Europe.
+_GRS80_A = 6378137.0
+_GRS80_F = 1 / 298.257222101
+_UTM_SCALE = 0.9996
+_UTM_FALSE_EASTING = 500000.0
+_UTM_FALSE_NORTHING_SOUTH = 10000000.0
+
+
+def utm_to_wgs84(easting: float, northing: float, zone: int, *, south: bool = False) -> Wgs84Point:
+    """Convert UTM coordinates on GRS80 (e.g. ETRS89 / UTM 33N, EPSG:25833) to degrees.
+
+    Uses Krüger's series to sixth order in the third flattening (Karney 2011),
+    which is accurate to well below a millimetre inside a zone.
+    """
+
+    if not 1 <= zone <= 60:
+        raise ValueError("UTM zone must be between 1 and 60")
+    n = _GRS80_F / (2 - _GRS80_F)
+    big_a = _GRS80_A / (1 + n) * (1 + n**2 / 4 + n**4 / 64 + n**6 / 256)
+    beta = (
+        n / 2
+        - 2 * n**2 / 3
+        + 37 * n**3 / 96
+        - n**4 / 360
+        - 81 * n**5 / 512
+        + 96199 * n**6 / 604800,
+        n**2 / 48 + n**3 / 15 - 437 * n**4 / 1440 + 46 * n**5 / 105 - 1118711 * n**6 / 3870720,
+        17 * n**3 / 480 - 37 * n**4 / 840 - 209 * n**5 / 4480 + 5569 * n**6 / 90720,
+        4397 * n**4 / 161280 - 11 * n**5 / 504 - 830251 * n**6 / 7257600,
+        4583 * n**5 / 161280 - 108847 * n**6 / 3991680,
+        20648693 * n**6 / 638668800,
+    )
+    xi = (northing - (_UTM_FALSE_NORTHING_SOUTH if south else 0.0)) / (_UTM_SCALE * big_a)
+    eta = (easting - _UTM_FALSE_EASTING) / (_UTM_SCALE * big_a)
+    xi_p, eta_p = xi, eta
+    for j, b in enumerate(beta, start=1):
+        xi_p -= b * sin(2 * j * xi) * cosh(2 * j * eta)
+        eta_p -= b * cos(2 * j * xi) * sinh(2 * j * eta)
+    tau_p = sin(xi_p) / sqrt(sinh(eta_p) ** 2 + cos(xi_p) ** 2)
+    longitude = atan2(sinh(eta_p), cos(xi_p))
+    # Conformal to geodetic latitude by Newton iteration on tan(latitude).
+    e = sqrt(_GRS80_F * (2 - _GRS80_F))
+    tau = tau_p
+    for _ in range(5):
+        sigma = sinh(e * atanh(e * tau / sqrt(1 + tau**2)))
+        tau_i = tau * sqrt(1 + sigma**2) - sigma * sqrt(1 + tau**2)
+        delta = (
+            (tau_p - tau_i)
+            / sqrt(1 + tau_i**2)
+            * (1 + (1 - e**2) * tau**2)
+            / ((1 - e**2) * sqrt(1 + tau**2))
+        )
+        tau += delta
+        if abs(delta) < 1e-14:
+            break
+    central = radians(6 * zone - 183)
+    return Wgs84Point(
+        latitude=round(degrees(atan(tau)), 7),
+        longitude=round(degrees(central + longitude), 7),
+    )
