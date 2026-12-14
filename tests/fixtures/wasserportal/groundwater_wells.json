@@ -1,0 +1,66 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "grundwassermessstellen.0",
+   "geometry": null,
+   "properties": {
+    "invhyas": 1,
+    "xcoord": 384950.12,
+    "ycoord": 5829010.4,
+    "zcoordb": 36.3,
+    "eigentuemer": "Land Berlin"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "grundwassermessstellen.1",
+   "geometry": null,
+   "properties": {
+    "invhyas": 2,
+    "xcoord": 385210.0,
+    "ycoord": 5828500.0,
+    "zcoordb": 37.65,
+    "eigentuemer": "Land Berlin"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "grundwassermessstellen.2",
+   "geometry": null,
+   "properties": {
+    "invhyas": 3,
+    "xcoord": 376400.0,
+    "ycoord": 5823100.0,
+    "zcoordb": 31.17,
+    "eigentuemer": "Berliner Wasserbetriebe"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "grundwassermessstellen.3",
+   "geometry": null,
+   "properties": {
+    "invhyas": 4,
+    "xcoord": 394500.0,
+    "ycoord": 5815300.0,
+    "zcoordb": 39.88,
+    "eigentuemer": "Land Berlin"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "grundwassermessstellen.4",
+   "geometry": null,
+   "properties": {
+    "invhyas": 5,
+    "xcoord": 480000.0,
+    "ycoord": 5800000.0,
+    "zcoordb": 50.0,
+    "eigentuemer": "Land Berlin"
+   }
+  }
+ ],
+ "totalFeatures": 5
+}

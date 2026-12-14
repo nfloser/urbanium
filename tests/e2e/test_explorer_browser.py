@@ -225,6 +225,44 @@ class RangeHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(data[start : end + 1])
 
 
+def test_groundwater_wells_are_drawn_on_canvas_with_the_portal_class(site: str) -> None:
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 1400, "height": 900})
+        errors: list[str] = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route("**/basemaps.cartocdn.com/**", lambda route: route.abort())
+        page.goto(site + "?city=berlin")
+        page.wait_for_selector(".mk")
+
+        layers = page.locator(".layer").all_inner_texts()
+        assert any(t.startswith("Groundwater") and "36 with values" in t for t in layers)
+        # Each source counts its own sites, also where two share a capability.
+        assert any(
+            "PEGELONLINE" in t and "19 measuring sites found, 19 with values" in t for t in layers
+        )
+        assert "Groundwater extremely low" in page.inner_text("#legend")
+        # Wells are canvas circles, not labelled DOM markers.
+        assert page.locator(".leaflet-overlay-pane canvas").count() >= 1
+        assert not page.locator("[data-entity^='berlin:groundwater_well']").count()
+        x, y = page.evaluate(
+            """() => {
+              const w = state.twin.entities.find((e) => e.entity_type === 'groundwater_well'
+                && e.attributes.portal_class === 'extrem niedrig');
+              const pt = state.map.latLngToContainerPoint([w.latitude, w.longitude]);
+              const box = document.getElementById('map').getBoundingClientRect();
+              return [box.left + pt.x, box.top + pt.y];
+            }"""
+        )
+        page.mouse.move(x, y)
+        tip = page.locator(".leaflet-tooltip").first
+        tip.wait_for()
+        assert "m above sea level" in tip.inner_text()
+        assert "extremely low" in tip.inner_text()
+        assert errors == []
+        browser.close()
+
+
 def test_self_hosted_basemap_is_used_when_ranges_are_served(site_root: Path) -> None:
     basemap = site_root / "basemap"
     basemap.mkdir(exist_ok=True)

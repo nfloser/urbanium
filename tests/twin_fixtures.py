@@ -492,6 +492,8 @@ def upstream(
         if url.startswith("https://api-open.data.gov.sg/v2/real-time/api/"):
             kind = url.rsplit("/", 1)[1].split("?", 1)[0]
             return psi_page() if kind == "psi" else datagovsg_page(kind)
+        if url.startswith("https://gdi.berlin.de/services/wfs/gwm?"):
+            return (WASSERPORTAL_FIXTURES / "groundwater_wells.json").read_bytes()
         if url.startswith("https://gdi.berlin.de/services/wfs/"):
             return (WFS_AREA_FIXTURES / "flood_areas.json").read_bytes()
         if url.startswith("https://gbfs.nextbike.net/"):
@@ -510,6 +512,8 @@ def upstream(
             return (UBA_FIXTURES / "stations.json").read_bytes()
         if url.startswith(f"{UBA_BASE_URL}/airquality/"):
             return (UBA_FIXTURES / "airquality.json").read_bytes()
+        if url.startswith(f"{WASSERPORTAL_URL}messwerte.php?anzeige=tabelle&thema=gws"):
+            return (WASSERPORTAL_FIXTURES / "groundwater_overview.html").read_bytes()
         if url == WASSERPORTAL_OVERVIEW_URL:
             return (WASSERPORTAL_FIXTURES / "overview.html").read_bytes()
         if url.startswith(f"{WASSERPORTAL_URL}station.php?anzeige=i&"):
