@@ -22,6 +22,7 @@ The documentation distinguishes implemented platform features from planned work.
 - [DWD station discovery and network](providers/dwd-station-discovery.md)
 - [PEGELONLINE water level](providers/pegelonline-water-level.md)
 - [Wasserportal Berlin water level](providers/wasserportal-water-level.md)
+- [Berlin groundwater](providers/wasserportal-groundwater.md)
 - [DWD weather warnings](providers/dwd-weather-warnings.md)
 - [DWD precipitation](providers/dwd-precipitation.md)
 - [UBA air quality](providers/uba-air-quality.md)

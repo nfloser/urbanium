@@ -8,6 +8,8 @@ const DATA = "data/";
 const QUANTITY = {
   air_temperature: { label: "Air temperature", unit: "°C", short: "°" },
   water_level: { label: "Water level", unit: "cm", short: " cm" },
+  groundwater_level: { label: "Groundwater level", unit: "m above sea level (NHN)", short: " m NHN" },
+  depth_to_groundwater: { label: "Depth to groundwater below ground", unit: "m", short: " m" },
   alert_mentions: { label: "Named in service alerts", unit: "", short: "" },
   air_quality_index: { label: "UBA air quality index", unit: "", short: "" },
   no2: { label: "Nitrogen dioxide (NO₂)", unit: "µg/m³", short: " µg/m³" },
@@ -58,11 +60,13 @@ const LAYER_LABEL = {
   precipitation: "Precipitation",
   bikes_available: "Bike sharing",
   taxis_available: "Available taxis",
+  groundwater_level: "Groundwater",
   psi_24h: "Air quality by region (PSI)",
 };
 const CAPABILITY = {
   weather: "Weather",
   river_level: "Water level",
+  groundwater_level: "Groundwater",
   realtime_transport: "Public transport in real time",
   air_quality: "Air quality",
   transit_delays: "Public transport delays",
@@ -86,6 +90,7 @@ const ENTITY_KIND = {
   water_body: "Water body",
   flood_area: "Designated flood area",
   taxi_cell: "Grid cell with available taxis",
+  groundwater_well: "Groundwater well",
   air_quality_region: "NEA air quality region, drawn at NEA's label location",
   discovery_area: "Search area",
 };
@@ -187,6 +192,7 @@ const state = {
   basemap: null,
   markers: new Map(),
   overlays: null,
+  canvas: null,
   wms: new Map(),
   // Published map overlays are off until asked for.
   shown: new Set(),
@@ -266,9 +272,19 @@ function valueText(entity, withUnit = true) {
     return withUnit ? `${n} ${n === 1 ? "alert" : "alerts"}` : String(n);
   }
   const q = QUANTITY[entity.latest.quantity_id];
+  if (entity.latest.quantity_id === "groundwater_level") return num(entity.latest.value, 2) + (withUnit ? q.short : "");
   const digits = entity.latest.quantity_id === "air_temperature" ? 1 : entity.latest.quantity_id === "precipitation" ? 1 : 0;
   const text = num(entity.latest.value, digits);
   return withUnit && q ? text + q.short : text;
+}
+
+/* The Wasserportal's own classes of a groundwater reading, from dry to wet, as published. */
+const GW_CLASS = ["extrem niedrig", "sehr niedrig", "niedrig", "normal", "hoch", "sehr hoch", "extrem hoch"];
+const GW_CLASS_EN = ["extremely low", "very low", "low", "normal", "high", "very high", "extremely high"];
+const GW_COLOR = ["#7a3b0f", "#b5651d", "#dba86b", "#c9d3c4", "#7fb3d5", "#2e78b7", "#173f7a"];
+function groundwaterClass(entity) {
+  const i = GW_CLASS.indexOf(String(entity.attributes.portal_class || "").toLowerCase());
+  return i < 0 ? null : i;
 }
 
 /* Diverging temperature scale, fixed so cities stay comparable. */
@@ -463,7 +479,9 @@ function renderLayers() {
   const items = state.twin.layers.map((layer) => {
     const q = { label: LAYER_LABEL[layer.quantity_id] || layer.quantity_id };
     const source = sourceOf(layer.source_id);
-    const withData = state.twin.entities.filter((e) => e.capability_id === layer.capability_id && e.latest).length;
+    // Per source: a capability can have several (Berlin's water levels come from two).
+    const ofLayer = (e) => e.capability_id === layer.capability_id && e.source_id === layer.source_id;
+    const withData = state.twin.entities.filter((e) => ofLayer(e) && e.latest).length;
     let meta = layer.discovery_status === "unavailable"
       ? "Discovery failed"
       : layer.capability_id === "realtime_transport"
@@ -479,7 +497,7 @@ function renderLayers() {
         : layer.entity_count === 0
           ? "No measuring sites found in the search area"
           : `${layer.entity_count} measuring sites found, ${withData} with values`;
-    const ring = state.twin.entities.filter((e) => e.capability_id === layer.capability_id && e.in_surroundings).length;
+    const ring = state.twin.entities.filter((e) => ofLayer(e) && e.in_surroundings).length;
     if (ring) meta += `, ${ring} of them in the surroundings`;
     if (layer.carried_over) {
       meta += `. ${layer.carried_over} values are last known values (oldest from ${dateTime(layer.carried_over_from)}) because the source delivered nothing this time`;
@@ -494,7 +512,7 @@ function renderLayers() {
         "label",
         {},
         h("input", { type: "checkbox", checked: !state.hidden.has(layer.capability_id), onchange: (e) => toggleLayer(layer.capability_id, e.target.checked) }),
-        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ regional_air_quality: "air", taxi_availability: "taxi", river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike" }[layer.capability_id] || "temp") }), q.label),
+        h("span", { class: "layer-name" }, h("span", { class: "swatch " + ({ regional_air_quality: "air", taxi_availability: "taxi", river_level: "gauge", realtime_transport: "transit", air_quality: "air", transit_delays: "delay", weather_warnings: "warn", precipitation: "rain", bike_sharing: "bike", groundwater_level: "groundwater" }[layer.capability_id] || "temp") }), q.label),
         h("span", { class: "layer-meta" }, `${source ? source.provider : layer.source_id}`),
         h("span", { class: "layer-meta" + (problem ? " problem" : "") }, meta + (problem && layer.error ? `. ${layerNote(layer)}` : "")),
       ),
@@ -619,6 +637,7 @@ const SUBJECT = {
   air_quality_region: "regions",
   bike_station: "bike stations",
   station: "stations",
+  groundwater_well: "wells",
   warn_cell: "warning areas",
 };
 /* Why an adapter left sites out, keyed by the problem's subject. */
@@ -1039,6 +1058,8 @@ function ensureMap() {
   state.map = L.map("map", { zoomControl: true, attributionControl: true, zoomSnap: 0.25 });
   state.map.attributionControl.setPrefix(false);
   state.overlays = L.layerGroup().addTo(state.map);
+  // One canvas for the many small groundwater wells.
+  state.canvas = L.canvas({ padding: 0.3 });
   state.map.on("zoomend", () => setTimeout(declutter, 0));
   // Keyboard selection is handled here rather than relying on Leaflet's
   // keypress-to-click translation, which does not fire for these markers.
@@ -1090,6 +1111,7 @@ function renderLegend(taxiMost) {
   if (caps.has("air_quality")) rows.push(h("div", { class: "scale air-scale" }, "Air very good", AIR_CLASS.map((label, i) => h("span", { class: "air-step", style: `background:${AIR_COLOR[i]}`, title: label })), "very poor"));
   if (caps.has("regional_air_quality")) rows.push(h("div", { class: "scale air-scale" }, "PSI good", PSI_BANDS.map(([limit, label, color]) => h("span", { class: "air-step", style: `background:${color}`, title: `${label}${Number.isFinite(limit) ? ` up to ${limit}` : ""}` })), "hazardous"));
   if (caps.has("transit_delays")) rows.push(h("div", { class: "scale" }, "Delay 0", h("span", { class: "ramp", style: `background: linear-gradient(90deg, ${[0, 2, 5, 10].map(delayColor).join(",")})` }), "10 min"));
+  if (caps.has("groundwater_level")) rows.push(h("div", { class: "scale air-scale" }, "Groundwater extremely low", GW_COLOR.map((color, i) => h("span", { class: "air-step", style: `background:${color}`, title: `${GW_CLASS_EN[i]} (Wasserportal class)` })), "extremely high"));
   if (caps.has("taxi_availability") && taxiMost) rows.push(h("div", { class: "scale" }, "Taxis per 2 km cell 1", h("span", { class: "ramp", style: "background: linear-gradient(90deg, rgba(224,164,25,0.12), rgba(224,164,25,0.63))" }), String(taxiMost)));
   rows.push(h("div", {}, "Dashed: stale or last known. Empty: no values."));
   document.getElementById("legend").replaceChildren(...rows);
@@ -1163,7 +1185,26 @@ function renderMap() {
     shape.addTo(state.overlays);
   }
 
-  for (const group of siteGroups(twin.entities.filter((e) => e.entity_type !== "taxi_cell" && !state.hidden.has(e.capability_id)))) {
+  // Around a thousand wells: drawn on canvas, not as labelled markers.
+  for (const well of twin.entities.filter((e) => e.entity_type === "groundwater_well" && !state.hidden.has(e.capability_id))) {
+    const klass = groundwaterClass(well);
+    const dot = L.circleMarker([well.latitude, well.longitude], {
+      renderer: state.canvas,
+      radius: 4,
+      weight: 1,
+      color: "#3b3b3b",
+      opacity: well.freshness === "fresh" ? 0.9 : 0.45,
+      dashArray: well.freshness === "fresh" ? null : "2 2",
+      fillColor: klass === null ? "#ffffff" : GW_COLOR[klass],
+      fillOpacity: well.freshness === "fresh" ? 0.9 : 0.55,
+    });
+    dot.bindTooltip(() => groundwaterTip(well), { className: "tip", direction: "top", opacity: 1 });
+    dot.on("click", () => select(well.id, { toggle: false }));
+    dot.addTo(state.overlays);
+    state.markers.set(well.id, dot);
+  }
+
+  for (const group of siteGroups(twin.entities.filter((e) => e.entity_type !== "taxi_cell" && e.entity_type !== "groundwater_well" && !state.hidden.has(e.capability_id)))) {
     const lead = group[0];
     const lat = group.reduce((sum, e) => sum + e.latitude, 0) / group.length;
     const lon = group.reduce((sum, e) => sum + e.longitude, 0) / group.length;
@@ -1328,6 +1369,23 @@ function tooltip(entity) {
     entity.entity_type === "transport_stop" ? h("div", { class: "t" }, "Named does not necessarily mean affected.") : null,
     entity.in_surroundings ? h("div", { class: "t" }, `In the surroundings, outside the city area`) : null,
     h("div", { class: "t" }, (sourceOf(entity.source_id) || {}).provider || entity.source_id),
+  );
+}
+
+function groundwaterTip(well) {
+  const klass = groundwaterClass(well);
+  const depth = (well.companions || []).find((c) => c.quantity_id === "depth_to_groundwater");
+  const a = well.attributes;
+  return h(
+    "div",
+    {},
+    h("strong", {}, well.label),
+    h("span", { class: "v" }, well.latest ? `${num(well.latest.value, 2)} m above sea level` : "No values"),
+    depth ? h("div", { class: "t" }, `${num(depth.value, 2)} m below ground`) : h("div", { class: "t" }, "Depth below ground not published (confined aquifer or no ground level)"),
+    klass !== null ? h("div", { class: "t" }, `Wasserportal class: ${GW_CLASS_EN[klass]} (“${a.portal_class}”)`) : a.portal_class ? h("div", { class: "t" }, `Wasserportal class: “${a.portal_class}”`) : null,
+    well.latest ? h("div", { class: "t" }, `Daily reading of ${new Date(well.latest.observed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Etc/GMT-1" })}, ${FRESHNESS[well.freshness]}`) : null,
+    h("div", { class: "t" }, [a.aquifer, a.confinement, a.district].filter(Boolean).join(", ")),
+    h("div", { class: "t" }, (sourceOf(well.source_id) || {}).provider || well.source_id),
   );
 }
 

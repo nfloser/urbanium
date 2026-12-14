@@ -25,6 +25,12 @@ capabilities:
       Federal waterway gauges inside the city area are discovered through PEGELONLINE; the state
       network on smaller rivers and canals (Panke, Wuhle, Erpe, Tegeler Fließ and others) is read
       from the Wasserportal Berlin.
+  - id: groundwater_level
+    support: configured
+    notes: >-
+      Latest daily reading of every state groundwater well with a reading in the last 90 days, from
+      the Wasserportal, positioned through the GDI Berlin WFS of groundwater wells. Most wells
+      report every few weeks, so many values are stale by design.
   - id: open_data_catalog
     support: configured
     notes: Berlin operates a central open-data catalogue with machine-readable metadata.
@@ -103,6 +109,24 @@ sources:
         Unchecked raw values of the state gauge network, every 15 minutes, in m+NHN with times in
         CET without daylight saving time. Attribution to the Senate Department is required; the
         portal excludes liability for correctness.
+  - id: berlin_groundwater
+    provider: Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt (Wasserportal Berlin, GDI Berlin)
+    domain: water
+    protocol: https
+    status: verified
+    authority: authoritative
+    capabilities: [groundwater_level]
+    endpoint: https://wasserportal.berlin.de/messwerte.php?anzeige=tabelle&thema=gws
+    update_frequency: daily
+    license:
+      identifier: DL-DE->BY-2.0
+      terms_url: https://wasserportal.berlin.de/download/wasserportal_berlin_getting_data.pdf
+      redistribution: permitted
+      notes: >-
+        Readings and the portal's classification come from the Wasserportal (dl-de/by-2-0);
+        well positions, ground level and owner from the WFS https://gdi.berlin.de/services/wfs/gwm
+        (dl-de/zero-2-0). Evidence record ids say which of the two a fact came from. Unchecked raw
+        data; readings are daily, without a time of day.
   - id: vbb_gtfs_static
     provider: Verkehrsverbund Berlin-Brandenburg
     domain: mobility

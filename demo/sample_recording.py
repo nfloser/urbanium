@@ -487,6 +487,10 @@ def synthetic_upstream(registry: CityRegistry):  # type: ignore[no-untyped-def]
                 if f"latitude={city.area.center.latitude:.5f}" in url:
                     return json.dumps(stations_json[city.id]).encode("utf-8")
             return b"[]"
+        if url.startswith(WASSERPORTAL_URL) and "thema=gws" in url:
+            return _groundwater_overview()
+        if url.startswith("https://gdi.berlin.de/services/wfs/gwm?"):
+            return _groundwater_wells()
         if url.startswith(WASSERPORTAL_URL):
             return _wasserportal(url)
         if url.startswith("https://api.data.gov.sg/v1/transport/taxi-availability"):
@@ -555,6 +559,73 @@ def _wasserportal(url: str) -> bytes:
         value = f"{zero + cm / 100:.2f}".replace(".", ",")
         lines.append(f'"{moment:%d.%m.%Y %H:%M}";{value}')
     return ("\n".join(lines) + "\n").encode("cp1252")
+
+
+# Invented groundwater wells on a loose grid over Berlin (UTM 33N), with invented readings.
+GW_CLASSES = ("extrem niedrig", "sehr niedrig", "niedrig", "normal", "hoch", "sehr hoch")
+
+
+def _groundwater_wells_list() -> list[tuple[int, float, float, float, str, int]]:
+    wells = []
+    for index in range(36):
+        row, column = divmod(index, 6)
+        easting = 375000 + column * 5200 + 900 * math.sin(index)
+        northing = 5808000 + row * 5000 + 700 * math.cos(index * 1.7)
+        ground = 34.0 + 6 * math.sin(index / 5)
+        # Drier in the north-east, wetter towards the Spree valley; days since the reading.
+        klass = GW_CLASSES[min(5, max(0, int(2.6 + 2.2 * math.sin(index * 0.9))))]
+        wells.append((1000 + index, easting, northing, ground, klass, (index * 7) % 40))
+    return wells
+
+
+def _groundwater_wells() -> bytes:
+    features = [
+        {
+            "type": "Feature",
+            "geometry": None,
+            "properties": {
+                "invhyas": number,
+                "xcoord": round(easting, 2),
+                "ycoord": round(northing, 2),
+                "zcoordb": round(ground, 2),
+                "eigentuemer": "Beispiel",
+            },
+        }
+        for number, easting, northing, ground, _, _ in _groundwater_wells_list()
+    ]
+    return json.dumps({"type": "FeatureCollection", "features": features}).encode("utf-8")
+
+
+def _groundwater_overview() -> bytes:
+    cet = timezone(timedelta(hours=1))
+    rows = []
+    for number, _, _, ground, klass, age in _groundwater_wells_list():
+        day = (RECORDED_AT - timedelta(days=age)).astimezone(cet)
+        depth = 1.5 + (number % 9) * 0.6
+        rows.append(
+            f"<tr><td>{number}</td><td>Beispielbezirk</td><td>GW-Stand</td>"
+            "<td>Hauptgrundwasserleiter (GWL 1.3 + 2)</td><td>ungespannt</td>"
+            f"<td>{day:%d.%m.%Y}</td><td>{ground - depth:.2f}</td><td>{depth:.2f}</td>"
+            f"<td></td><td>{klass}</td></tr>"
+        )
+    header = "".join(
+        f"<th>{c}</th>"
+        for c in (
+            "Messstellennummer",
+            "Bezirk",
+            "Ausprägung",
+            "Grundwasserleiter",
+            "Grundwasserspannung",
+            "Datum",
+            "Grundwasserstand (m ü. NHN)",
+            "Flurabstand (m u. GOK)",
+            "Ganglinie",
+            "Klassifikation",
+        )
+    )
+    body = "".join(rows)
+    page = f'<table id="pegeltab"><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table>'
+    return page.encode("cp1252")
 
 
 # Invented NEA stations (name, latitude, longitude, base temperature) for Singapore.

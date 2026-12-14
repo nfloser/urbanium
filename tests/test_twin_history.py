@@ -35,7 +35,9 @@ def test_only_full_hour_values_are_archived_once(tmp_path: Path) -> None:
     first = append_history(tmp_path, twin)
     second = append_history(tmp_path, twin)
 
-    archived = rows(tmp_path / "berlin" / "2026-11.csv")
+    # Each value goes to the file of the month it was observed in (daily groundwater readings
+    # can be weeks old).
+    archived = [row for path in sorted((tmp_path / "berlin").glob("*.csv")) for row in rows(path)]
     assert first == len(archived) > 0
     assert second == 0
     assert all(row["observed_at"].endswith(":00:00Z") for row in archived)

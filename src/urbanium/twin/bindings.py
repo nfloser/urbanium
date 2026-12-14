@@ -85,6 +85,11 @@ from urbanium.providers.vbb.stop_delays import (
     VbbStopDelayProvider,
     load_vbb_stop_delays_config,
 )
+from urbanium.providers.wasserportal.groundwater import (
+    WasserportalGroundwaterProvider,
+    WasserportalWellDiscovery,
+    load_groundwater_config,
+)
 from urbanium.providers.wasserportal.water_level import (
     WasserportalGaugeDiscovery,
     WasserportalWaterLevelProvider,
@@ -263,6 +268,21 @@ def _wasserportal(path: Path, ctx: BuildContext) -> AreaBinding:
     )
 
 
+def _wasserportal_groundwater(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_groundwater_config(path)
+    discovery = WasserportalWellDiscovery(
+        config, fetcher=ctx.fetcher, clock=ctx.clock, cache_dir=ctx.cache_for(config.city_id)
+    )
+    return AreaBinding(
+        capability_id="groundwater_level",
+        source_id=config.source_id,
+        quantity_id="groundwater_level",
+        freshness_minutes=config.freshness_days * 24 * 60,
+        discovery=discovery,
+        provider_for=lambda wells: WasserportalGroundwaterProvider(discovery, wells),
+    )
+
+
 def _nws(path: Path, ctx: BuildContext) -> AreaBinding:
     config = load_nws_config(path)
     discovery = NwsStationDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
@@ -410,6 +430,9 @@ SOURCE_KINDS: tuple[SourceKind, ...] = (
     SourceKind("dwd_precipitation", "dwd_precipitation_area.yaml", _dwd_precipitation),
     SourceKind("pegelonline", "pegelonline.yaml", _pegelonline),
     SourceKind("wasserportal", "wasserportal.yaml", _wasserportal),
+    SourceKind(
+        "wasserportal_groundwater", "wasserportal_groundwater.yaml", _wasserportal_groundwater
+    ),
     SourceKind("nws_air_temperature", "nws_air_temperature.yaml", _nws),
     SourceKind("usgs_water_level", "usgs_water_level.yaml", _usgs),
     SourceKind("dwd_warnings", "dwd_warnings.yaml", _dwd_warnings),

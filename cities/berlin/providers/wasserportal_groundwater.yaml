@@ -1,0 +1,7 @@
+schema_version: "1"
+city_id: berlin
+source_id: berlin_groundwater
+# Most wells log daily but report every few weeks; only some report daily by telemetry.
+freshness_days: 14
+max_age_days: 90
+max_wells: 1500
