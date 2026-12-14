@@ -33,6 +33,8 @@ from urbanium.providers.uba.air_quality import UBA_BASE_URL, fetch_uba_json
 from urbanium.providers.usgs.water_level import USGS_IV_URL, fetch_usgs_json
 from urbanium.providers.vbb.alert_stops import fetch_gtfs_zip
 from urbanium.providers.vbb.gtfs_rt import _fetch_bytes as fetch_vbb_feed
+from urbanium.providers.wasserportal.water_level import PORTAL_URL as WASSERPORTAL_URL
+from urbanium.providers.wasserportal.water_level import fetch_wasserportal
 from urbanium.providers.wfs.areas import fetch_wfs_json
 
 FetchBytes = Callable[[str, float], bytes]
@@ -65,6 +67,7 @@ FETCH_ROUTES: tuple[tuple[str, FetchBytes], ...] = (
     (f"{DATAGOVSG_BASE_URL}/", fetch_datagovsg_json),
     (f"{NWS_BASE_URL}/", fetch_nws_json),
     (f"{USGS_IV_URL}?", fetch_usgs_json),
+    (WASSERPORTAL_URL, fetch_wasserportal),
     *((prefix, fetch_point_feed) for prefix in POINT_FEED_PREFIXES),
     *((prefix, fetch_wfs_json) for prefix in WFS_AREA_PREFIXES),
     (VBB_RT_PREFIX, fetch_vbb_feed),

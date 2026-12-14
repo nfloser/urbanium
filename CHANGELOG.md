@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- **Berlin's state gauge network (Wasserportal Berlin)**: water levels every 15 minutes on the small rivers and canals PEGELONLINE does not cover (Tegeler Fließ, Wuhle, Panke, Erpe and others), with positions converted from UTM 33N and heights converted from m+NHN to cm above gauge zero; federal gauges stay with PEGELONLINE. Licence dl-de/by-2-0. New problem kind `entities_skipped`.
 - **Backfill**: `urbanium-twin backfill --days N` reads past days into the observation archive from USGS (120 days), PEGELONLINE (30 days), NWS (7 days) and DWD air temperature (`recent` archives, about 500 days); the Pages workflow fills the last three days once a day and takes `backfill_days` on manual runs. The archive keeps per hour the value nearest to the full hour within ten minutes, so hourly airport reports at :51 are archived too.
 - **NWS temperatures for New York City**: a National Weather Service adapter reads the stations nearest to the area centre (Central Park, LaGuardia, JFK and more) with their recent observations; rejected values are dropped and counted.
 - **New York City**: USGS gage heights of every active stream and tidal-creek site in the area (feet converted to centimetres, faults dropped) and Citi Bike stations through the existing GBFS adapter. Everything else is declared with its status and reason.
@@ -22,6 +23,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Changed
 
+- **Agents read every source of a capability**: a city with two water-level sources now hands both to the trend, class and rain rules in one input (`combined_input`); a failed source degrades the input and is named in its problems. Before, only the first source reached the agents.
 - **Structured source problems**: provider errors list machine-readable problems (`kind`, counts, subject) next to their message, snapshot layers carry them, and the explorer explains them by kind instead of parsing English sentences.
 - **Source registry**: the composition root binds sources from one `SOURCE_KINDS` table and live fetches route through one `FETCH_ROUTES` table; a test checks that every provider file belongs to exactly one kind. Adding a source is documented in `docs/development/adding-a-source.md`.
 - **English throughout**: the Twin Explorer and the API dashboard now speak English (UI text, number and time formats); source data such as DWD event names stays as published.

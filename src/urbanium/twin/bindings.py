@@ -85,6 +85,11 @@ from urbanium.providers.vbb.stop_delays import (
     VbbStopDelayProvider,
     load_vbb_stop_delays_config,
 )
+from urbanium.providers.wasserportal.water_level import (
+    WasserportalGaugeDiscovery,
+    WasserportalWaterLevelProvider,
+    load_wasserportal_config,
+)
 from urbanium.providers.wfs.areas import WfsAreaSource, load_wfs_area_config
 
 FetchBytes = Callable[[str, float], bytes]
@@ -236,6 +241,28 @@ def _pegelonline(path: Path, ctx: BuildContext) -> AreaBinding:
     )
 
 
+def _wasserportal(path: Path, ctx: BuildContext) -> AreaBinding:
+    config = load_wasserportal_config(path)
+    discovery = WasserportalGaugeDiscovery(
+        config, fetcher=ctx.fetcher, clock=ctx.clock, cache_dir=ctx.cache_for(config.city_id)
+    )
+
+    def history(
+        city: CityDefinition, gauges: tuple[DiscoveredEntity, ...], start: datetime, end: datetime
+    ) -> ProviderResult:
+        return WasserportalWaterLevelProvider(discovery, gauges).read_period(start, end)
+
+    return AreaBinding(
+        capability_id="river_level",
+        source_id=config.source_id,
+        quantity_id="water_level",
+        freshness_minutes=config.freshness_minutes,
+        discovery=discovery,
+        provider_for=lambda gauges: WasserportalWaterLevelProvider(discovery, gauges),
+        history_for=history,
+    )
+
+
 def _nws(path: Path, ctx: BuildContext) -> AreaBinding:
     config = load_nws_config(path)
     discovery = NwsStationDiscovery(config, fetcher=ctx.fetcher, clock=ctx.clock)
@@ -382,6 +409,7 @@ SOURCE_KINDS: tuple[SourceKind, ...] = (
     SourceKind("dwd_air_temperature", "dwd_air_temperature_area.yaml", _dwd_air_temperature),
     SourceKind("dwd_precipitation", "dwd_precipitation_area.yaml", _dwd_precipitation),
     SourceKind("pegelonline", "pegelonline.yaml", _pegelonline),
+    SourceKind("wasserportal", "wasserportal.yaml", _wasserportal),
     SourceKind("nws_air_temperature", "nws_air_temperature.yaml", _nws),
     SourceKind("usgs_water_level", "usgs_water_level.yaml", _usgs),
     SourceKind("dwd_warnings", "dwd_warnings.yaml", _dwd_warnings),

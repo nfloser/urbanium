@@ -621,10 +621,18 @@ const SUBJECT = {
   station: "stations",
   warn_cell: "warning areas",
 };
+/* Why an adapter left sites out, keyed by the problem's subject. */
+const SKIP_REASON = {
+  no_gauge_zero: "the source publishes no gauge zero, so heights above sea level cannot be turned into a water level",
+  no_master_data: "their master data could not be read",
+  no_position: "the source gives no usable position",
+  over_limit: "more gauges than the configured limit",
+};
 /* Each machine-readable problem in plain language; unknown kinds fall back to the source's text. */
 const PROBLEM_NOTE = {
   entities_silent: (p) => `${p.count} of ${p.total} ${SUBJECT[p.subject] || "sites"} delivered no values this time`,
   entities_unreadable: (p) => `${p.count} ${SUBJECT[p.subject] || "sites"} could not be read`,
+  entities_skipped: (p) => `${p.count} ${p.total ? `of ${p.total} ` : ""}gauges left out: ${SKIP_REASON[p.subject] || "the source does not describe them fully"}`,
   invalid_values: (p) => `${p.count} unusable ${p.subject === "warning" ? "warning(s)" : p.subject === "delay" ? "delay value(s)" : "value(s)"} skipped`,
   values_dropped: (p) => `${p.count} value(s) left out because the source marked them as ${p.subject === "rejected_by_quality_control" ? "failing its quality control" : "missing or faulty"}`,
   references_unresolved: (p) => `${p.count} of ${p.total} ${p.subject === "alert_stop_id" ? "stop ids named in alerts" : "stop ids with departures"} are missing from the timetable data and ${p.subject === "alert_stop_id" ? "do not appear on the map" : "are not counted"}`,

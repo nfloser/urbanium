@@ -95,8 +95,12 @@ def test_a_city_with_one_station_explains_why_the_spread_is_unanswerable() -> No
     assert layers["river_level"].availability == "unavailable"
 
 
+# Both of Berlin's water-level sources: PEGELONLINE's station list and the Wasserportal.
+WATER_SOURCES = {"stations.json", "wasserportal.berlin.de"}
+
+
 def test_source_outage_is_reported_and_never_filled_in() -> None:
-    twin = snapshot("berlin", upstream(broken={"stations.json"}))
+    twin = snapshot("berlin", upstream(broken=WATER_SOURCES))
 
     layers = {layer.capability_id: layer for layer in twin.layers}
     assert layers["river_level"].availability == "unavailable"
@@ -215,17 +219,19 @@ def later_snapshot(city_id: str, fetch, previous):  # type: ignore[no-untyped-de
 def test_layer_outage_keeps_the_last_known_values_marked_as_such() -> None:
     before = snapshot("berlin")
 
-    twin = later_snapshot("berlin", upstream(broken={"stations.json"}), before)
+    twin = later_snapshot("berlin", upstream(broken=WATER_SOURCES), before)
 
     gauges = [e for e in twin.entities if e.entity_type == "river_gauge"]
-    assert len(gauges) == 2
+    assert len(gauges) == 4
     assert {e.freshness for e in gauges} == {"last_known"}
     assert all(e.carried_over_from == before.generated_at for e in gauges)
     assert gauges[0].latest == next(e for e in before.entities if e.id == gauges[0].id).latest
-    layer = next(item for item in twin.layers if item.capability_id == "river_level")
-    assert layer.availability == "unavailable"
-    assert layer.carried_over == 2
-    assert layer.carried_over_from == before.generated_at
+    water = [item for item in twin.layers if item.capability_id == "river_level"]
+    assert [layer.source_id for layer in water] == ["pegelonline", "wasserportal_berlin"]
+    for layer in water:
+        assert layer.availability == "unavailable"
+        assert layer.carried_over == 2
+        assert layer.carried_over_from == before.generated_at
     # Agents never compute on carried values.
     trend = next(item for item in twin.agents if item.component_id == "water_level_trend")
     assert trend.run is None
@@ -255,7 +261,7 @@ def test_values_older_than_the_carry_window_are_not_kept() -> None:
     much_later = NOW + timedelta(hours=49)
     bindings = area_bindings(
         ROOT / "cities" / "berlin",
-        fetcher=upstream(broken={"stations.json"}),
+        fetcher=upstream(broken=WATER_SOURCES),
         clock=lambda: much_later,
     )
 
@@ -269,7 +275,7 @@ def test_values_older_than_the_carry_window_are_not_kept() -> None:
 def test_synthetic_or_replayed_values_never_carry_into_live() -> None:
     before = snapshot("berlin").model_copy(update={"data_mode": DataMode.SYNTHETIC})
 
-    twin = later_snapshot("berlin", upstream(broken={"stations.json"}), before)
+    twin = later_snapshot("berlin", upstream(broken=WATER_SOURCES), before)
 
     assert not [e for e in twin.entities if e.entity_type == "river_gauge"]
 

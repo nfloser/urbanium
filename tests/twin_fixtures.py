@@ -17,11 +17,14 @@ from urbanium.providers.dwd.precipitation import DWD_RR_NOW_BASE_URL, DWD_RR_STA
 from urbanium.providers.dwd.warnings import DWD_GEOSERVER_URL
 from urbanium.providers.pegelonline.water_level import PEGELONLINE_BASE_URL
 from urbanium.providers.uba.air_quality import UBA_BASE_URL
+from urbanium.providers.wasserportal.water_level import OVERVIEW_URL as WASSERPORTAL_OVERVIEW_URL
+from urbanium.providers.wasserportal.water_level import PORTAL_URL as WASSERPORTAL_URL
 
 UBA_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "uba"
 WARNING_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "dwd_warnings"
 GBFS_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "gbfs"
 WFS_AREA_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "wfs_areas"
+WASSERPORTAL_FIXTURES = Path(__file__).resolve().parent / "fixtures" / "wasserportal"
 
 VBB_RT_URL = "https://production.gtfsrt.vbb.de/data"
 VBB_STATIC_PREFIX = "https://unternehmen.vbb.de/"
@@ -372,6 +375,30 @@ def gauge(
     }
 
 
+# Wasserportal single values in m+NHN, one every 15 minutes up to NOW (oldest first).
+WASSERPORTAL_SERIES: dict[str, list[str]] = {
+    # Am Freibad (gauge zero 32.31): steady at 97 cm, then up 12 cm in the last hour.
+    "5819900": ["33,28"] * 92 + ["33,31", "33,35", "33,38", "33,40"],
+    # Allee der Kosmonauten (gauge zero 45.61): steady at 21 cm.
+    "5865900": ["45,82"] * 96,
+}
+
+
+def wasserportal_values(number: str, *, end: datetime = NOW) -> bytes:
+    """A single-value CSV as the portal sends it: CET timestamps, decimal commas, Latin-1."""
+
+    values = WASSERPORTAL_SERIES[number]
+    cet = timezone(timedelta(hours=1))
+    rows = [
+        f'Datum;Einzelwert;"Stationsnummer: {number}";"Stationsname: Testpegel";'
+        '"Gewässer: Testgewässer";"Wasserstand in m+NHN";"Fehlwerte: -777"'
+    ]
+    for index, value in enumerate(values):
+        moment = (end - timedelta(minutes=15 * (len(values) - 1 - index))).astimezone(cet)
+        rows.append(f'"{moment:%d.%m.%Y %H:%M}";{value}')
+    return ("\n".join(rows) + "\n").encode("cp1252")
+
+
 def measurements(values: list[float], *, end: datetime = NOW) -> bytes:
     last = end.replace(minute=end.minute - end.minute % 15) - timedelta(minutes=15)
     rows = [
@@ -483,6 +510,19 @@ def upstream(
             return (UBA_FIXTURES / "stations.json").read_bytes()
         if url.startswith(f"{UBA_BASE_URL}/airquality/"):
             return (UBA_FIXTURES / "airquality.json").read_bytes()
+        if url == WASSERPORTAL_OVERVIEW_URL:
+            return (WASSERPORTAL_FIXTURES / "overview.html").read_bytes()
+        if url.startswith(f"{WASSERPORTAL_URL}station.php?anzeige=i&"):
+            number = url.rsplit("station=", 1)[1]
+            path = WASSERPORTAL_FIXTURES / f"station_{number}.html"
+            if path.is_file():
+                return path.read_bytes()
+            raise OSError("404")
+        if url.startswith(f"{WASSERPORTAL_URL}station.php?anzeige=d&"):
+            number = url.split("station=", 1)[1].split("&", 1)[0]
+            if number in WASSERPORTAL_SERIES:
+                return wasserportal_values(number)
+            raise OSError("404")
         if url.startswith(f"{PEGELONLINE_BASE_URL}/stations.json"):
             return stations if "latitude=52" in url else b"[]"
         if url.startswith(f"{PEGELONLINE_BASE_URL}/stations/"):

@@ -6,7 +6,7 @@
 
 **Live city data from official sources in one API – with the source of every value attached.**
 
-Urbanium reads live data such as air temperatures and official weather warnings from the German Weather Service (DWD), water levels from PEGELONLINE, the air-quality index of the German Environment Agency (UBA) and public-transport alerts and departure delays from the Berlin-Brandenburg transport association (VBB), translates it into one common format and serves it through a versioned REST API and a map-based explorer. Every value keeps where it came from and when it was read. If a source is down, Urbanium says so instead of filling the gap.
+Urbanium reads live data such as air temperatures and official weather warnings from the German Weather Service (DWD), water levels from PEGELONLINE and Berlin's state gauge network (Wasserportal Berlin), the air-quality index of the German Environment Agency (UBA) and public-transport alerts and departure delays from the Berlin-Brandenburg transport association (VBB), translates it into one common format and serves it through a versioned REST API and a map-based explorer. Every value keeps where it came from and when it was read. If a source is down, Urbanium says so instead of filling the gap.
 
 The core knows no city. Berlin and Mainz were the first deployments; Hamburg, Köln, Dresden, Frankfurt and München were added through configuration alone, Singapore and New York City are the first cities outside Germany, with NEA weather, rainfall, regional air quality and taxis from data.gov.sg and USGS gauges and Citi Bike in New York.
 
@@ -33,7 +33,7 @@ The previous catalogue view remains under `/catalog/`. See [demo/README.md](demo
 
 Latest release: [v0.2.0](CHANGELOG.md) – live demo, four cities, six sources (DWD temperature, precipitation and warnings, PEGELONLINE, UBA, VBB), seven agents.
 
-- **Sources**: DWD air temperature and precipitation (10-minute stations) and weather warnings per warn cell, PEGELONLINE water levels, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
+- **Sources**: DWD air temperature and precipitation (10-minute stations) and weather warnings per warn cell, PEGELONLINE water levels and, in Berlin, the Wasserportal's state gauges on smaller rivers, UBA air quality (hourly index and pollutants), VBB GTFS-Realtime alerts and departure delays per station, each behind its own adapter with provenance
 - **Cities**: Berlin, Dresden, Frankfurt am Main, Hamburg, Köln, Mainz, München, New York City and Singapore; nationwide sources discover their stations and gauges inside each city's search area
 - **Agents**: temperature spread across stations at one shared time, air quality across stations at one shared hour, last-hour precipitation per rain gauge, rising gauges set against nearby rain, six-hour water-level trends, gauges against their long-term characteristic values, spatial links between entities
 - **Outputs**: REST API (`/api/v1`) with OpenAPI, including the latest twin per city, versioned twin snapshots as JSON and RDF/Turtle, 30-day observation histories

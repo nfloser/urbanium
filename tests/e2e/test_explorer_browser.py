@@ -108,8 +108,9 @@ def test_map_insights_detail_graph_and_compare_render(site: str) -> None:
         assert spread > 0.6
         # Every entity is reachable on the map, even where nearby gauges share a label.
         assert page.locator(".mk-temp [data-entity]").count() == 6
-        assert page.locator(".mk-gauge [data-entity]").count() == 19
-        assert page.locator(".mk-gauge").count() < 19  # lock pairs are grouped
+        # 19 PEGELONLINE gauges and 2 of the Wasserportal's state network.
+        assert page.locator(".mk-gauge [data-entity]").count() == 21
+        assert page.locator(".mk-gauge").count() < 21  # lock pairs are grouped
         assert page.locator(".mk-transit [data-entity]").count() == 3
         assert page.locator(".mk-air [data-entity]").count() == 6
         assert page.locator(".mk-delay [data-entity]").count() == 6
