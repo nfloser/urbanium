@@ -4516,3 +4516,8 @@ frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-20T09:00:00Z
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-20T10:00:00Z,7.5,Cel
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-20T11:00:00Z,8.3,Cel
 frankfurt:weather_station:dwd_station_07341,air_temperature,2026-12-20T12:00:00Z,8.7,Cel
+frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-20T13:00:00Z,162.0,cm
+frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-20T14:00:00Z,165.0,cm
+frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-20T15:00:00Z,164.0,cm
+frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-20T16:00:00Z,160.0,cm
+frankfurt:river_gauge:pegelonline_24700404,water_level,2026-12-20T17:00:00Z,158.0,cm
