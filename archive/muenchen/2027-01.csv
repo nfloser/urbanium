@@ -1,0 +1,2 @@
+entity,quantity,observed_at,value,unit
+muenchen:weather_station:dwd_station_03379,air_temperature,2027-01-01T00:00:00Z,3.7,Cel

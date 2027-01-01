@@ -1,0 +1,2 @@
+entity,quantity,observed_at,value,unit
+frankfurt:river_gauge:pegelonline_24700404,water_level,2027-01-01T00:00:00Z,179.0,cm

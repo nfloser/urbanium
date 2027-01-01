@@ -1,0 +1,3 @@
+entity,quantity,observed_at,value,unit
+koeln:river_gauge:pegelonline_2710080,water_level,2027-01-01T00:00:00Z,265.0,cm
+koeln:river_gauge:pegelonline_2730010,water_level,2027-01-01T00:00:00Z,276.0,cm

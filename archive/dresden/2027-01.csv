@@ -1,0 +1,2 @@
+entity,quantity,observed_at,value,unit
+dresden:river_gauge:pegelonline_501060,water_level,2027-01-01T00:00:00Z,195.0,cm

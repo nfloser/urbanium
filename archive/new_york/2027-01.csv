@@ -1,0 +1,2 @@
+entity,quantity,observed_at,value,unit
+new_york:river_gauge:usgs_01389802,water_level,2027-01-01T00:00:00Z,3619.5,cm

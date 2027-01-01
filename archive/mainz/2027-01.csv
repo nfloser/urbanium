@@ -1,0 +1,6 @@
+entity,quantity,observed_at,value,unit
+mainz:river_gauge:pegelonline_23900600,water_level,2027-01-01T00:00:00Z,188.0,cm
+mainz:river_gauge:pegelonline_23900620,water_level,2027-01-01T00:00:00Z,267.0,cm
+mainz:river_gauge:pegelonline_24900108,water_level,2027-01-01T00:00:00Z,123.0,cm
+mainz:river_gauge:pegelonline_25100100,water_level,2027-01-01T00:00:00Z,247.0,cm
+mainz:river_gauge:pegelonline_25100300,water_level,2027-01-01T00:00:00Z,154.0,cm
